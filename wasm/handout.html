@@ -111,7 +111,7 @@ async function showPages(data){
   }catch(e){console.error(e);box.textContent='預覽畫不出來，請用「下載 PDF」開啟。';}
 }
 async function go(){
-  if(busy)return;busy=true; $('btnGo').disabled=true;$('logCard').hidden=true;$('btnLog').style.display='none';
+  if(busy)return;busy=true;{const o=document.getElementById('errSum');if(o)o.remove();} $('btnGo').disabled=true;$('logCard').hidden=true;$('btnLog').style.display='none';
   try{
     await ensureEngine();
     const src=patchTex($('tex').value);
@@ -132,7 +132,11 @@ async function go(){
       const dl=$('btnDl');dl.href=pdfUrl;dl.download=name+'.pdf';dl.style.display='';
       bar(100);stat('完成 ✓（編譯 '+sec+' 秒）');sub('PDF 檔 '+(r.pdf.length/1024).toFixed(0)+' KB，用 XeLaTeX 編譯，和 Overleaf 同一套排版引擎。');
     }else{
-      bar(0);stat('編譯失敗');sub('展開「看編譯記錄」查看原因（通常是講義裡有 LaTeX 不認得的指令）。');
+      bar(0);stat('編譯失敗');
+      {const L=lastLog.split('\n'),i=L.findIndex(l=>/^! /.test(l));
+       let msg='';if(i>=0){msg=L.slice(i,i+6).filter(l=>l.trim()).join('\n');const ln=L.slice(i,i+12).find(l=>/^l\.\d+/.test(l));}
+       sub('展開「看編譯記錄」查看原因（通常是講義裡有 LaTeX 不認得的指令）。');
+       if(msg){const el=$('sub')||null;const pre=document.createElement('pre');pre.style.cssText='white-space:pre-wrap;background:#FFF4F4;color:#8A1C1C;border:1px solid #F0B8B8;border-radius:8px;padding:10px 12px;margin:10px 0;font-size:13px;text-align:left';pre.id='errSum';pre.textContent='錯誤摘要（第一個錯誤）：\n'+msg;const old=document.getElementById('errSum');if(old)old.remove();($('stat').parentNode).appendChild(pre);}}
       $('pdf').hidden=true;
     }
     $('btnLog').style.display='';$('log').textContent=lastLog.slice(-20000);
