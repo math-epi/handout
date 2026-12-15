@@ -3103,9 +3103,11 @@ function tikzLibsAll(){
 }
 function attachRow(b,key,ta){return window.__attachRow?window.__attachRow(b,key,ta):null;}
 function figsPaste(ta,e){return window.__figsPaste?window.__figsPaste(ta,e):false;}
+const FIGWHY=new WeakMap();
+function figWhy(f){const w=FIGWHY.get(f);return '預覽不支援這段語法'+(w?'（'+String(w).slice(0,60)+'）':'')+'，編譯後才會顯示';}
 function figEnsureSvg(f){
   if(!f||f.kind==='image'||f.svg||!f.body)return;
-  try{const s=tikzToSvg(f.body);if(s)f.svg=s;}catch(e){}
+  try{const s=tikzToSvg(f.body);if(s){f.svg=s;FIGWHY.delete(f);}else FIGWHY.set(f,'沒有可畫的內容');}catch(e){FIGWHY.set(f,e.message||'未知原因');}
 }
 (function(){
   const FIGTOK=/\{\{fig:(\d+)\}\}/g;
@@ -3247,10 +3249,10 @@ function figEnsureSvg(f){
       const code=card.querySelector('textarea.code'),pv=card.querySelector('.pv');
       if(code)code.addEventListener('input',()=>{
         f.svg='';figEnsureSvg(f);
-        pv.replaceChildren(f.svg?h('img',{src:svgUrl(f.svg),alt:'圖 '+f.id}):h('span',{class:'hint'},'預覽不支援這段語法，編譯後才會顯示'));
+        pv.replaceChildren(f.svg?h('img',{src:svgUrl(f.svg),alt:'圖 '+f.id}):h('span',{class:'hint'},figWhy(f)));
         f.svg&&hydrateFigs(card);
       });
-      if(!f.svg)pv.replaceChildren(h('span',{class:'hint'},'預覽不支援這段語法，編譯後才會顯示'));
+      if(!f.svg){figEnsureSvg(f);if(f.svg){pv.replaceChildren(h('img',{src:svgUrl(f.svg),alt:'圖 '+f.id}));hydrateFigs(card);}else pv.replaceChildren(h('span',{class:'hint'},figWhy(f)));}
     });
     rows.forEach(r=>{if(!r.isConnected)rows.delete(r);else r._ref&&r._ref();});
   };
