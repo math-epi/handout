@@ -241,7 +241,7 @@ pre.code{margin:0;flex:1;min-height:200px;overflow:auto;border:1px solid var(--l
 .tgrid input.hd{font-weight:700;background:var(--soft)}
 .tgrid input{text-align:center}.tgrid[data-al=l] input{text-align:left}.tgrid[data-al=r] input{text-align:right}
 .pv-tbl{border-collapse:collapse;margin:8px auto}
-.pv-tbl td{padding:1px 14px;min-width:2.2em}
+.pv-tbl td{height:1.85em;padding:1px 14px;min-width:2.2em}
 .pv-tbl.vl td{border-left:1px solid #222}
 .pv-tbl.vl td:last-child{border-right:1px solid #222}
 .pv-tbl tr.tl td{border-top:1px solid #222}
@@ -361,6 +361,7 @@ pre.code{margin:0;flex:1;min-height:200px;overflow:auto;border:1px solid var(--l
 :is(.rte,.tblp) .rtm.atom.tbl.tbflash{animation:tbfl 1.3s ease-out}
 @keyframes tbfl{0%,55%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 0 transparent}}
 .tblp .tbbar{display:flex}.tblp .tbdel{display:none}.tblp .rtm.atom.tbl{margin:4px 0 8px}
+:is(.rte,.tblp) .tbbar input.tbdim{width:72px;font-size:12.5px;padding:2px 4px}
 :is(.rte,.tblp) .tbraw{width:100%;box-sizing:border-box;font:12.5px/1.45 ui-monospace,Menlo,Consolas,monospace;margin-top:4px}
 :is(.rte,.tblp) .tbnote{color:var(--muted);font-size:12.5px}
 .rte .rtm.atom.figc img{height:44px;max-width:120px;vertical-align:middle;background:#fff}
@@ -474,6 +475,19 @@ a.btn{text-decoration:none}
 #doneNote{display:none}
 .pop[aria-label="已送回"] .popbox{max-width:480px}
 .pop[aria-label="已送回"] .poph{background:linear-gradient(135deg,#0F2347,#1E407C);color:#fff;padding:14px 18px;border-radius:14px 14px 0 0}
+#saveDlg{position:fixed;inset:0;background:rgba(24,30,46,.7);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px}
+.savecard{background:var(--panel);color:var(--ink);border-radius:12px;width:100%;max-width:640px;max-height:100%;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.savehead,.savefoot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 20px}
+.savehead{border-bottom:1px solid var(--line);font-size:16px}.savefoot{border-top:1px solid var(--line)}
+.savebody{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 20px}
+.saverow{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.saverow>div:first-child{flex:none;width:210px}.saverow>div:last-child{flex:1}
+.savename{padding:2px 0 10px}.savename input{width:100%;box-sizing:border-box;margin:4px 0}
+.savever{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)}.savever select{width:auto}
+.savewarn{padding:8px 12px;margin-bottom:8px;border-radius:8px;border:1px solid #d9a441;font-size:13.5px}
+@media (max-width:520px){.saverow{flex-direction:column}.saverow>div:first-child{width:100%}}
+#printRoot{display:none}
+@media print{body.printing>*{display:none!important}body.printing>#printRoot{display:block!important}body.printing{background:#fff}#printRoot .pv-paper{border:0;padding:0}}
 </style>
 </head>
 <body class="no-ai">
@@ -484,9 +498,9 @@ a.btn{text-decoration:none}
   </div>
   <div class="top-actions">
     <button class="btn primary" id="btnNew" type="button">新講義</button>
-    <button class="btn" id="btnExport" type="button">匯出專案</button>
-    <label class="btn" for="fileImport">匯入專案</label>
-    <input type="file" id="fileImport" accept=".json,application/json" hidden>
+    <button class="btn" id="btnExport" type="button">列印 / 存檔</button>
+    <label class="btn" for="fileImport">開啟舊檔</label>
+    <input type="file" id="fileImport" accept=".json,.zip,application/json,application/zip" hidden>
     <button class="btn danger" id="btnReset" type="button" title="用範例內容取代目前的講義；按一次後需再按一次確認">載入範例</button>
   </div>
 </header>
@@ -494,7 +508,7 @@ a.btn{text-decoration:none}
   <div class="mbox"><h3 id="mTitle"></h3><p id="mText"></p><div id="mExtra"></div><div class="tools-row" id="mBtns"></div><p class="status" id="mMsg"></p></div>
 </div>
 <div class="banner notice" id="loginNote"><b>網站版提醒：</b>標有「<span class="ai-tag">✦ AI</span>」的功能（手寫稿辨識、AI 排版）要用你自己的 AI（Claude、ChatGPT、Gemini）：按下後依步驟複製指令、貼回結果；其餘功能（打字輸入、預覽、符號面板、表格、圖庫、輸出）不需要 AI，可直接使用。</div>
-<div class="banner" id="saveWarn" hidden>瀏覽器儲存空間不足，目前的內容沒有自動存檔（可能是圖庫裡的圖片太大）。請用「匯出專案」備份，或刪除圖庫中較大的圖片。</div>
+<div class="banner" id="saveWarn" hidden>瀏覽器儲存空間不足，目前的內容沒有自動存檔（可能是圖庫裡的圖片太大）。請按「列印 / 存檔」存成講義檔備份，或刪除圖庫中較大的圖片。</div>
 
 <main class="layout">
 <section class="col-edit">
@@ -594,8 +608,7 @@ a.btn{text-decoration:none}
     <div class="tabs" role="tablist" id="outTabs"></div>
     <div class="out-bar">
       <button class="btn primary small" id="btnCopy" type="button">複製</button>
-      <button class="btn small needs-dl" id="btnDl" type="button">下載此檔</button>
-      <button class="btn small needs-dl" id="btnDlAll" type="button">下載三個檔案</button>
+      <button class="btn small" id="btnSave" type="button">列印 / 存檔</button>
       <span class="grow" id="outInfo"></span>
     </div>
     <div class="mgbar" id="mgBar" hidden>
@@ -922,6 +935,7 @@ function bodyOnly(){
   let head='% 以下為 \\begin{document} 內部的教學區塊\n';
   if(r.hasFig)head+='% 本段含圖形，導言區需有：\\usepackage{tikz}  \\usetikzlibrary{'+tikzLibsAll()+'}\n';
   if(r.hasImg)head+='% 本段含圖片，導言區需有：\\usepackage{graphicx}，並把圖片檔上傳到專案\n';
+  if(r.tex.includes('\\arraybackslash'))head+='% 本段表格有設定欄寬，導言區需有：\\usepackage{array}\n';
   head+='% 類題簡答由導言區的 \\showpsoltrue / \\showpsolfalse 控制；課堂筆記版（留白）另需 \\blankmodetrue（目前設定：'+PSOL_TXT[state.cfg.psolMode]+'）\n% 留白版需要導言區有 \\blankLines 與新版的 solution、psolution 環境，請直接使用 main.tex 的定義\n\n';
   return {tex:head+r.tex+'\n',warns:r.warns};
 }
@@ -1050,6 +1064,7 @@ ${c.inlineTheme?themeSelectTex():'\\input{theme-select}'}
 % 3. 數學符號與教學區塊樣式定義
 % =====================================================================
 \usepackage{amsmath, amssymb, amsthm}
+\usepackage{array} % 表格固定欄寬需要
 
 % 向量（高中課本的半箭頭，會隨內容拉長）：\vv{a}、\vv{AB}
 \makeatletter
@@ -1284,7 +1299,6 @@ let SAMPLE=null,DL=null,IMG_OK=false;
     }
   }catch(e){}
   document.body.classList.toggle('no-ai',!SAMPLE);
-  document.querySelectorAll('.needs-dl').forEach(b=>{b.hidden=!DL||(b.id==='btnDl'&&curTab==='preview');});
   document.querySelectorAll('.needs-ai').forEach(b=>{b.disabled=!SAMPLE;});
 })();
 async function prep(file){
@@ -1357,7 +1371,7 @@ function tablePanel(ta,close){
     insertAt(ta,tex,'','\n');close();tbReveal(ta,at,tex);
   }},'插入表格');
   host.append(el,
-    h('div',{class:'hint'},'點一格就能打字；數學式用 $…$ 包起來，例如 $x^2$。靠左、置中、靠右可以分別設定：先點 ▦（整個表）、▼（整欄）、▶（整列）或單一格，再按靠左／置中／靠右。方向鍵、Tab、Enter 可換格，也可以從 Excel／Google 試算表複製一整塊儲存格貼進任一格。'),
+    h('div',{class:'hint'},'點一格就能打字；數學式用 $…$ 包起來，例如 $x^2$。靠左、置中、靠右可以分別設定：先點 ▦（整個表）、▼（整欄）、▶（整列）或單一格，再按靠左／置中／靠右。欄寬、列高用下方的「公分」欄位調整（套用到選取的範圍）。方向鍵、Tab、Enter 可換格，也可以從 Excel／Google 試算表複製一整塊儲存格貼進任一格。'),
     h('div',{class:'tools-row'},ins,h('button',{type:'button',class:'btn small',onclick:close},'取消')));
   return host;
 }
@@ -1967,10 +1981,33 @@ function splitItems(s){
   return items;
 }
 function roman(n){return ['','i','ii','iii','iv','v','vi','vii','viii','ix','x'][n]||String(n);}
+/* 欄位設定（l c r，或固定欄寬的 m{…cm}）與列高支撐 © math.epi */
+function tbBr(s,o){let d=0;for(let i=o;i<s.length;i++){if(s[i]==='\\'){i++;continue;}if(s[i]==='{')d++;else if(s[i]==='}'){d--;if(!d)return i;}}return -1;}
+function tbSpec(spec){
+  const re=/\s*(?:(\|)|([lcr])|>\{\\(centering|raggedright|raggedleft)\\arraybackslash\}m\{([\d.]+)cm\})/y;
+  const s=String(spec).trim(),letters=[],widths=[];let i=0,bar=false;
+  while(i<s.length){
+    re.lastIndex=i;const m=re.exec(s);if(!m)return null;i=re.lastIndex;
+    if(m[1])bar=true;else if(m[2]){letters.push(m[2]);widths.push('');}
+    else{letters.push({centering:'c',raggedright:'l',raggedleft:'r'}[m[3]]);widths.push(m[4]);}
+  }
+  return letters.length?{letters,widths,bar}:null;
+}
+function tbCol(a,w){return w?'>{\\'+({c:'centering',l:'raggedright',r:'raggedleft'}[a])+'\\arraybackslash}m{'+w+'cm}':a;}
+function tbStrut(h){return '\\rule[\\dimexpr.5ex-'+(Math.round(h*500)/1000)+'cm\\relax]{0pt}{'+h+'cm}';}
+function tbUnstrut(c){const m=/^\\rule\[\\dimexpr\.5ex-[\d.]+cm\\relax\]\{0pt\}\{([\d.]+)cm\}\s*/.exec(c);return m?{h:m[1],c:c.slice(m[0].length)}:{h:'',c};}
+/* \multicolumn{n}{欄位設定}{內容} */
+function tbMc(c){
+  const m=/^\\multicolumn\{(\d+)\}\{/.exec(c);if(!m)return null;
+  const a=m[0].length-1,ae=tbBr(c,a);if(ae<0||c[ae+1]!=='{')return null;
+  if(tbBr(c,ae+1)!==c.length-1)return null;
+  return {n:parseInt(m[1],10),spec:c.slice(a+1,ae),body:c.slice(ae+2,-1).trim()};
+}
 function tabHtml(inner){
-  const sm=inner.match(/^\s*\{([^}]*)\}/);let spec='';
-  if(sm){spec=sm[1];inner=inner.slice(sm[0].length);}
-  const cols=spec.replace(/[|\s]/g,'').split('').filter(c=>/[lcr]/.test(c));
+  inner=inner.replace(/^\s+/,'');let spec='';
+  if(inner[0]==='{'){const e=tbBr(inner,0);if(e>0){spec=inner.slice(1,e);inner=inner.slice(e+1);}}
+  const sp=tbSpec(spec),cols=sp?sp.letters:spec.replace(/[|\s]/g,'').split('').filter(c=>/[lcr]/.test(c)),wid=sp?sp.widths:[];
+  const bar=sp?sp.bar:spec.includes('|');
   const rows=[];let pendTop=false;
   for(const part of inner.split(/\\\\/)){
     const has=/\\hline/.test(part),lead=/^\s*\\hline/.test(part);
@@ -1979,7 +2016,18 @@ function tabHtml(inner){
     rows.push({cells:txt.split('&'),top:lead||pendTop,bot:false});pendTop=false;
   }
   const al={l:'left',c:'center',r:'right'};
-  return '<table class="pv-tbl'+(spec.includes('|')?' vl':'')+'">'+rows.map(r=>'<tr class="'+(r.top?'tl ':'')+(r.bot?'bl':'')+'">'+(()=>{let k=0;return r.cells.map(c=>{c=c.trim();let sp=1,a=al[cols[k]]||'center';const mc=/^\\multicolumn\{(\d+)\}\{([^{}]*)\}\{([\s\S]*)\}$/.exec(c);if(mc){sp=Math.max(1,parseInt(mc[1],10));const L=/[lcr]/.exec(mc[2]);if(L)a=al[L[0]];c=mc[3];}k+=sp;return '<td'+(sp>1?' colspan="'+sp+'"':'')+' style="text-align:'+a+'">'+inl(c.trim())+'</td>';}).join('');})()+'</tr>').join('')+'</table>';
+  return '<table class="pv-tbl'+(bar?' vl':'')+'">'+rows.map(r=>{
+    let k=0,hgt='';
+    const tds=r.cells.map(c=>{
+      c=c.trim();let span=1,a=al[cols[k]]||'center',w=wid[k]||'';
+      const mc=tbMc(c);
+      if(mc){span=Math.max(1,mc.n);const x=tbSpec(mc.spec);if(x){a=al[x.letters[0]];w=x.widths[0];}c=mc.body;}
+      const u=tbUnstrut(c);if(u.h){hgt=u.h;c=u.c;}
+      k+=span;
+      return '<td'+(span>1?' colspan="'+span+'"':'')+' style="text-align:'+a+(w?';width:'+w+'cm;min-width:'+w+'cm;max-width:'+w+'cm':'')+'">'+inl(c.trim())+'</td>';
+    }).join('');
+    return '<tr class="'+(r.top?'tl ':'')+(r.bot?'bl':'')+'"'+(hgt?' style="height:'+hgt+'cm"':'')+'>'+tds+'</tr>';
+  }).join('')+'</table>';
 }
 function envHtml(name,inner){
   if(name==='tabular')return tabHtml(inner);
@@ -2109,7 +2157,7 @@ function renderOutput(){
   let r;try{r=t.gen();}catch(e){r={tex:'% 產生失敗：'+e.message,warns:[]};}
   lastOut=r.tex;
   const isPv=curTab==='preview';
-  $('#outPre').hidden=isPv;$('#pvHost').hidden=!isPv;const mb=document.getElementById('mgBar');if(mb)mb.hidden=!isPv;$('#btnCopy').hidden=isPv;$('#btnDl').hidden=isPv||!DL;
+  $('#outPre').hidden=isPv;$('#pvHost').hidden=!isPv;const mb=document.getElementById('mgBar');if(mb)mb.hidden=!isPv;$('#btnCopy').hidden=isPv;
   if(isPv){try{renderPreviewMain();}catch(e){$('#pvHost').textContent='預覽失敗：'+e.message;}$('#outInfo').textContent='近似版面預覽，實際以 XeLaTeX 編譯為準';}
   else{$('#outPre').textContent=r.tex;$('#outInfo').textContent=t.file+'・'+r.tex.split('\n').length+' 行';}
   refreshBlockPreviews();
@@ -2128,17 +2176,7 @@ function initOutput(){
     const b=e.currentTarget;const ok=await copyText(lastOut||'');
     b.textContent=ok?'已複製':'請手動選取複製';setTimeout(()=>{b.textContent='複製';},1600);
   };
-  $('#btnDl').onclick=async e=>{
-    const t=OUT_TABS.find(x=>x.id===curTab);const b=e.currentTarget;
-    try{await saveFile(t.file,lastOut||'');b.textContent='已送出';}catch(err){b.textContent='無法下載，請用複製';}
-    setTimeout(()=>{b.textContent='下載此檔';},1800);
-  };
-  $('#btnDlAll').onclick=async e=>{
-    const b=e.currentTarget;b.disabled=true;
-    try{for(const id of ['main','select','themes']){const t=OUT_TABS.find(x=>x.id===id);await saveFile(t.file,t.gen().tex);}b.textContent='已送出三個檔案';}
-    catch(err){b.textContent='無法下載，請用複製';}
-    setTimeout(()=>{b.textContent='下載三個檔案';b.disabled=false;},2000);
-  };
+  $('#btnSave').onclick=openSave;
 }
 
 /* ============ 數學式編輯器：改由網址載入 math-editor（mathedu.tw @math.epi 提供） ============ */
@@ -2177,15 +2215,17 @@ function startNew(){
   const keep=h('input',{type:'checkbox',id:'mKeep'});
   const extra=state.figs.length?h('label',{class:'check'},keep,'保留圖庫中的圖形（'+state.figs.length+' 張）'):'';
   const keepVal=()=>state.figs.length?keep.checked:true;
-  const bName=()=>((state.cfg.hdrLeft||'講義').replace(/[\\/:*?"<>|]/g,'_').slice(0,40)||'講義')+'.json';
-  openModal('開始新講義','目前的講義還有內容。要先存檔嗎？存檔會下載成專案檔（.json），之後可以用「匯入專案」叫回來。',[
+  openModal('開始新講義','目前的講義還有內容。要先存檔嗎？講義檔（.json）之後可以用「開啟舊檔」叫回來。',[
     {label:'存檔後開新講義',primary:true,fn:async()=>{
       const kv=keepVal(),json=JSON.stringify(state,null,2);
-      try{await saveFile(bName(),json,'application/json');doNew(kv);}
+      try{
+        const r=await pickSave(fileBase()+'.json',new Blob([json],{type:'application/json'}));
+        if(r.ok)doNew(kv);else if(r.why==='cancel'){$('#mMsg').className='status';$('#mMsg').textContent='已取消存檔，目前的講義沒有變動。';}else throw new Error('save');
+      }
       catch(e){
         const ok=await copyText(json);
         $('#mMsg').className='status err';
-        $('#mMsg').textContent=ok?'沒有存成檔案，已把專案資料複製到剪貼簿，請先貼到文字檔保存。':'沒有存成檔案，也無法複製。請取消後改用右上角「匯出專案」。';
+        $('#mMsg').textContent=ok?'沒有存成檔案，已把專案資料複製到剪貼簿，請先貼到文字檔保存。':'沒有存成檔案，也無法複製。請取消後改用右上角「列印 / 存檔」。';
         $('#mBtns').replaceChildren(h('button',{type:'button',class:'btn primary',onclick:()=>doNew(kv)},'已另外保存，開新講義'),h('button',{type:'button',class:'btn',onclick:closeModal},'取消'));
       }
     }},
@@ -2208,20 +2248,135 @@ function initFolds(){
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)closeModal();});
 
-/* ============ 專案匯出、匯入、重設 ============ */
-function initProject(){
-  $('#btnExport').onclick=async e=>{
-    const b=e.currentTarget;
-    try{await saveFile('handout-project.json',JSON.stringify(state,null,2),'application/json');b.textContent='已送出';}
-    catch(err){const ok=await copyText(JSON.stringify(state));b.textContent=ok?'無法下載，已複製 JSON':'無法匯出';}
-    setTimeout(()=>{b.textContent='匯出專案';},2200);
+/* ============ 列印／存檔、開啟舊檔、重設（做法比照考卷排版工作台）© math.epi ============ */
+const cleanName=n=>String(n||'').replace(/[\\/:*?"<>|]/g,'_').replace(/\.(json|zip|tex|pdf)$/i,'').trim().slice(0,80);
+const titleName=()=>cleanName(state.cfg.hdrLeft)||'講義';
+const fileBase=()=>cleanName(state.fileName)||titleName();
+const SAVE_TYPES={json:['講義檔','application/json'],zip:['zip 壓縮檔','application/zip'],tex:['LaTeX 檔','application/x-tex'],pdf:['PDF','application/pdf']};
+const canPick=()=>!!window.showSaveFilePicker&&!window.claude;
+/* 能選位置的瀏覽器（電腦版 Chrome、Edge）跳出另存新檔；其他的直接下載 */
+async function pickSave(name,blob){
+  if(canPick()){
+    const ext=name.split('.').pop(),t=SAVE_TYPES[ext];
+    try{
+      const fh=await window.showSaveFilePicker({suggestedName:name,types:t?[{description:t[0],accept:{[t[1]]:['.'+ext]}}]:[]});
+      const w=await fh.createWritable();await w.write(blob);await w.close();
+      return {ok:true,name:fh.name,picked:true};
+    }catch(e){if(e&&e.name==='AbortError')return {ok:false,why:'cancel'};console.error(e);}
+  }
+  try{await saveFile(name,blob);return {ok:true,name,picked:false};}catch(e){return {ok:false,why:'err'};}
+}
+function withVer(mode,fn){
+  const c=state.cfg,keep=[c.psolMode,c.showPsol];
+  try{c.psolMode=mode;c.showPsol=mode==='show';return fn();}finally{[c.psolMode,c.showPsol]=keep;}
+}
+const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC_T[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+function makeZip(files){
+  const enc=new TextEncoder(),parts=[],cd=[];let off=0;
+  const d=new Date(),dt=((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1))&0xFFFF,dd=(((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate())&0xFFFF;
+  for(const f of files){
+    const nm=enc.encode(f.name),data=f.data,crc=crc32(data);
+    const lh=new DataView(new ArrayBuffer(30));
+    lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(6,0x0800,true);lh.setUint16(10,dt,true);lh.setUint16(12,dd,true);
+    lh.setUint32(14,crc,true);lh.setUint32(18,data.length,true);lh.setUint32(22,data.length,true);lh.setUint16(26,nm.length,true);
+    parts.push(new Uint8Array(lh.buffer),nm,data);
+    const ch=new DataView(new ArrayBuffer(46));
+    ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0x0800,true);ch.setUint16(12,dt,true);ch.setUint16(14,dd,true);
+    ch.setUint32(16,crc,true);ch.setUint32(20,data.length,true);ch.setUint32(24,data.length,true);ch.setUint16(28,nm.length,true);ch.setUint32(42,off,true);
+    cd.push(new Uint8Array(ch.buffer),nm);
+    off+=30+nm.length+data.length;
+  }
+  const cdLen=cd.reduce((a,x)=>a+x.length,0),end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);end.setUint32(12,cdLen,true);end.setUint32(16,off,true);
+  return new Blob([...parts,...cd,new Uint8Array(end.buffer)],{type:'application/zip'});
+}
+/* 從 zip 取出講義檔（自己打包的不壓縮；別的軟體重新壓過的用 deflate 解） */
+async function zipProject(buf){
+  const u=new Uint8Array(buf),v=new DataView(buf);let e=u.length-22;
+  while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;
+  if(e<0)throw new Error('不是 zip 檔');
+  let p=v.getUint32(e+16,true);
+  for(let i=v.getUint16(e+10,true);i>0;i--){
+    const method=v.getUint16(p+10,true),size=v.getUint32(p+20,true),nl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),lo=v.getUint32(p+42,true);
+    const name=new TextDecoder().decode(u.subarray(p+46,p+46+nl));
+    if(/(^|\/)handout-project\.json$/.test(name)&&!name.startsWith('__MACOSX')){
+      const st=lo+30+v.getUint16(lo+26,true)+v.getUint16(lo+28,true),data=u.slice(st,st+size);
+      if(method===0)return new TextDecoder().decode(data);
+      return await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    }
+    p+=46+nl+xl+cl;
+  }
+  throw new Error('zip 裡沒有講義檔');
+}
+const projectText=()=>JSON.stringify(state,null,2);
+const imgBytes=u=>{const m=/^data:[^,]*;base64,(.*)$/.exec(u||'');if(!m)return null;const b=atob(m[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a;};
+function overleafZip(mode){
+  const enc=new TextEncoder();
+  const [main,sel,themes]=withVer(mode,()=>[mainTex().tex,themeSelectTex(),themesTex()]);
+  const files=[{name:'main.tex',data:enc.encode(main)},{name:'theme-select.tex',data:enc.encode(sel)},{name:'colorthemes.tex',data:enc.encode(themes)}];
+  for(const f of state.figs){if(f.kind==='image'&&f.file&&main.includes('{'+f.file+'}')){const b=imgBytes(f.data);if(b)files.push({name:f.file,data:b});}}
+  files.push({name:'handout-project.json',data:enc.encode(projectText())});
+  return makeZip(files);
+}
+const singleTex=mode=>{const keep=state.cfg.inlineTheme;try{state.cfg.inlineTheme=true;return withVer(mode,()=>mainTex().tex);}finally{state.cfg.inlineTheme=keep;}};
+/* 用瀏覽器列印右邊的預覽（備用） */
+async function printPreview(mode){
+  const tab=curTab,title=document.title,c=state.cfg,keep=[c.psolMode,c.showPsol];
+  curTab='preview';c.psolMode=mode;c.showPsol=mode==='show';
+  let box;
+  try{
+    renderTabs();renderOutput();await mjQ;
+    box=h('div',{id:'printRoot'});box.append($('#pvHost .pv-paper').cloneNode(true));
+    box.querySelectorAll('.mg-ov').forEach(x=>x.remove());
+  }finally{[c.psolMode,c.showPsol]=keep;}
+  document.body.append(box);document.body.classList.add('printing');document.title=fileBase();
+  const done=()=>{window.removeEventListener('afterprint',done);box.remove();document.body.classList.remove('printing');document.title=title;curTab=tab;renderTabs();renderOutput();};
+  window.addEventListener('afterprint',done);
+  window.print();
+}
+function openSave(){
+  if(document.getElementById('saveDlg'))return;
+  const msg=h('div',{class:'hint',role:'status',style:'flex:1;min-width:0;min-height:22px'});
+  const say=(t,bad)=>{msg.textContent=t;msg.style.color=bad?'var(--danger,#b42318)':'';};
+  const name=h('input',{type:'text',id:'saveName',value:fileBase(),placeholder:titleName(),spellcheck:'false'});
+  name.addEventListener('input',()=>{const n=cleanName(name.value);if(n&&n!==titleName())state.fileName=n;else delete state.fileName;save();});
+  name.addEventListener('change',()=>{name.value=fileBase();});
+  const ver=h('select',{id:'saveVer'},...Object.entries(PSOL_TXT).map(([v,n])=>h('option',{value:v},n)));ver.value=state.cfg.psolMode;
+  const close=()=>{ov.remove();document.removeEventListener('keydown',onKey);};
+  const onKey=e=>{if(e.key==='Escape')close();};document.addEventListener('keydown',onKey);
+  const put=async(ext,blob,after)=>{
+    const r=await pickSave(fileBase()+ext,blob);
+    if(r.ok)say((r.picked?'已存檔：'+r.name:'已下載：'+r.name+'（在瀏覽器的下載資料夾）')+(after?'。'+after:'。'));
+    else if(r.why==='cancel')say('已取消，沒有存檔。');else say('這個環境不允許下載檔案，請改用分頁上的「複製」。',true);
   };
-  $('#fileImport').onchange=e=>{
-    const f=e.target.files[0];if(!f)return;
-    const rd=new FileReader();
-    rd.onload=()=>{try{const o=JSON.parse(rd.result);if(!o||o.v!==1||!o.cfg||!Array.isArray(o.blocks))throw new Error('格式不符');state=migrateState(o);save();fullRender();}
-      catch(err){const b=$('.top-actions label');b.textContent='匯入失敗：'+err.message;setTimeout(()=>{b.textContent='匯入專案';},2500);}};
-    rd.readAsText(f);e.target.value='';
+  const btn=(label,fn,primary,id)=>h('button',{type:'button',class:'btn'+(primary?' primary':''),id:id||null,style:'width:100%',onclick:fn},label);
+  const row=(b,...desc)=>h('div',{class:'saverow'},h('div',{},b),h('div',{class:'hint'},...desc));
+  const canCompile=typeof window.handoutCompile==='function';
+  const body=h('div',{class:'savebody'},
+    h('div',{class:'savename'},h('label',{for:'saveName'},h('b',{},'檔名')),name,
+      h('div',{class:'hint'},'預設用講義標題（頁首左側標題），副檔名會自動加上。'+(canPick()?'按下面的存檔按鈕後，可以選要存到哪個資料夾。':'這個瀏覽器不能選資料夾，檔案會存到「下載」資料夾；電腦版 Chrome、Edge 可以選。'))),
+    h('div',{class:'savewarn',role:'note'},h('b',{},'⚠ 講義檔（.json）和 zip 含全部解答，請勿傳給學生。'),'選學生版下載 zip 也一樣。要給學生請提供學生版的 PDF。'),
+    canCompile?row(btn('編譯成 PDF（建議）',()=>{const ok=window.handoutCompile({mode:ver.value});say(ok?'已在新分頁開啟編譯。第一次要下載約 110 MB（約 1 分鐘），之後只要幾秒。':'瀏覽器擋住了新分頁，請允許彈出視窗後再按一次。',!ok);},true,'saveCompile'),'用 XeLaTeX 直接在瀏覽器編譯成 PDF，不需要 Overleaf 帳號。版本照下面「輸出版本」的選擇。'):'',
+    row(btn('列印 / 另存 PDF（備用）',()=>{const m=ver.value;close();printPreview(m);},false,'savePrint'),'用瀏覽器列印右邊的預覽。字型、分頁和 LaTeX 編譯結果不同，其他方式不能用時再使用。'),
+    row(btn('存成講義檔（.json）',()=>put('.json',new Blob([projectText()],{type:'application/json'})),true,'saveJson'),h('b',{},'存整份講義'),'：內容、圖庫與所有設定。下次按「開啟舊檔」接著改。'),
+    h('div',{class:'savever'},h('label',{for:'saveVer'},h('b',{},'輸出版本（類題解析）')),ver,h('div',{class:'hint'},'用在 PDF、列印、zip、main.tex。')),
+    row(btn('下載 Overleaf 專案（.zip）',()=>put('_overleaf.zip',overleafZip(ver.value),'Overleaf：New Project → Upload Project，選這個 zip，編譯器選 XeLaTeX'),false,'saveZip'),'內含 main.tex、theme-select.tex、colorthemes.tex、附圖圖片與講義檔。整包上傳到 Overleaf 即可編譯；這個 zip 也能用「開啟舊檔」開回來改。'),
+    row(btn('只下載 main.tex',()=>put('.tex',new Blob([singleTex(ver.value)],{type:'text/plain'})),false,'saveTex'),'單一檔案（配色已寫在裡面），不含圖片，不能開回本工具。'));
+  const x=h('button',{type:'button',class:'btn',onclick:close,title:'關閉（Esc）'},'關閉 ✕');
+  const ov=h('div',{id:'saveDlg',role:'dialog','aria-modal':'true','aria-label':'列印 / 存檔',onmousedown:e=>{if(e.target===ov)close();}},
+    h('div',{class:'savecard'},h('div',{class:'savehead'},h('b',{},'列印 / 存檔'),x),body,
+      h('div',{class:'savefoot'},msg,h('button',{type:'button',class:'btn',onclick:close},'返回編輯'))));
+  document.body.append(ov);name.focus({preventScroll:true});
+}
+function initProject(){
+  $('#btnExport').onclick=openSave;
+  $('#fileImport').onchange=async e=>{
+    const f=e.target.files[0];if(!f)return;e.target.value='';
+    try{
+      const txt=/\.zip$/i.test(f.name)?await zipProject(await f.arrayBuffer()):await f.text();
+      const o=JSON.parse(txt);if(!o||o.v!==1||!o.cfg||!Array.isArray(o.blocks))throw new Error('格式不符');state=migrateState(o);save();fullRender();
+    }catch(err){const b=$('.top-actions label[for=fileImport]');b.textContent='開啟失敗：'+err.message;setTimeout(()=>{b.textContent='開啟舊檔';},2500);}
   };
   $('#btnNew').onclick=startNew;
   twoClick($('#btnReset'),()=>{state=defaultState();save();fullRender();});
@@ -2337,14 +2492,13 @@ function rxSyncSel(ta){
   ta._ssr(a,b);
 }
 /* ===== 表格：在編輯區直接顯示成表格，可輸入、可用方向鍵換格、可選欄／列／整表調整對齊 © math.epi ===== */
-const TB_RE=/^(\\begin\{center\}\s*)?(?:\\renewcommand\{\\arraystretch\}\{([\d.]+)\}\s*)?\\begin\{tabular\}\{([^{}]*)\}([\s\S]*?)\\end\{tabular\}(\s*\\end\{center\})?$/;
-const TB_MC=/^\\multicolumn\{1\}\{\|?([clr])\|?\}\{/;
+const TB_RE=/^(\\begin\{center\}\s*)?(?:\\renewcommand\{\\arraystretch\}\{([\d.]+)\}\s*)?\\begin\{tabular\}\{((?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*)\}([\s\S]*?)\\end\{tabular\}(\s*\\end\{center\})?$/;
 function tbParse(raw){
   const m=TB_RE.exec(raw);if(!m||!!m[1]!==!!m[5])return null;
-  const spec=m[3],letters=spec.replace(/[|\s]/g,'').split('');
-  if(!letters.length||letters.some(c=>!/[clr]/.test(c)))return null;
+  const sp=tbSpec(m[3]);if(!sp)return null;
+  const letters=sp.letters,widths=sp.widths;
   const b=m[4],n=b.length;
-  if(/\\(?:multicolumn(?!\{1\}\{\|?[clr]\|?\}\{)|multirow|cline|newline|tabularnewline|begin|end)|%/.test(b)||/\\\\\s*\[/.test(b))return null;
+  if(/\\(?:multicolumn(?!\{1\}\{)|multirow|cline|newline|tabularnewline|begin|end)|%/.test(b)||/\\\\\s*\[/.test(b))return null;
   let i=0;const ws=()=>{while(i<n&&/\s/.test(b[i]))i++;};
   ws();let lead=false;
   if(b.startsWith('\\hline',i)){lead=true;i+=6;ws();}
@@ -2361,19 +2515,24 @@ function tbParse(raw){
     cells.push(cur);let after=false;
     if(ended){ws();if(b.startsWith('\\hline',i)){after=true;i+=6;ws();if(b.startsWith('\\hline',i))return null;}}
     else{const k=cells.length-1,mm=/\\hline\s*$/.exec(cells[k]);if(mm){after=true;cells[k]=cells[k].slice(0,mm.index);}if(cells.every(c=>!c.trim()))break;}
-    const al=[];
-    const cs=cells.map(c=>{
+    const al=[];let hgt='';
+    const cs=cells.map((c,j)=>{
       c=c.replace(/\s*\n\s*/g,' ').trim();
-      const mc=TB_MC.exec(c);
-      if(mc){const op=mc[0].length-1;if(rxBrace(c,op)!==c.length-1)return null;al.push(mc[1]);return c.slice(mc[0].length,-1).trim();}
-      al.push(null);return c;
+      let o=null;
+      if(c.startsWith('\\multicolumn')){
+        const mc=tbMc(c),x=mc&&mc.n===1&&tbSpec(mc.spec);if(!x)return null;
+        o=x.letters[0];c=mc.body;
+      }
+      al.push(o);
+      if(j===0){const u=tbUnstrut(c);hgt=u.h;c=u.c;}
+      return c;
     });
     if(cs.includes(null))return null;
-    rows.push({cells:cs,al,after,hd:false});
+    rows.push({cells:cs,al,after,hd:false,h:hgt});
   }
   if(!rows.length)return null;
   const nc=Math.max(letters.length,...rows.map(r=>r.cells.length));
-  while(letters.length<nc)letters.push(letters[letters.length-1]);
+  while(letters.length<nc){letters.push(letters[letters.length-1]);widths.push('');}
   rows.forEach(r=>{
     while(r.cells.length<nc){r.cells.push('');r.al.push(null);}
     r.al=r.al.map((a,j)=>a===letters[j]?null:a);
@@ -2381,18 +2540,22 @@ function tbParse(raw){
     r.hd=ne.length>0&&ne.every(c=>c.startsWith('\\textbf{')&&rxBrace(c,7)===c.length-1);
     if(r.hd)r.cells=r.cells.map(c=>c?c.slice(8,-1):'');
   });
-  return {rows,letters,lead,bar:spec.includes('|'),center:!!m[1],stretch:m[2]||''};
+  return {rows,letters,widths,lead,bar:sp.bar,center:!!m[1],stretch:m[2]||''};
 }
 function tbGen(t){
   const nc=t.rows[0].cells.length;
   while(t.letters.length<nc)t.letters.push(t.letters[t.letters.length-1]||'c');
   t.letters.length=nc;
-  const sp=t.bar?'|'+t.letters.join('|')+'|':t.letters.join('');
+  while(t.widths.length<nc)t.widths.push('');
+  t.widths.length=nc;
+  const cl=t.letters.map((a,j)=>tbCol(a,t.widths[j]));
+  const sp=t.bar?'|'+cl.join('|')+'|':cl.join('');
   const fx=c=>c.trim().replace(/(?<!\\)([&%#])/g,'\\$1');
   const lines=t.rows.map(r=>r.cells.map((c,j)=>{
     c=fx(c);if(r.hd&&c)c='\\textbf{'+c+'}';
+    if(j===0&&r.h)c=tbStrut(r.h)+c;
     const o=r.al[j];
-    if(o&&o!==t.letters[j])c='\\multicolumn{1}{'+(t.bar&&j===0?'|':'')+o+(t.bar?'|':'')+'}{'+c+'}';
+    if(o&&o!==t.letters[j])c='\\multicolumn{1}{'+(t.bar&&j===0?'|':'')+tbCol(o,t.widths[j])+(t.bar?'|':'')+'}{'+c+'}';
     return c;
   }).join(' & ')+' \\\\'+(r.after?' \\hline':''));
   let s='\\begin{tabular}{'+sp+'}'+(t.lead?'\n\\hline':'')+'\n'+lines.join('\n')+'\n\\end{tabular}';
@@ -2401,7 +2564,7 @@ function tbGen(t){
   return s;
 }
 const tbAddRow=t=>{const nc=t.rows[0].cells.length,l=t.rows[t.rows.length-1];t.rows.push({cells:Array(nc).fill(''),al:Array(nc).fill(null),after:l.after,hd:false});};
-const tbAddCol=t=>{t.rows.forEach(r=>{r.cells.push('');r.al.push(null);});t.letters.push(t.letters[t.letters.length-1]||'c');};
+const tbAddCol=t=>{t.widths.push('');t.rows.forEach(r=>{r.cells.push('');r.al.push(null);});t.letters.push(t.letters[t.letters.length-1]||'c');};
 const tbEff=(t,i,j)=>t.rows[i].al[j]||t.letters[j];
 /* 對齊：依選取範圍（整表、一欄、一列、一格）設定 */
 function tbSetAlign(t,sel,v){
@@ -2470,6 +2633,27 @@ function tbBorder(t){
   if(!t.bar&&t.lead&&t.rows.every((r,i)=>r.after===(i===last||(t.rows[0].hd&&i===0))))return 'rows';
   return 'custom';
 }
+/* 欄寬、列高：套用到畫面上的格子 */
+function tbSize(el){
+  const t=el._tb;
+  el._tds.forEach((row,i)=>{
+    const h=t.rows[i].h;el._trs[i].style.height=h?h+'cm':'';
+    row.forEach((td,j)=>{
+      const w=t.widths[j],v=w?w+'cm':'';
+      td.style.width=td.style.minWidth=td.style.maxWidth=v;
+      const inp=el._ins[i][j];inp.style.minWidth=w?'0':'';inp.size=w?1:20;
+    });
+  });
+}
+/* 依目前的選取範圍，決定欄寬／列高要改哪幾欄、哪幾列 */
+const tbDimIdx=(t,s,k)=>k==='w'
+  ?(s.type==='row'?[]:s.type==='table'?t.widths.map((x,i)=>i):[s.j])
+  :(s.type==='col'?[]:s.type==='table'?t.rows.map((x,i)=>i):[s.i]);
+function tbSetDim(el,k,v){
+  const t=el._tb,n=parseFloat(v),val=isFinite(n)&&n>=0.3?String(Math.min(k==='w'?18:12,Math.round(n*100)/100)):'';
+  tbDimIdx(t,el._sel,k).forEach(i=>{if(k==='w')t.widths[i]=val;else t.rows[i].h=val;});
+  el.dataset.raw=tbGen(t);tbSize(el);
+}
 function tbPaint(el){
   const t=el._tb,s=el._sel;if(!t)return;
   const on=new Set(tbSelCells(t,s).map(p=>p[0]+','+p[1]));
@@ -2478,6 +2662,14 @@ function tbPaint(el){
   const cs=tbSelCells(t,s).map(p=>tbEff(t,p[0],p[1])),same=cs.every(x=>x===cs[0])?cs[0]:'';
   el._selTxt.textContent='選取：'+tbSelName(s);
   el._alBtns.forEach(([b,v])=>b.setAttribute('aria-pressed',String(v===same)));
+  for(const [inp,k] of el._dims){
+    const ids=tbDimIdx(t,s,k),vals=ids.map(i=>k==='w'?t.widths[i]:t.rows[i].h);
+    inp.disabled=!ids.length;
+    if(el.getRootNode().activeElement!==inp){
+      inp.value=vals.length&&vals.every(x=>x===vals[0])?vals[0]:'';
+      inp.placeholder=!ids.length?'—':vals.every(x=>x===vals[0])?'自動':'不一';
+    }
+  }
 }
 function tbMount(el){
   const raw=el.dataset.raw,t=tbParse(raw);
@@ -2489,7 +2681,7 @@ function tbMount(el){
   const nr=t.rows.length,nc=t.letters.length;
   let s=el._sel;
   if(!s||(s.type==='col'&&s.j>=nc)||(s.type==='row'&&s.i>=nr)||(s.type==='cell'&&(s.i>=nr||s.j>=nc)))s={type:'table'};
-  el._sel=s;el._tb=t;el._ins=[];el._tds=[];el._hdl=[];
+  el._sel=s;el._tb=t;el._ins=[];el._tds=[];el._hdl=[];el._trs=[];el._dims=[];
   const setSel=sl=>{el._sel=sl;tbPaint(el);};
   const hb=(txt,sl,title)=>{const b=h('button',{type:'button',class:'tbhd',title,'aria-label':title,onmousedown:e=>e.preventDefault(),onclick:()=>setSel(sl)},txt);el._hdl.push([b,sl]);return b;};
   const tbl=h('table',{class:'tbg'+(t.bar?'':' nb')});
@@ -2497,7 +2689,7 @@ function tbMount(el){
   for(let j=0;j<nc;j++)head.append(h('th',{},hb('▼',{type:'col',j},'選取第 '+(j+1)+' 欄')));
   tbl.append(head);
   t.rows.forEach((r,i)=>{
-    const tr=h('tr',{},h('th',{},hb('▶',{type:'row',i},'選取第 '+(i+1)+' 列')));el._ins[i]=[];el._tds[i]=[];
+    const tr=h('tr',{},h('th',{},hb('▶',{type:'row',i},'選取第 '+(i+1)+' 列')));el._ins[i]=[];el._tds[i]=[];el._trs[i]=tr;
     r.cells.forEach((c,j)=>{
       const inp=h('input',{type:'text',spellcheck:'false',class:(r.hd?'hd ':'')+'al'+tbEff(t,i,j),'aria-label':'第 '+(i+1)+' 列第 '+(j+1)+' 欄'});
       inp.value=c;
@@ -2524,14 +2716,23 @@ function tbMount(el){
     const b=h('button',{type:'button',class:'btn small tbal',title:'把「選取」的範圍改成'+lab+'（先點表格左上角、欄上方或列左邊的小按鈕選範圍，或直接點一格）',onmousedown:e=>e.preventDefault(),onclick:()=>tbOp(el,t2=>tbSetAlign(t2,el._sel,v))},lab);
     return [b,v];
   });
+  const dim=(k,lab,title)=>{
+    const inp=h('input',{type:'number',class:'tbdim',min:'0.3',max:k==='w'?'18':'12',step:'0.5','data-dim':k,'aria-label':lab+'（公分）',title});
+    inp.addEventListener('input',()=>tbSetDim(el,k,inp.value));
+    inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();}});
+    el._dims.push([inp,k]);return h('label',{class:'tbck'},lab,inp,'公分');
+  };
   const bar=h('div',{class:'tbbar'},
+    h('div',{class:'tbrow'},
+      dim('w','欄寬','選取的欄要多寬；清空就是自動'),dim('h','列高','選取的列至少多高；清空就是自動'),
+      h('span',{class:'tbhint'},'套用到上面選取的範圍；清空＝自動')),
     h('div',{class:'tbrow'},el._selTxt,...el._alBtns.map(x=>x[0]),
       h('span',{class:'tbhint'},'選範圍：點 ▦ 整表、▼ 整欄、▶ 整列，或點一格')),
     h('div',{class:'tbrow'},
       btn('＋ 一列',()=>tbOp(el,tbAddRow,[nr,last()[1]]),'在最後加一列（也可在最後一格按 Tab 或 Enter）'),
       btn('－ 一列',()=>{if(nr>1)tbOp(el,t2=>t2.rows.pop(),[nr-2,last()[1]]);}),
       btn('＋ 一欄',()=>tbOp(el,tbAddCol,[last()[0],nc])),
-      btn('－ 一欄',()=>{if(nc>1)tbOp(el,t2=>{t2.rows.forEach(r=>{r.cells.pop();r.al.pop();});t2.letters.pop();},[last()[0],nc-2]);}),
+      btn('－ 一欄',()=>{if(nc>1)tbOp(el,t2=>{t2.rows.forEach(r=>{r.cells.pop();r.al.pop();});t2.letters.pop();t2.widths.pop();},[last()[0],nc-2]);}),
       h('label',{class:'tbck'},(()=>{const c=h('input',{type:'checkbox'});c.checked=!!t.rows[0].hd;c.onchange=()=>tbOp(el,t2=>{t2.rows[0].hd=c.checked;},[0,0]);return c;})(),'第一列是標題（粗體）'),
       sel([['full','全框線'],['rows','只有橫線'],['none','無框線'],...(bd==='custom'?[['custom','（自訂）']]:[])],bd,v=>{
         if(v==='custom')return;
@@ -2544,7 +2745,7 @@ function tbMount(el){
       },'框線'),
       delBtn));
   el.replaceChildren(h('div',{class:'tbw'},tbl),bar);
-  tbPaint(el);
+  tbSize(el);tbPaint(el);
 }
 function rxAtom(g){
   const a=g.m,raw=a[0],mk=(cls,...k)=>h('span',{class:'rtm atom '+cls,contenteditable:'false','data-raw':raw,'data-ok':'1'},...k);
@@ -3898,7 +4099,7 @@ function figEnsureSvg(f){
   const TERMS=[
     '講義排版工作台由 math.epi 規劃、設計與整合，程式碼以 AI 工具協助撰寫，歡迎老師教學上免費使用。',
     '本工作台中 math.epi 依法享有權利的內容，未經同意請勿複製、改作、散布、另行架站發布、販售，或用於營利、商業用途，亦請勿複製後當作自己的作品；第三方元件及瀏覽器內編譯頁依各自的授權條款；GitHub 服務條款所允許的站內瀏覽與 fork 除外。',
-    '老師用本工作台編寫的講義內容，本工作台不主張任何權利；匯出的專案檔、LaTeX 與 PDF 可由老師自行運用。',
+    '老師用本工作台編寫的講義內容，本工作台不主張任何權利；存出的講義檔、LaTeX 與 PDF 可由老師自行運用。',
     '本工作台使用的第三方元件（如 MathJax、MathLive、XeLaTeX 編譯引擎、字型），著作權屬原作者，依各自的授權條款。'];
   const PARTS=[['畫面上的數學式','MathJax','Apache-2.0'],['數學式視覺輸入','MathLive','MIT'],['瀏覽器內編譯引擎','TeXlyre-BusyTeX','AGPL-3.0-or-later'],['引擎的基礎','BusyTeX','MIT'],['TeX 程式與套件','TeX Live、xeCJK 等','GPL／LPPL 等，依各套件'],['中文字型','Noto Sans／Serif CJK TC','SIL OFL 1.1'],['數學字型','Computer Modern、AMS、STIX Two','SIL OFL 1.1']];
   function openCopy(){
@@ -3928,26 +4129,28 @@ function figEnsureSvg(f){
   }
   async function getPdf(e){
     const b=e.currentTarget;
-    try{await saveFile(pdf.name,pdf.data,'application/pdf');b.textContent='已送出';}
-    catch(err){b.textContent='無法下載，請在編譯分頁下載';}
+    const r=await pickSave(pdf.name,pdf.data);
+    if(r.ok)b.textContent=r.picked?'已存檔':'已下載';else if(r.why!=='cancel')b.textContent='無法下載，請在編譯分頁下載';
   }
-  function compile(){
-    const keep=state.cfg.inlineTheme;let tex;try{state.cfg.inlineTheme=true;tex=mainTex().tex;}finally{state.cfg.inlineTheme=keep;}
+  function compile(opt){
+    const tex=singleTex((opt&&opt.mode)||state.cfg.psolMode),fname=fileBase();
     const imgs=state.figs.filter(f=>f.kind==='image'&&tex.includes('{'+f.file+'}')).map(f=>({path:f.file,content:bytes(f.data)})).filter(f=>f.content);
     const origin=new URL(COMPILE_URL,location.href).origin;
     const w=window.open(COMPILE_URL,'_blank');
-    if(!w){rxNote('瀏覽器擋住了新分頁，請允許彈出視窗後再按一次。');return;}
+    if(!w){rxNote('瀏覽器擋住了新分頁，請允許彈出視窗後再按一次。');return false;}
     if(lastOn)removeEventListener('message',lastOn);
     const on=lastOn=e=>{
       if(e.source!==w||e.origin!==origin||!e.data)return;
       if(e.data.type==='handout-pdf')gotPdf(e.data);
-      if(e.data.type==='handout-compile-ready')w.postMessage({type:'handout-tex',tex,imgs,name:state.cfg.hdrLeft||'講義'},origin);
+      if(e.data.type==='handout-compile-ready')w.postMessage({type:'handout-tex',tex,imgs,name:fname},origin);
     };
     addEventListener('message',on);
+    return true;
   }
+  window.handoutCompile=compile;
   const bar=document.querySelector('.out-bar');
   bar.prepend(h('button',{type:'button',class:'btn small',id:'btnGetPdf',hidden:true,onclick:getPdf},'下載剛編好的 PDF'));
-  bar.prepend(h('button',{type:'button',class:'btn primary small',id:'btnPdf',title:'直接在瀏覽器編譯，不需要 Overleaf',onclick:compile},'編譯成 PDF'));
+  bar.prepend(h('button',{type:'button',class:'btn primary small',id:'btnPdf',title:'直接在瀏覽器編譯，不需要 Overleaf',onclick:()=>compile()},'編譯成 PDF'));
 })();
 
 /* ====== 框線樣式：整套樣式＋各區塊微調，預覽與 LaTeX 同步 © math.epi ====== */
@@ -4740,10 +4943,13 @@ applyWords();refresh();renderLabels();refreshNoteSelects();initAddBar();renderBl
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-15 23:58:16';
-const HANDOUT_REV='24';
+const HANDOUT_BUILD='2026-12-16 06:30:37';
+const HANDOUT_REV='25';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '表格可以自己設定欄寬、列高（公分）：先選整表、欄、列或格，再填「欄寬」「列高」，清空就是自動。',
+  '新的「列印 / 存檔」視窗（做法比照考卷排版工作台）：檔名可自訂（預設是講義標題），電腦版 Chrome、Edge 可以選資料夾；「下載三個檔案」改為「下載 Overleaf 專案（.zip）」，會一併打包附圖圖片。',
+  '「匯出專案／匯入專案」改名為「存成講義檔／開啟舊檔」，「開啟舊檔」也能開下載的 zip。',
   '修正：單獨某一格改了對齊之後，右邊預覽會顯示成 \\multicolumn 程式碼；現在預覽會正確顯示該格的對齊（合併多欄的儲存格也會顯示）。編譯出的 PDF 原本就是正確的。',
   '「＋表格」視窗改用和編輯區同一套表格編輯器：插入前就能分別設定每一欄、每一列、每一格的靠左／置中／靠右，也能加減列欄、改框線與標題列。',
   '按「＋表格」或「附圖／表格」裡的「＋ 新增表格」時，畫面會自動捲到表格設定視窗、游標放進第一格；不用再往上找。',
@@ -4795,7 +5001,7 @@ function show(ver,build){
   const msg=h('span',{},'有新版本 v'+ver);
   bar=h('div',{id:'updBar',role:'status'},msg,
     h('button',{type:'button',class:'btn primary small',onclick:()=>{
-      try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){msg.textContent='瀏覽器存不了目前的內容。請先按「匯出專案」，再重新整理。';return;}
+      try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){msg.textContent='瀏覽器存不了目前的內容。請先按「列印 / 存檔」存成講義檔，再重新整理。';return;}
       msg.textContent='更新中…';location.reload();}},'按這裡更新'),
     h('button',{type:'button',class:'btn small','aria-label':'這次先不更新',title:'這次先不更新',onclick:()=>{later=build;hide();}},'✕'));
   document.body.append(bar);
