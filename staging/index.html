@@ -3321,19 +3321,46 @@ function figEnsureSvg(f){
       h('button',{type:'button',class:'btn',style:'margin-top:12px',onclick:()=>{location.reload();}},'改在這個分頁繼續'));
     ov.append(card);document.body.append(ov);
   }
+  let figDone=false,figWait=null;
+  function figBanner(msg,bad){
+    let el=document.getElementById('figRx');
+    if(!msg){if(el)el.remove();return;}
+    if(!el){el=document.createElement('div');el.id='figRx';el.setAttribute('role','status');document.body.append(el);}
+    el.style.cssText='position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:99999;max-width:90vw;padding:9px 16px;border-radius:10px;font-size:14px;box-shadow:0 4px 18px rgba(0,0,0,.25);background:'+(bad?'#FFF1F1':'#EEF4FF')+';color:'+(bad?'#8A1C1C':'#17325F')+';border:1px solid '+(bad?'#F0B8B8':'#B8CCF0');
+    el.textContent=msg;
+  }
+  async function receiveFig(txt){
+    if(figDone)return;figDone=true;clearTimeout(figWait);figBanner('');
+    if(await handOver(txt)){doneCard();return;}
+    if(!takeFig(txt).length)rxNote('這份資料裡沒有可用的圖。');
+  }
   async function fromHash(){
     const m=/^#fig=([\w-]+)/.exec(location.hash);if(!m)return;
+    figBanner('正在接收轉換頁送來的圖…');
     let txt='';
     try{
       let b=m[1].replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';
       const bin=atob(b),u8=Uint8Array.from(bin,c=>c.charCodeAt(0));
       const ds=new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
       txt=await new Response(ds).text();
-    }catch(e){rxNote('帶回圖形失敗：資料不完整，請回到轉換頁再按一次「送回」。');return;}
+    }catch(e){figBanner('帶回圖形失敗：資料不完整，請回到轉換頁再按一次「送回」。',true);return;}
     try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
-    if(await handOver(txt)){doneCard();return;}
-    if(!takeFig(txt).length)rxNote('這份資料裡沒有可用的圖。');
+    await receiveFig(txt);
   }
+  /* 第二條路：連結的 # 資料被瀏覽器或 claude.ai 截掉時，由轉換頁用 postMessage 直接遞過來（和編譯頁同一套做法） */
+  (function(){
+    if(!window.opener)return;
+    const okOrigin=o=>{try{return o===location.origin||o==='https://claude.ai'||/\.claudeusercontent\.com$/.test(new URL(o).hostname)||/^https:\/\/[a-z0-9-]+\.claude(mcp)?content\.com$/.test(o);}catch(e){return false;}};
+    addEventListener('message',e=>{
+      const d=e.data;if(!d||d.type!=='handout-fig-data'||typeof d.text!=='string'||!okOrigin(e.origin))return;
+      figBanner('正在接收轉換頁送來的圖…');receiveFig(d.text);
+    });
+    let n=0;const ping=setInterval(()=>{if(figDone||++n>40)return clearInterval(ping);try{window.opener.postMessage({type:'handout-fig-ready'},'*');}catch(e){}},400);
+    if(!/^#fig=/.test(location.hash)){
+      figBanner('等待轉換頁送圖…');
+      figWait=setTimeout(()=>{if(!figDone)figBanner('沒有收到圖。請回到轉換頁再按一次「送回」，或按「複製圖形資料」後貼到圖庫的貼上框。',true);},12000);
+    }
+  })();
   window.addEventListener('hashchange',fromHash);
   setTimeout(fromHash,300);
   /* ---- 系統設定（外觀：淺色／深色／跟隨系統，記在這個瀏覽器，各版本分開） ---- */
@@ -4347,8 +4374,8 @@ applyWords();refresh();renderLabels();refreshNoteSelects();initAddBar();renderBl
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-15 20:02:40';
-const HANDOUT_REV='5';
+const HANDOUT_BUILD='2026-12-15 20:16:13';
+const HANDOUT_REV='7';
 (function(){
 const LOG=[{v:'1.3',items:[
   '版本顯示：左上角的版號會顯示「版本.流水號（月/日 時:分）」，每次更新都不一樣，可以確認是不是最新版。',
