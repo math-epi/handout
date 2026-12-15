@@ -4331,10 +4331,16 @@ applyWords();refresh();renderLabels();refreshNoteSelects();initAddBar();renderBl
 })();
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
-const HANDOUT_VER='1.2';
-const HANDOUT_BUILD='2026-12-15 19:05';
+const HANDOUT_VER='1.3';
+const HANDOUT_BUILD='2026-12-15 19:53:36';
+const HANDOUT_REV='2';
 (function(){
-const LOG=[{v:'1.2',items:[
+const LOG=[{v:'1.3',items:[
+  '版本顯示：左上角的版號會顯示「版本.流水號（月/日 時:分）」，每次更新都不一樣，可以確認是不是最新版。',
+  '新增「⚙ 設定」視窗：外觀可選淺色、深色、跟隨系統。',
+  '手繪圖轉向量圖送回：圖會自動交給原本開著的工作台分頁並打開圖庫，新分頁顯示完成提示，做法與考卷排版工作台相同。',
+  '圖形預覽支援函數曲線（plot）、裁切（\\clip）與 scope 的縮放、位移、旋轉；預覽失敗時會顯示原因。',
+  '網站版：沒有 Claude 時，AI 功能改用你自己的 AI（複製指令、貼回）；下載改用瀏覽器直接下載。']},{v:'1.2',items:[
   '圖形改成每個欄位下方的「附圖」：不用再在文字裡插圖，可從圖庫選、貼上圖形資料或 TikZ、上傳圖檔。',
   '圖庫的向量圖自動產生預覽，貼 TikZ（整份文件或只有 tikzpicture）也看得到圖；縮放與額外的 TikZ 函式庫會保留。',
   '新增「外觀」按鈕：自動／淺色／深色，圖庫與附圖區在深色模式下也正常。',
@@ -4349,7 +4355,7 @@ const LOG=[{v:'1.2',items:[
   '用詞設定：名稱改一次，所有講義都用。',
   '網站有新版本時，畫面下方會通知；按「按這裡更新」才會重新整理，講義內容會保留。']}];
 const staging=location.pathname.includes('/staging');
-const label=()=>{const [d,t]=HANDOUT_BUILD.split(' ');return staging?'測試 v'+HANDOUT_VER+'（'+d.slice(5).replace('-','/')+' '+t+'）':'v'+HANDOUT_VER;};
+const label=()=>{const [d,t]=HANDOUT_BUILD.split(' ');return (staging?'測試 ':'')+'v'+HANDOUT_VER+'.'+HANDOUT_REV+'（'+d.slice(5).replace('-','/')+' '+t.slice(0,5)+'）';};
 function openLog(btn){
   if(document.getElementById('verPop'))return;
   const close=()=>{ov.remove();document.removeEventListener('keydown',key);btn.focus();};
