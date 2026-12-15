@@ -239,6 +239,7 @@ pre.code{margin:0;flex:1;min-height:200px;overflow:auto;border:1px solid var(--l
 .tgrid{display:grid;gap:4px;overflow-x:auto;padding-bottom:4px}
 .tgrid input{font-family:var(--font-mono);font-size:13px;padding:4px 6px;min-width:70px}
 .tgrid input.hd{font-weight:700;background:var(--soft)}
+.tgrid input{text-align:center}.tgrid[data-al=l] input{text-align:left}.tgrid[data-al=r] input{text-align:right}
 .pv-tbl{border-collapse:collapse;margin:8px auto}
 .pv-tbl td{padding:1px 14px;min-width:2.2em}
 .pv-tbl.vl td{border-left:1px solid #222}
@@ -1337,7 +1338,7 @@ function tablePanel(ta,close){
   let rows=3,cols=3,header=true,border='full',align='c',stretch='1.3';
   let cells=Array.from({length:rows},()=>Array(cols).fill(''));
   const host=h('div',{class:'tblp'});
-  const grid=h('div',{class:'tgrid'});
+  const grid=h('div',{class:'tgrid','data-al':'c'});
   const fit=()=>{cells=Array.from({length:rows},(_,i)=>Array.from({length:cols},(_,j)=>(cells[i]&&cells[i][j])||''));};
   const draw=()=>{
     fit();grid.style.gridTemplateColumns='repeat('+cols+',minmax(70px,1fr))';
@@ -1368,7 +1369,7 @@ function tablePanel(ta,close){
   const bsel=h('select',{'aria-label':'框線'},h('option',{value:'full'},'全框線'),h('option',{value:'rows'},'只有橫線'),h('option',{value:'none'},'無框線'));
   bsel.onchange=()=>{border=bsel.value;};
   const asel=h('select',{'aria-label':'對齊'},h('option',{value:'c'},'置中'),h('option',{value:'l'},'靠左'),h('option',{value:'r'},'靠右'));
-  asel.onchange=()=>{align=asel.value;};
+  asel.onchange=()=>{align=asel.value;grid.dataset.al=align;};
   const f=(l,el)=>h('div',{class:'field'},h('label',{},l),el);
   const ins=h('button',{type:'button',class:'btn primary small',onclick:()=>{
     const tex=tableTex(cells,{header,border,align,stretch});
@@ -4689,10 +4690,11 @@ applyWords();refresh();renderLabels();refreshNoteSelects();initAddBar();renderBl
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-15 23:20:33';
-const HANDOUT_REV='18';
+const HANDOUT_BUILD='2026-12-15 23:30:07';
+const HANDOUT_REV='19';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '「＋表格」視窗選了靠左、靠右、置中，格子裡的字會馬上跟著靠邊，看得出有沒有生效。',
   '表格改成直接在左邊編輯區顯示成表格：點儲存格就能打字修改；方向鍵、Tab、Enter 可以在儲存格間移動（最後一格按 Tab 或 Enter 會自動加一列）；格子下方可加減列欄、改框線與對齊；可從 Excel 貼上整塊儲存格。含合併儲存格等進階語法的表格改成直接編輯 LaTeX。',
   '新增「頁面邊界」：在右邊預覽上直接拖動四條藍色虛線調整上下左右邊界（Shift 以 0.5 公分為單位），也可輸入數值、隱藏線條，拉壞了按「上一步」；邊界會寫進 main.tex。',
   '版本顯示：左上角會顯示版號（例如 v1.3.17），每次更新流水號都會加一，可以確認是不是最新版。',
