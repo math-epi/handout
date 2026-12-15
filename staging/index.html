@@ -1441,7 +1441,7 @@ function longField(b,key,label,o,refreshCard){
   const tblHost=h('div',{hidden:true});
   const tblBtn=h('button',{type:'button',class:'btn small','aria-expanded':false,title:'用表格編輯器產生 LaTeX 表格並插入游標處'},'＋表格');
   const closeTbl=()=>{tblHost.hidden=true;tblHost.replaceChildren();tblBtn.setAttribute('aria-expanded',false);};
-  tblBtn.onclick=()=>{if(!tblHost.hidden){closeTbl();return;}tblHost.replaceChildren(tablePanel(ta,closeTbl));tblHost.hidden=false;tblBtn.setAttribute('aria-expanded',true);};
+  tblBtn.onclick=()=>{if(!tblHost.hidden){closeTbl();return;}tblHost.replaceChildren(tablePanel(ta,closeTbl));tblHost.hidden=false;tblBtn.setAttribute('aria-expanded',true);setTimeout(()=>{tblHost.scrollIntoView({block:'center',behavior:'smooth'});const f=tblHost.querySelector('.tgrid input');if(f)f.focus({preventScroll:true});},50);};
   tools.append(tblBtn,h('button',{type:'button',class:'btn small',title:'開啟數學符號面板（快速鍵 '+KEY_ALT+'+M）',onclick:()=>openMM(ta)},'∑ 符號'));
   let fmtBox='';
   if(!o.nofmt){
@@ -4775,10 +4775,11 @@ applyWords();refresh();renderLabels();refreshNoteSelects();initAddBar();renderBl
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-15 23:40:22';
-const HANDOUT_REV='21';
+const HANDOUT_BUILD='2026-12-15 23:43:55';
+const HANDOUT_REV='22';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '按「＋表格」或「附圖／表格」裡的「＋ 新增表格」時，畫面會自動捲到表格設定視窗、游標放進第一格；不用再往上找。',
   '按「插入表格」後，畫面會自動捲到新表格、游標放進第一格並短暫亮框；已經有表格時再新增也一眼看得到。',
   '表格的靠左、置中、靠右可以分別調整：點表格左上角 ▦ 選整個表、欄上方 ▼ 選整欄、列左邊 ▶ 選整列，或直接點一格，再按靠左／置中／靠右（單獨一格改成不同於整欄的對齊也可以）。',
   '「＋表格」視窗裡打字也可以用方向鍵、Tab、Enter 換格（在最後一格按 Tab 或 Enter 會自動加一列）。',
