@@ -2723,7 +2723,10 @@ function tikzToSvg(src){
   for(;;){
     const i=s.indexOf('\\foreach');if(i<0)break;
     if(++guard>40)fail('迴圈太多');
-    let k=i+8;const vm=s.slice(k).match(/^\s*\\([A-Za-z]+)\s+in\s*/);if(!vm)fail('foreach 格式不支援');
+    let k=i+8;const vm=s.slice(k).match(/^\s*((?:\\[A-Za-z]+\s*\/?\s*)+)(\[[^\]]*\])?\s*in\s*/);if(!vm)fail('foreach 格式不支援');
+    const vars=[...vm[1].matchAll(/\\([A-Za-z]+)/g)].map(x=>x[1]);
+    const cm=vm[2]&&/count\s*=\s*\\([A-Za-z]+)(?:\s+from\s+(-?\d+))?/.exec(vm[2]);
+    if(vm[2]&&!cm)fail('foreach 選項不支援（只支援 count）');
     k+=vm[0].length;if(s[k]!=='{')fail('foreach 清單格式不支援');
     const e1=matchEnd(s,k,'{','}');const listTxt=s.slice(k+1,e1);
     k=e1+1;while(/\s/.test(s[k]||''))k++;
@@ -2733,6 +2736,7 @@ function tikzToSvg(src){
     let items=splitTop(listTxt,',').map(x=>x.trim()).filter(x=>x!=='');
     const di=items.indexOf('...');
     if(di>=0){
+      if(vars.length>1)fail('foreach 多變數不支援範圍 ...');
       if(di===items.length-1||di===0)fail('foreach 範圍格式不支援');
       const a=ev(items[di-1]),b=ev(items[di+1]);
       const step=di>=2?a-ev(items[di-2]):(b>=a?1:-1);
@@ -2742,9 +2746,19 @@ function tikzToSvg(src){
       items=arr;
     }
     if(items.length>60)fail('foreach 次數太多');
-    if(items.some(x=>x.includes('/')))fail('foreach 多變數不支援');
-    const re=new RegExp('\\\\'+vm[1]+'(?![A-Za-z])','g');
-    const exp=items.map(v=>body.replace(re,/^\d+(\.\d+)?$/.test(v)?v:'('+v+')')).join('\n');
+    if(vars.length===1&&items.some(x=>x.includes('/')))fail('foreach 清單含 /（多變數請寫 \\x/\\y）');
+    const plain=v=>/^\d+(\.\d+)?$/.test(v)?v:'('+v+')';
+    const exp=items.map((it,ix)=>{
+      let out=body;
+      const parts=vars.length>1?splitTop(it,'/').map(x=>x.trim()):[it];
+      vars.forEach((vn,vi)=>{
+        const v=parts[vi]!==undefined?parts[vi]:parts[parts.length-1];
+        const rep=/^\d+(\.\d+)?$/.test(v)?v:/^-\d+(\.\d+)?$/.test(v)?'('+v+')':/^[\d.+\-*\/^() ]+$/.test(v)?'('+v+')':v;
+        out=out.replace(new RegExp('\\\\'+vn+'(?![A-Za-z])','g'),()=>rep);
+      });
+      if(cm)out=out.replace(new RegExp('\\\\'+cm[1]+'(?![A-Za-z])','g'),String((cm[2]?parseInt(cm[2],10):1)+ix));
+      return out;
+    }).join('\n');
     s=s.slice(0,i)+exp+s.slice(s[k]==='{'?e2+1:e2+1);
     if(s.length>200000)fail('太長');
   }
@@ -3510,7 +3524,7 @@ function figEnsureSvg(f){
   const h1=document.querySelector('.brand h1');if(h1)h1.append(' ',mk('copy-top','© math.epi'));
 
   /* 編譯頁網址；空字串代表還沒上架，按鈕不顯示 */
-  const COMPILE_URL=window.HANDOUT_COMPILE_URL||'https://math-epi.github.io/exam-layout/wasm/handout.html';
+  const COMPILE_URL=window.HANDOUT_COMPILE_URL||'https://math-epi.github.io/handout/wasm/handout.html';
   if(!COMPILE_URL)return;
   const bytes=u=>{const m=u.match(/^data:[^,]*;base64,(.*)$/);if(!m)return null;const b=atob(m[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a;};
   let lastOn=null,pdf=null;
@@ -4332,8 +4346,8 @@ applyWords();refresh();renderLabels();refreshNoteSelects();initAddBar();renderBl
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-15 19:53:36';
-const HANDOUT_REV='2';
+const HANDOUT_BUILD='2026-12-15 20:02:40';
+const HANDOUT_REV='5';
 (function(){
 const LOG=[{v:'1.3',items:[
   '版本顯示：左上角的版號會顯示「版本.流水號（月/日 時:分）」，每次更新都不一樣，可以確認是不是最新版。',
