@@ -350,6 +350,14 @@ pre.code{margin:0;flex:1;min-height:200px;overflow:auto;border:1px solid var(--l
 .rte .tbbar{display:none;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;font-size:12.5px}
 .rte .rtm.atom.tbl:focus-within .tbbar,.rte .rtm.atom.tbl:hover .tbbar{display:flex}
 .rte .tbbar select{font-size:12.5px;padding:2px 4px;width:auto;min-width:0}.rte .tbck{display:inline-flex;gap:4px;align-items:center}
+.rte .tbg th{padding:0;font-weight:400}
+.rte .tbhd{border:0;background:transparent;color:var(--muted);font-size:11px;line-height:1;padding:3px 5px;cursor:pointer;border-radius:4px;min-width:20px}
+.rte .tbhd:hover{background:var(--soft);color:var(--ink)}.rte .tbhd[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+.rte .tbg td.sel{background:var(--soft)}.rte .tbg td.sel input{background:transparent}
+.rte .tbg td.sel input:focus{background:var(--soft)}
+.rte .tbrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.rte .tbbar{flex-direction:column;align-items:stretch}
+.rte .tbst{font-weight:700;color:var(--ink)}.rte .tbhint{color:var(--muted)}
+.rte .tbal[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .rte .tbraw{width:100%;box-sizing:border-box;font:12.5px/1.45 ui-monospace,Menlo,Consolas,monospace;margin-top:4px}
 .rte .tbnote{color:var(--muted);font-size:12.5px}
 .rte .rtm.atom.figc img{height:44px;max-width:120px;vertical-align:middle;background:#fff}
@@ -1335,14 +1343,14 @@ function textInput(b,key,label,ph,datalist){
   return h('div',{class:'field'},h('label',{for:id},label),inp);
 }
 function tablePanel(ta,close){
-  let rows=3,cols=3,header=true,border='full',align='c',stretch='1.3';
+  let rows=3,cols=3,header=true,border='full',align='c',stretch='1.3',g2=[];
   let cells=Array.from({length:rows},()=>Array(cols).fill(''));
   const host=h('div',{class:'tblp'});
   const grid=h('div',{class:'tgrid','data-al':'c'});
   const fit=()=>{cells=Array.from({length:rows},(_,i)=>Array.from({length:cols},(_,j)=>(cells[i]&&cells[i][j])||''));};
   const draw=()=>{
     fit();grid.style.gridTemplateColumns='repeat('+cols+',minmax(70px,1fr))';
-    const inputs=[];
+    const inputs=[];g2=[];
     for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){
       const inp=h('input',{type:'text',class:(header&&i===0)?'hd':'','aria-label':'第 '+(i+1)+' 列第 '+(j+1)+' 欄',placeholder:(header&&i===0)?'表頭':''});
       inp.value=cells[i][j];
@@ -1357,6 +1365,8 @@ function tablePanel(ta,close){
         data.forEach((r,di)=>r.forEach((v,dj)=>{cells[i+di][j+dj]=v;}));
         rn.value=rows;cn.value=cols;draw();
       });
+      (g2[i]=g2[i]||[])[j]=inp;
+      inp.addEventListener('keydown',e=>tbNav(e,g2,i,j,(r,c)=>{rows=Math.min(30,rows+1);rn.value=rows;draw();const y=g2[r]&&g2[r][c];if(y){y.focus();y.select();}}));
       inputs.push(inp);
     }
     grid.replaceChildren(...inputs);
@@ -2359,14 +2369,15 @@ function rxSyncSel(ta){
   const a=rxOff(rv,r.startContainer,r.startOffset),b=r.collapsed?a:rxOff(rv,r.endContainer,r.endOffset);
   ta._ssr(a,b);
 }
-/* ===== 表格：在編輯區直接顯示成表格，可輸入、可用方向鍵換格 © math.epi ===== */
+/* ===== 表格：在編輯區直接顯示成表格，可輸入、可用方向鍵換格、可選欄／列／整表調整對齊 © math.epi ===== */
 const TB_RE=/^(\\begin\{center\}\s*)?(?:\\renewcommand\{\\arraystretch\}\{([\d.]+)\}\s*)?\\begin\{tabular\}\{([^{}]*)\}([\s\S]*?)\\end\{tabular\}(\s*\\end\{center\})?$/;
+const TB_MC=/^\\multicolumn\{1\}\{\|?([clr])\|?\}\{/;
 function tbParse(raw){
   const m=TB_RE.exec(raw);if(!m||!!m[1]!==!!m[5])return null;
   const spec=m[3],letters=spec.replace(/[|\s]/g,'').split('');
   if(!letters.length||letters.some(c=>!/[clr]/.test(c)))return null;
   const b=m[4],n=b.length;
-  if(/\\(?:multicolumn|multirow|cline|newline|tabularnewline|begin|end)|%/.test(b)||/\\\\\s*\[/.test(b))return null;
+  if(/\\(?:multicolumn(?!\{1\}\{\|?[clr]\|?\}\{)|multirow|cline|newline|tabularnewline|begin|end)|%/.test(b)||/\\\\\s*\[/.test(b))return null;
   let i=0;const ws=()=>{while(i<n&&/\s/.test(b[i]))i++;};
   ws();let lead=false;
   if(b.startsWith('\\hline',i)){lead=true;i+=6;ws();}
@@ -2383,13 +2394,22 @@ function tbParse(raw){
     cells.push(cur);let after=false;
     if(ended){ws();if(b.startsWith('\\hline',i)){after=true;i+=6;ws();if(b.startsWith('\\hline',i))return null;}}
     else{const k=cells.length-1,mm=/\\hline\s*$/.exec(cells[k]);if(mm){after=true;cells[k]=cells[k].slice(0,mm.index);}if(cells.every(c=>!c.trim()))break;}
-    rows.push({cells:cells.map(c=>c.replace(/\s*\n\s*/g,' ').trim()),after,hd:false});
+    const al=[];
+    const cs=cells.map(c=>{
+      c=c.replace(/\s*\n\s*/g,' ').trim();
+      const mc=TB_MC.exec(c);
+      if(mc){const op=mc[0].length-1;if(rxBrace(c,op)!==c.length-1)return null;al.push(mc[1]);return c.slice(mc[0].length,-1).trim();}
+      al.push(null);return c;
+    });
+    if(cs.includes(null))return null;
+    rows.push({cells:cs,al,after,hd:false});
   }
   if(!rows.length)return null;
   const nc=Math.max(letters.length,...rows.map(r=>r.cells.length));
   while(letters.length<nc)letters.push(letters[letters.length-1]);
   rows.forEach(r=>{
-    while(r.cells.length<nc)r.cells.push('');
+    while(r.cells.length<nc){r.cells.push('');r.al.push(null);}
+    r.al=r.al.map((a,j)=>a===letters[j]?null:a);
     const ne=r.cells.filter(c=>c);
     r.hd=ne.length>0&&ne.every(c=>c.startsWith('\\textbf{')&&rxBrace(c,7)===c.length-1);
     if(r.hd)r.cells=r.cells.map(c=>c?c.slice(8,-1):'');
@@ -2402,32 +2422,58 @@ function tbGen(t){
   t.letters.length=nc;
   const sp=t.bar?'|'+t.letters.join('|')+'|':t.letters.join('');
   const fx=c=>c.trim().replace(/(?<!\\)([&%#])/g,'\\$1');
-  const lines=t.rows.map(r=>r.cells.map(c=>{c=fx(c);return r.hd&&c?'\\textbf{'+c+'}':c;}).join(' & ')+' \\\\'+(r.after?' \\hline':''));
+  const lines=t.rows.map(r=>r.cells.map((c,j)=>{
+    c=fx(c);if(r.hd&&c)c='\\textbf{'+c+'}';
+    const o=r.al[j];
+    if(o&&o!==t.letters[j])c='\\multicolumn{1}{'+(t.bar&&j===0?'|':'')+o+(t.bar?'|':'')+'}{'+c+'}';
+    return c;
+  }).join(' & ')+' \\\\'+(r.after?' \\hline':''));
   let s='\\begin{tabular}{'+sp+'}'+(t.lead?'\n\\hline':'')+'\n'+lines.join('\n')+'\n\\end{tabular}';
   if(t.stretch)s='\\renewcommand{\\arraystretch}{'+t.stretch+'}\n'+s;
   if(t.center)s='\\begin{center}\n'+s+'\n\\end{center}';
   return s;
 }
-const tbAddRow=t=>{const nc=t.rows[0].cells.length,l=t.rows[t.rows.length-1];t.rows.push({cells:Array(nc).fill(''),after:l.after,hd:false});};
-const tbAddCol=t=>{t.rows.forEach(r=>r.cells.push(''));t.letters.push(t.letters[t.letters.length-1]||'c');};
+const tbAddRow=t=>{const nc=t.rows[0].cells.length,l=t.rows[t.rows.length-1];t.rows.push({cells:Array(nc).fill(''),al:Array(nc).fill(null),after:l.after,hd:false});};
+const tbAddCol=t=>{t.rows.forEach(r=>{r.cells.push('');r.al.push(null);});t.letters.push(t.letters[t.letters.length-1]||'c');};
+const tbEff=(t,i,j)=>t.rows[i].al[j]||t.letters[j];
+/* 對齊：依選取範圍（整表、一欄、一列、一格）設定 */
+function tbSetAlign(t,sel,v){
+  const nr=t.rows.length,nc=t.letters.length,one=(i,j)=>{t.rows[i].al[j]=v===t.letters[j]?null:v;};
+  if(sel.type==='table'){t.letters=t.letters.map(()=>v);t.rows.forEach(r=>r.al=r.al.map(()=>null));}
+  else if(sel.type==='col'){t.letters[sel.j]=v;t.rows.forEach(r=>{r.al[sel.j]=null;});}
+  else if(sel.type==='row'){for(let j=0;j<nc;j++)one(sel.i,j);}
+  else one(sel.i,sel.j);
+}
+function tbSelCells(t,sel){
+  const out=[];
+  t.rows.forEach((r,i)=>r.cells.forEach((c,j)=>{
+    if(sel.type==='table'||(sel.type==='col'&&sel.j===j)||(sel.type==='row'&&sel.i===i)||(sel.type==='cell'&&sel.i===i&&sel.j===j))out.push([i,j]);
+  }));
+  return out;
+}
+const tbSelName=s=>s.type==='table'?'整個表格':s.type==='col'?'第 '+(s.j+1)+' 欄':s.type==='row'?'第 '+(s.i+1)+' 列':'第 '+(s.i+1)+' 列第 '+(s.j+1)+' 欄';
 /* 改完之後重畫表格、把游標放回指定的格子，並通知編輯區存檔 */
 function tbOp(el,fn,at){
+  const a=document.activeElement;let back=null;
+  if(!at&&el._ins){el._ins.forEach((row,i)=>{const j=row.indexOf(a);if(j>=0)back=[i,j];});}
   fn(el._tb);el.dataset.raw=tbGen(el._tb);tbMount(el);
-  const x=at&&el._ins[at[0]]&&el._ins[at[0]][at[1]];if(x){x.focus();x.select();}
+  const f=at||back,x=f&&el._ins[f[0]]&&el._ins[f[0]][f[1]];
+  if(x){el._quiet=!at;x.focus();if(at)x.select();el._quiet=false;}
   el.dispatchEvent(new Event('input',{bubbles:true}));
 }
-function tbKey(e,el,i,j){
+/* 方向鍵、Tab、Enter 換格（表格與「＋表格」視窗共用） */
+function tbNav(e,ins,i,j,addRow){
   if(e.isComposing||e.keyCode===229||e.altKey||e.ctrlKey||e.metaKey)return;
-  const t=el._tb,ins=el._ins,nr=t.rows.length,nc=t.rows[0].cells.length,k=e.key,x=e.target;
-  const go=(a,b,mode)=>{const y=ins[a]&&ins[a][b];if(!y)return false;e.stopPropagation();y.focus();if(mode==='end')y.setSelectionRange(y.value.length,y.value.length);else if(mode==='start')y.setSelectionRange(0,0);else y.select();e.preventDefault();return true;};
+  const nr=ins.length,nc=ins[0].length,k=e.key,x=e.target;
+  const go=(a,b,mode)=>{const y=ins[a]&&ins[a][b];if(!y)return false;e.preventDefault();e.stopPropagation();y.focus();if(mode==='end')y.setSelectionRange(y.value.length,y.value.length);else if(mode==='start')y.setSelectionRange(0,0);else y.select();return true;};
   const caret=x.selectionStart===x.selectionEnd?x.selectionStart:-1;
   if(k==='ArrowUp'&&!e.shiftKey)go(i-1,j,'sel');
   else if(k==='ArrowDown'&&!e.shiftKey)go(i+1,j,'sel');
   else if(k==='ArrowLeft'&&!e.shiftKey&&caret===0){if(j>0)go(i,j-1,'end');else if(i>0)go(i-1,nc-1,'end');}
   else if(k==='ArrowRight'&&!e.shiftKey&&caret===x.value.length){if(j<nc-1)go(i,j+1,'start');else if(i<nr-1)go(i+1,0,'start');}
-  else if(k==='Tab'&&!e.shiftKey){e.stopPropagation();if(!(j<nc-1?go(i,j+1,'sel'):i<nr-1?go(i+1,0,'sel'):false)){e.preventDefault();tbOp(el,tbAddRow,[nr,0]);}}
+  else if(k==='Tab'&&!e.shiftKey){if(!(j<nc-1?go(i,j+1,'sel'):i<nr-1?go(i+1,0,'sel'):false)){e.preventDefault();e.stopPropagation();addRow(nr,0);}}
   else if(k==='Tab'&&e.shiftKey){if(j>0)go(i,j-1,'sel');else if(i>0)go(i-1,nc-1,'sel');}
-  else if(k==='Enter'&&!e.shiftKey){e.preventDefault();e.stopPropagation();if(i<nr-1)go(i+1,j,'sel');else tbOp(el,tbAddRow,[nr,j]);}
+  else if(k==='Enter'&&!e.shiftKey){e.preventDefault();e.stopPropagation();if(i<nr-1)go(i+1,j,'sel');else addRow(nr,j);}
 }
 function tbPaste(e,el,i,j){
   const tx=((e.clipboardData&&e.clipboardData.getData('text'))||'').replace(/\r/g,'').replace(/\n+$/,'');
@@ -2446,55 +2492,80 @@ function tbBorder(t){
   if(!t.bar&&t.lead&&t.rows.every((r,i)=>r.after===(i===last||(t.rows[0].hd&&i===0))))return 'rows';
   return 'custom';
 }
+function tbPaint(el){
+  const t=el._tb,s=el._sel;if(!t)return;
+  const on=new Set(tbSelCells(t,s).map(p=>p[0]+','+p[1]));
+  el._tds.forEach((row,i)=>row.forEach((td,j)=>td.classList.toggle('sel',on.has(i+','+j))));
+  el._hdl.forEach(([b,sl])=>b.setAttribute('aria-pressed',String(sl.type===s.type&&sl.i===s.i&&sl.j===s.j)));
+  const cs=tbSelCells(t,s).map(p=>tbEff(t,p[0],p[1])),same=cs.every(x=>x===cs[0])?cs[0]:'';
+  el._selTxt.textContent='選取：'+tbSelName(s);
+  el._alBtns.forEach(([b,v])=>b.setAttribute('aria-pressed',String(v===same)));
+}
 function tbMount(el){
   const raw=el.dataset.raw,t=tbParse(raw);
   if(!t){
     const ta=h('textarea',{class:'tbraw',rows:Math.min(12,raw.split('\n').length+1),spellcheck:'false','aria-label':'表格（LaTeX 原始碼）'});
     ta.value=raw;ta.addEventListener('input',()=>{el.dataset.raw=ta.value;});
-    el.replaceChildren(h('div',{class:'tbnote'},'▦ 這個表格用到進階語法（例如合併儲存格），請直接改 LaTeX：'),ta);return;
+    el.replaceChildren(h('div',{class:'tbnote'},'▦ 這個表格用到進階語法（例如合併多欄的儲存格），請直接改 LaTeX：'),ta);return;
   }
-  el._tb=t;el._ins=[];
+  const nr=t.rows.length,nc=t.letters.length;
+  let s=el._sel;
+  if(!s||(s.type==='col'&&s.j>=nc)||(s.type==='row'&&s.i>=nr)||(s.type==='cell'&&(s.i>=nr||s.j>=nc)))s={type:'table'};
+  el._sel=s;el._tb=t;el._ins=[];el._tds=[];el._hdl=[];
+  const setSel=sl=>{el._sel=sl;tbPaint(el);};
+  const hb=(txt,sl,title)=>{const b=h('button',{type:'button',class:'tbhd',title,'aria-label':title,onmousedown:e=>e.preventDefault(),onclick:()=>setSel(sl)},txt);el._hdl.push([b,sl]);return b;};
   const tbl=h('table',{class:'tbg'+(t.bar?'':' nb')});
+  const head=h('tr',{class:'tbh'},h('th',{},hb('▦',{type:'table'},'選取整個表格')));
+  for(let j=0;j<nc;j++)head.append(h('th',{},hb('▼',{type:'col',j},'選取第 '+(j+1)+' 欄')));
+  tbl.append(head);
   t.rows.forEach((r,i)=>{
-    const tr=h('tr',{});el._ins[i]=[];
+    const tr=h('tr',{},h('th',{},hb('▶',{type:'row',i},'選取第 '+(i+1)+' 列')));el._ins[i]=[];el._tds[i]=[];
     r.cells.forEach((c,j)=>{
-      const inp=h('input',{type:'text',spellcheck:'false',class:(r.hd?'hd ':'')+'al'+t.letters[j],'aria-label':'第 '+(i+1)+' 列第 '+(j+1)+' 欄'});
+      const inp=h('input',{type:'text',spellcheck:'false',class:(r.hd?'hd ':'')+'al'+tbEff(t,i,j),'aria-label':'第 '+(i+1)+' 列第 '+(j+1)+' 欄'});
       inp.value=c;
       inp.addEventListener('input',()=>{r.cells[j]=inp.value;el.dataset.raw=tbGen(t);});
-      inp.addEventListener('keydown',e=>tbKey(e,el,i,j));
+      inp.addEventListener('keydown',e=>tbNav(e,el._ins,i,j,(a,b)=>tbOp(el,tbAddRow,[a,b])));
       inp.addEventListener('paste',e=>tbPaste(e,el,i,j));
-      el._ins[i][j]=inp;tr.append(h('td',{},inp));
+      inp.addEventListener('focus',()=>{if(el._quiet)return;setSel({type:'cell',i,j});});
+      const td=h('td',{},inp);el._ins[i][j]=inp;el._tds[i][j]=td;tr.append(td);
     });
     tbl.append(tr);
   });
-  const nr=t.rows.length,nc=t.rows[0].cells.length;
   const btn=(txt,fn,title)=>h('button',{type:'button',class:'btn small',title:title||'',onmousedown:e=>e.preventDefault(),onclick:fn},txt);
-  const sel=(opts,val,fn,lab)=>{const s=h('select',{'aria-label':lab},...opts.map(([v,l])=>h('option',{value:v},l)));s.value=val;s.onchange=()=>fn(s.value);return s;};
+  const sel=(opts,val,fn,lab)=>{const sl=h('select',{'aria-label':lab},...opts.map(([v,l])=>h('option',{value:v},l)));sl.value=val;sl.onchange=()=>fn(sl.value);return sl;};
   const last=()=>{const a=document.activeElement,r=el._ins.findIndex(row=>row.includes(a));return r<0?[0,0]:[r,el._ins[r].indexOf(a)];};
   const bd=tbBorder(t);
-  let del=null;
+  let armed=false;
   const delBtn=btn('刪除表格',()=>{
-    if(!del){del=delBtn;delBtn.textContent='再按一次確認刪除';setTimeout(()=>{del=null;delBtn.textContent='刪除表格';},3000);return;}
+    if(!armed){armed=true;delBtn.textContent='再按一次確認刪除';setTimeout(()=>{armed=false;delBtn.textContent='刪除表格';},3000);return;}
     const rv=el.closest('.rtv');el.remove();if(rv)rv.dispatchEvent(new Event('input',{bubbles:true}));
   });
+  el._selTxt=h('span',{class:'tbst'});
+  el._alBtns=[['l','靠左'],['c','置中'],['r','靠右']].map(([v,lab])=>{
+    const b=h('button',{type:'button',class:'btn small tbal',title:'把「選取」的範圍改成'+lab+'（先點表格左上角、欄上方或列左邊的小按鈕選範圍，或直接點一格）',onmousedown:e=>e.preventDefault(),onclick:()=>tbOp(el,t2=>tbSetAlign(t2,el._sel,v))},lab);
+    return [b,v];
+  });
   const bar=h('div',{class:'tbbar'},
-    btn('＋ 一列',()=>tbOp(el,tbAddRow,[nr,last()[1]]),'在最後加一列（也可在最後一格按 Tab 或 Enter）'),
-    btn('－ 一列',()=>{if(nr>1)tbOp(el,t2=>t2.rows.pop(),[nr-2,last()[1]]);}),
-    btn('＋ 一欄',()=>tbOp(el,tbAddCol,[last()[0],nc])),
-    btn('－ 一欄',()=>{if(nc>1)tbOp(el,t2=>{t2.rows.forEach(r=>r.cells.pop());t2.letters.pop();},[last()[0],nc-2]);}),
-    h('label',{class:'tbck'},(()=>{const c=h('input',{type:'checkbox'});c.checked=!!t.rows[0].hd;c.onchange=()=>tbOp(el,t2=>{t2.rows[0].hd=c.checked;},[0,0]);return c;})(),'第一列是標題（粗體）'),
-    sel([['full','全框線'],['rows','只有橫線'],['none','無框線'],...(bd==='custom'?[['custom','（自訂）']]:[])],bd,v=>{
-      if(v==='custom')return;
-      tbOp(el,t2=>{
-        const lastI=t2.rows.length-1;
-        if(v==='full'){t2.bar=true;t2.lead=true;t2.rows.forEach(r=>{r.after=true;});}
-        else if(v==='rows'){t2.bar=false;t2.lead=true;t2.rows.forEach((r,i)=>{r.after=i===lastI||(i===0&&!!r.hd);});}
-        else{t2.bar=false;t2.lead=false;t2.rows.forEach(r=>{r.after=false;});}
-      },[0,0]);
-    },'框線'),
-    sel([['c','置中'],['l','靠左'],['r','靠右']],t.letters[0],v=>tbOp(el,t2=>{t2.letters=t2.letters.map(()=>v);},[0,0]),'對齊'),
-    delBtn);
+    h('div',{class:'tbrow'},el._selTxt,...el._alBtns.map(x=>x[0]),
+      h('span',{class:'tbhint'},'選範圍：點 ▦ 整表、▼ 整欄、▶ 整列，或點一格')),
+    h('div',{class:'tbrow'},
+      btn('＋ 一列',()=>tbOp(el,tbAddRow,[nr,last()[1]]),'在最後加一列（也可在最後一格按 Tab 或 Enter）'),
+      btn('－ 一列',()=>{if(nr>1)tbOp(el,t2=>t2.rows.pop(),[nr-2,last()[1]]);}),
+      btn('＋ 一欄',()=>tbOp(el,tbAddCol,[last()[0],nc])),
+      btn('－ 一欄',()=>{if(nc>1)tbOp(el,t2=>{t2.rows.forEach(r=>{r.cells.pop();r.al.pop();});t2.letters.pop();},[last()[0],nc-2]);}),
+      h('label',{class:'tbck'},(()=>{const c=h('input',{type:'checkbox'});c.checked=!!t.rows[0].hd;c.onchange=()=>tbOp(el,t2=>{t2.rows[0].hd=c.checked;},[0,0]);return c;})(),'第一列是標題（粗體）'),
+      sel([['full','全框線'],['rows','只有橫線'],['none','無框線'],...(bd==='custom'?[['custom','（自訂）']]:[])],bd,v=>{
+        if(v==='custom')return;
+        tbOp(el,t2=>{
+          const lastI=t2.rows.length-1;
+          if(v==='full'){t2.bar=true;t2.lead=true;t2.rows.forEach(r=>{r.after=true;});}
+          else if(v==='rows'){t2.bar=false;t2.lead=true;t2.rows.forEach((r,i)=>{r.after=i===lastI||(i===0&&!!r.hd);});}
+          else{t2.bar=false;t2.lead=false;t2.rows.forEach(r=>{r.after=false;});}
+        });
+      },'框線'),
+      delBtn));
   el.replaceChildren(h('div',{class:'tbw'},tbl),bar);
+  tbPaint(el);
 }
 function rxAtom(g){
   const a=g.m,raw=a[0],mk=(cls,...k)=>h('span',{class:'rtm atom '+cls,contenteditable:'false','data-raw':raw,'data-ok':'1'},...k);
@@ -4690,10 +4761,12 @@ applyWords();refresh();renderLabels();refreshNoteSelects();initAddBar();renderBl
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-15 23:30:07';
-const HANDOUT_REV='19';
+const HANDOUT_BUILD='2026-12-15 23:36:04';
+const HANDOUT_REV='20';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '表格的靠左、置中、靠右可以分別調整：點表格左上角 ▦ 選整個表、欄上方 ▼ 選整欄、列左邊 ▶ 選整列，或直接點一格，再按靠左／置中／靠右（單獨一格改成不同於整欄的對齊也可以）。',
+  '「＋表格」視窗裡打字也可以用方向鍵、Tab、Enter 換格（在最後一格按 Tab 或 Enter 會自動加一列）。',
   '「＋表格」視窗選了靠左、靠右、置中，格子裡的字會馬上跟著靠邊，看得出有沒有生效。',
   '表格改成直接在左邊編輯區顯示成表格：點儲存格就能打字修改；方向鍵、Tab、Enter 可以在儲存格間移動（最後一格按 Tab 或 Enter 會自動加一列）；格子下方可加減列欄、改框線與對齊；可從 Excel 貼上整塊儲存格。含合併儲存格等進階語法的表格改成直接編輯 LaTeX。',
   '新增「頁面邊界」：在右邊預覽上直接拖動四條藍色虛線調整上下左右邊界（Shift 以 0.5 公分為單位），也可輸入數值、隱藏線條，拉壞了按「上一步」；邊界會寫進 main.tex。',
