@@ -3107,8 +3107,10 @@ function tikzStandalone(f){
 
 
 /* ====== 圖形：附圖、TikZ 預覽、匯入匯出、手繪圖轉換頁送回 © math.epi ====== */
-const FIGS2_URL='https://claude.ai/artifact/XW7f27X1NfTXayVfbyGMpU';
-const figsEdition=()=>/staging/.test(location.pathname)?'#handout-staging':/author/.test(location.pathname)?'#handout-author':'#handout';
+const FIGS2_URLS={public:'https://claude.ai/artifact/XW7f27X1NfTXayVfbyGMpU',staging:'https://claude.ai/artifact/8qDbWHFuabJW2m6UoAiNQq',author:'https://claude.ai/artifact/QtXWwVYi44fW3g2ieYypi6'};
+/* 每一版各用自己的轉換頁，送回時就只會回到同一版 */
+const FIGS2_URL=/staging/.test(location.pathname)?FIGS2_URLS.staging:/handout-author/.test(location.pathname)?FIGS2_URLS.author:FIGS2_URLS.public;
+const figsEdition=()=>'';
 function tikzLibsAll(){
   const a=TIKZ_LIBS.split(',');
   for(const f of state.figs)for(const l of (f.libs||[]))if(l&&!a.includes(l))a.push(l);
@@ -4373,8 +4375,8 @@ applyWords();refresh();renderLabels();refreshNoteSelects();initAddBar();renderBl
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-15 20:16:13';
-const HANDOUT_REV='7';
+const HANDOUT_BUILD='2026-12-15 20:18:38';
+const HANDOUT_REV='8';
 (function(){
 const LOG=[{v:'1.3',items:[
   '版本顯示：左上角的版號會顯示「版本.流水號（月/日 時:分）」，每次更新都不一樣，可以確認是不是最新版。',
