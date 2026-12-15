@@ -337,31 +337,32 @@ pre.code{margin:0;flex:1;min-height:200px;overflow:auto;border:1px solid var(--l
 .rte .rtm.rtd{display:block;text-align:center}
 .rte .rtm.atom{font-size:12px;line-height:1.6;color:var(--muted);border:1px dashed var(--line);white-space:nowrap;display:inline-block;margin:0 2px;cursor:default}
 .rte .rtm.atom.nb{color:#C2410C;border-color:#C2410C}
-.rte .rtm.atom.tbl{display:block;white-space:normal;font-size:14px;line-height:1.4;color:inherit;border:1px solid var(--line);border-style:solid;padding:6px 8px;margin:6px 0;cursor:auto;overflow-x:auto;background:var(--panel)}
-.rte .rtm.atom.tbl,.rte .rtm.atom.tbl *{-webkit-user-select:text;user-select:text}
-.rte .tbw{overflow-x:auto}
-.rte .tbg{border-collapse:collapse;margin:0 auto;width:auto}
-.rte .tbg td{border:1px solid var(--ink);padding:0;min-width:64px}
-.rte .tbg.nb td{border:1px dashed var(--line)}
-.rte .tbg input{width:100%;min-width:60px;box-sizing:border-box;border:0;background:transparent;color:inherit;font:inherit;padding:5px 7px;text-align:center;outline:none;border-radius:0}
-.rte .tbg input.all{text-align:left}.rte .tbg input.alr{text-align:right}
-.rte .tbg input.hd{font-weight:800;background:var(--soft)}
-.rte .tbg input:focus{background:var(--soft);box-shadow:inset 0 0 0 2px var(--accent)}
-.rte .tbbar{display:none;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;font-size:12.5px}
-.rte .rtm.atom.tbl:focus-within .tbbar,.rte .rtm.atom.tbl:hover .tbbar{display:flex}
-.rte .tbbar select{font-size:12.5px;padding:2px 4px;width:auto;min-width:0}.rte .tbck{display:inline-flex;gap:4px;align-items:center}
-.rte .tbg th{padding:0;font-weight:400}
-.rte .tbhd{border:0;background:transparent;color:var(--muted);font-size:11px;line-height:1;padding:3px 5px;cursor:pointer;border-radius:4px;min-width:20px}
-.rte .tbhd:hover{background:var(--soft);color:var(--ink)}.rte .tbhd[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
-.rte .tbg td.sel{background:var(--soft)}.rte .tbg td.sel input{background:transparent}
-.rte .tbg td.sel input:focus{background:var(--soft)}
-.rte .tbrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.rte .tbbar{flex-direction:column;align-items:stretch}
-.rte .tbst{font-weight:700;color:var(--ink)}.rte .tbhint{color:var(--muted)}
-.rte .tbal[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.rte .rtm.atom.tbl.tbflash{animation:tbfl 1.3s ease-out}
+:is(.rte,.tblp) .rtm.atom.tbl{display:block;white-space:normal;font-size:14px;line-height:1.4;color:inherit;border:1px solid var(--line);border-style:solid;padding:6px 8px;margin:6px 0;cursor:auto;overflow-x:auto;background:var(--panel)}
+:is(.rte,.tblp) .rtm.atom.tbl,:is(.rte,.tblp) .rtm.atom.tbl *{-webkit-user-select:text;user-select:text}
+:is(.rte,.tblp) .tbw{overflow-x:auto}
+:is(.rte,.tblp) .tbg{border-collapse:collapse;margin:0 auto;width:auto}
+:is(.rte,.tblp) .tbg td{border:1px solid var(--ink);padding:0;min-width:64px}
+:is(.rte,.tblp) .tbg.nb td{border:1px dashed var(--line)}
+:is(.rte,.tblp) .tbg input{width:100%;min-width:60px;box-sizing:border-box;border:0;background:transparent;color:inherit;font:inherit;padding:5px 7px;text-align:center;outline:none;border-radius:0}
+:is(.rte,.tblp) .tbg input.all{text-align:left}:is(.rte,.tblp) .tbg input.alr{text-align:right}
+:is(.rte,.tblp) .tbg input.hd{font-weight:800;background:var(--soft)}
+:is(.rte,.tblp) .tbg input:focus{background:var(--soft);box-shadow:inset 0 0 0 2px var(--accent)}
+:is(.rte,.tblp) .tbbar{display:none;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;font-size:12.5px}
+:is(.rte,.tblp) .rtm.atom.tbl:focus-within .tbbar,:is(.rte,.tblp) .rtm.atom.tbl:hover .tbbar{display:flex}
+:is(.rte,.tblp) .tbbar select{font-size:12.5px;padding:2px 4px;width:auto;min-width:0}:is(.rte,.tblp) .tbck{display:inline-flex;gap:4px;align-items:center}
+:is(.rte,.tblp) .tbg th{padding:0;font-weight:400}
+:is(.rte,.tblp) .tbhd{border:0;background:transparent;color:var(--muted);font-size:11px;line-height:1;padding:3px 5px;cursor:pointer;border-radius:4px;min-width:20px}
+:is(.rte,.tblp) .tbhd:hover{background:var(--soft);color:var(--ink)}:is(.rte,.tblp) .tbhd[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+:is(.rte,.tblp) .tbg td.sel{background:var(--soft)}:is(.rte,.tblp) .tbg td.sel input{background:transparent}
+:is(.rte,.tblp) .tbg td.sel input:focus{background:var(--soft)}
+:is(.rte,.tblp) .tbrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}:is(.rte,.tblp) .tbbar{flex-direction:column;align-items:stretch}
+:is(.rte,.tblp) .tbst{font-weight:700;color:var(--ink)}:is(.rte,.tblp) .tbhint{color:var(--muted)}
+:is(.rte,.tblp) .tbal[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+:is(.rte,.tblp) .rtm.atom.tbl.tbflash{animation:tbfl 1.3s ease-out}
 @keyframes tbfl{0%,55%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 0 transparent}}
-.rte .tbraw{width:100%;box-sizing:border-box;font:12.5px/1.45 ui-monospace,Menlo,Consolas,monospace;margin-top:4px}
-.rte .tbnote{color:var(--muted);font-size:12.5px}
+.tblp .tbbar{display:flex}.tblp .tbdel{display:none}.tblp .rtm.atom.tbl{margin:4px 0 8px}
+:is(.rte,.tblp) .tbraw{width:100%;box-sizing:border-box;font:12.5px/1.45 ui-monospace,Menlo,Consolas,monospace;margin-top:4px}
+:is(.rte,.tblp) .tbnote{color:var(--muted);font-size:12.5px}
 .rte .rtm.atom.figc img{height:44px;max-width:120px;vertical-align:middle;background:#fff}
 .rte .rtf.tb{font-weight:800}.rte .rtf.ti{font-style:italic}
 .rte .rtf.fu{text-decoration:underline;text-underline-offset:.2em}
@@ -1345,56 +1346,19 @@ function textInput(b,key,label,ph,datalist){
   return h('div',{class:'field'},h('label',{for:id},label),inp);
 }
 function tablePanel(ta,close){
-  let rows=3,cols=3,header=true,border='full',align='c',stretch='1.3',g2=[];
-  let cells=Array.from({length:rows},()=>Array(cols).fill(''));
   const host=h('div',{class:'tblp'});
-  const grid=h('div',{class:'tgrid','data-al':'c'});
-  const fit=()=>{cells=Array.from({length:rows},(_,i)=>Array.from({length:cols},(_,j)=>(cells[i]&&cells[i][j])||''));};
-  const draw=()=>{
-    fit();grid.style.gridTemplateColumns='repeat('+cols+',minmax(70px,1fr))';
-    const inputs=[];g2=[];
-    for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){
-      const inp=h('input',{type:'text',class:(header&&i===0)?'hd':'','aria-label':'第 '+(i+1)+' 列第 '+(j+1)+' 欄',placeholder:(header&&i===0)?'表頭':''});
-      inp.value=cells[i][j];
-      inp.addEventListener('input',()=>{cells[i][j]=inp.value;});
-      inp.addEventListener('paste',e=>{
-        const tx=((e.clipboardData&&e.clipboardData.getData('text'))||'').replace(/\r/g,'');
-        if(!/[\t\n]/.test(tx.replace(/\n+$/,'')))return;
-        e.preventDefault();
-        const data=tx.replace(/\n+$/,'').split('\n').map(r=>r.split('\t'));
-        data.forEach((r,di)=>{rows=Math.max(rows,i+di+1);r.forEach((v,dj)=>{cols=Math.max(cols,j+dj+1);});});
-        fit();
-        data.forEach((r,di)=>r.forEach((v,dj)=>{cells[i+di][j+dj]=v;}));
-        rn.value=rows;cn.value=cols;draw();
-      });
-      (g2[i]=g2[i]||[])[j]=inp;
-      inp.addEventListener('keydown',e=>tbNav(e,g2,i,j,(r,c)=>{rows=Math.min(30,rows+1);rn.value=rows;draw();const y=g2[r]&&g2[r][c];if(y){y.focus();y.select();}}));
-      inputs.push(inp);
-    }
-    grid.replaceChildren(...inputs);
-  };
-  const mkNum=(v,min,max,step,fn,lab)=>{const e=h('input',{type:'number',min,max,step,value:v,'aria-label':lab});e.oninput=()=>{fn(e.value);};return e;};
-  const rn=mkNum(rows,1,30,1,v=>{rows=Math.max(1,Math.min(30,parseInt(v,10)||1));draw();},'列數');
-  const cn=mkNum(cols,1,12,1,v=>{cols=Math.max(1,Math.min(12,parseInt(v,10)||1));draw();},'欄數');
-  const st=mkNum(stretch,0.8,3,0.1,v=>{stretch=v;},'列高倍數');
-  const hd=h('input',{type:'checkbox',checked:true});hd.onchange=()=>{header=hd.checked;draw();};
-  const bsel=h('select',{'aria-label':'框線'},h('option',{value:'full'},'全框線'),h('option',{value:'rows'},'只有橫線'),h('option',{value:'none'},'無框線'));
-  bsel.onchange=()=>{border=bsel.value;};
-  const asel=h('select',{'aria-label':'對齊'},h('option',{value:'c'},'置中'),h('option',{value:'l'},'靠左'),h('option',{value:'r'},'靠右'));
-  asel.onchange=()=>{align=asel.value;grid.dataset.al=align;};
-  const f=(l,el)=>h('div',{class:'field'},h('label',{},l),el);
+  const el=h('div',{class:'rtm atom tbl'});
+  el.dataset.raw=tableTex(Array.from({length:3},()=>Array(3).fill('')),{header:true,border:'full',align:'c',stretch:'1.3'});
+  tbMount(el);tbOp(el,t=>{t.rows[0].hd=true;});
   const ins=h('button',{type:'button',class:'btn primary small',onclick:()=>{
-    const tex=tableTex(cells,{header,border,align,stretch});
+    const tex=el.dataset.raw;
     ta.focus();ta.setSelectionRange(ta.selectionEnd,ta.selectionEnd);
     const at=ta.selectionEnd;
     insertAt(ta,tex,'','\n');close();tbReveal(ta,at,tex);
   }},'插入表格');
-  host.append(
-    h('div',{class:'opts'},f('列數',rn),f('欄數',cn),f('框線',bsel),f('對齊',asel),f('列高（倍數）',st),h('label',{class:'check',style:'padding-bottom:6px'},hd,'第一列是表頭')),
-    grid,
-    h('div',{class:'hint'},'儲存格可直接打字，數學式用 $…$ 包起來，例如 $x^2$。也可以從 Excel／Google 試算表複製一整塊儲存格，貼進任一格就會自動填滿。'),
+  host.append(el,
+    h('div',{class:'hint'},'點一格就能打字；數學式用 $…$ 包起來，例如 $x^2$。靠左、置中、靠右可以分別設定：先點 ▦（整個表）、▼（整欄）、▶（整列）或單一格，再按靠左／置中／靠右。方向鍵、Tab、Enter 可換格，也可以從 Excel／Google 試算表複製一整塊儲存格貼進任一格。'),
     h('div',{class:'tools-row'},ins,h('button',{type:'button',class:'btn small',onclick:close},'取消')));
-  draw();
   return host;
 }
 function longField(b,key,label,o,refreshCard){
@@ -1441,7 +1405,7 @@ function longField(b,key,label,o,refreshCard){
   const tblHost=h('div',{hidden:true});
   const tblBtn=h('button',{type:'button',class:'btn small','aria-expanded':false,title:'用表格編輯器產生 LaTeX 表格並插入游標處'},'＋表格');
   const closeTbl=()=>{tblHost.hidden=true;tblHost.replaceChildren();tblBtn.setAttribute('aria-expanded',false);};
-  tblBtn.onclick=()=>{if(!tblHost.hidden){closeTbl();return;}tblHost.replaceChildren(tablePanel(ta,closeTbl));tblHost.hidden=false;tblBtn.setAttribute('aria-expanded',true);setTimeout(()=>{tblHost.scrollIntoView({block:'center',behavior:'smooth'});const f=tblHost.querySelector('.tgrid input');if(f)f.focus({preventScroll:true});},50);};
+  tblBtn.onclick=()=>{if(!tblHost.hidden){closeTbl();return;}tblHost.replaceChildren(tablePanel(ta,closeTbl));tblHost.hidden=false;tblBtn.setAttribute('aria-expanded',true);setTimeout(()=>{tblHost.scrollIntoView({block:'center',behavior:'smooth'});const f=tblHost.querySelector('.tbg td input');if(f)f.focus({preventScroll:true});},50);};
   tools.append(tblBtn,h('button',{type:'button',class:'btn small',title:'開啟數學符號面板（快速鍵 '+KEY_ALT+'+M）',onclick:()=>openMM(ta)},'∑ 符號'));
   let fmtBox='';
   if(!o.nofmt){
@@ -2554,6 +2518,7 @@ function tbMount(el){
     if(!armed){armed=true;delBtn.textContent='再按一次確認刪除';setTimeout(()=>{armed=false;delBtn.textContent='刪除表格';},3000);return;}
     const rv=el.closest('.rtv');el.remove();if(rv)rv.dispatchEvent(new Event('input',{bubbles:true}));
   });
+  delBtn.classList.add('tbdel');
   el._selTxt=h('span',{class:'tbst'});
   el._alBtns=[['l','靠左'],['c','置中'],['r','靠右']].map(([v,lab])=>{
     const b=h('button',{type:'button',class:'btn small tbal',title:'把「選取」的範圍改成'+lab+'（先點表格左上角、欄上方或列左邊的小按鈕選範圍，或直接點一格）',onmousedown:e=>e.preventDefault(),onclick:()=>tbOp(el,t2=>tbSetAlign(t2,el._sel,v))},lab);
@@ -4775,10 +4740,11 @@ applyWords();refresh();renderLabels();refreshNoteSelects();initAddBar();renderBl
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-15 23:43:55';
-const HANDOUT_REV='22';
+const HANDOUT_BUILD='2026-12-15 23:53:05';
+const HANDOUT_REV='23';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '「＋表格」視窗改用和編輯區同一套表格編輯器：插入前就能分別設定每一欄、每一列、每一格的靠左／置中／靠右，也能加減列欄、改框線與標題列。',
   '按「＋表格」或「附圖／表格」裡的「＋ 新增表格」時，畫面會自動捲到表格設定視窗、游標放進第一格；不用再往上找。',
   '按「插入表格」後，畫面會自動捲到新表格、游標放進第一格並短暫亮框；已經有表格時再新增也一眼看得到。',
   '表格的靠左、置中、靠右可以分別調整：點表格左上角 ▦ 選整個表、欄上方 ▼ 選整欄、列左邊 ▶ 選整列，或直接點一格，再按靠左／置中／靠右（單獨一格改成不同於整欄的對齊也可以）。',
