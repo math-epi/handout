@@ -177,12 +177,14 @@ pre.code{margin:0;flex:1;min-height:200px;overflow:auto;border:1px solid var(--l
 .mg-l.v::before{left:5px;top:0;bottom:0;border-left-width:1.5px}.mg-l.h::before{top:5px;left:0;right:0;border-top-width:1.5px}
 .mg-l:hover::before,.mg-l.drag::before{border-style:solid;border-color:#E0357A}
 .mg-dot{position:absolute;width:13px;height:13px;border-radius:50%;background:#2F6FDE;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25);box-sizing:content-box;margin:-2px}
-.mg-l.v .mg-dot{left:0;top:46px}.mg-l.h .mg-dot{top:0;left:50%}
+.mg-l.v .mg-dot{left:0;top:74px}.mg-l.h .mg-dot{top:0;left:50%}
 .mg-l:hover .mg-dot,.mg-l.drag .mg-dot{background:#E0357A}
 .mg-pill{position:absolute;background:#2F6FDE;color:#fff;font:600 11px/16px sans-serif;padding:0 6px;border-radius:9px;white-space:nowrap;pointer-events:none}
-.mg-l.v .mg-pill{top:8px}.mg-l[data-k="mLeft"] .mg-pill{left:12px}.mg-l[data-k="mRight"] .mg-pill{right:12px}
+.mg-l.v .mg-pill{top:40px}.mg-l[data-k="mLeft"] .mg-pill{left:12px}.mg-l[data-k="mRight"] .mg-pill{right:12px}
 .mg-l.h .mg-pill{left:12px;top:-2px}
 .mg-l:hover .mg-pill,.mg-l.drag .mg-pill{background:#E0357A}
+.mg-l:hover,.mg-l.drag{z-index:20}
+.mg-l.drag .mg-pill{font-size:13px;line-height:20px;padding:0 9px;box-shadow:0 2px 8px rgba(0,0,0,.3)}
 @media print{.mg-ov,.mgbar{display:none!important}}
 
 .pv-paper{--pc:#1E407C;--pcb:#F3F6FC;--pe:#0F766E;--peb:#F0FAF8;--psb:#F9FAFB;--pn:#C2410C;--pnb:#FFF7ED;--pp:#6D28D9;--ppb:#F8F5FF;--ppsb:#F2EEFC;--pph:#EDE5FA;
@@ -4532,8 +4534,8 @@ applyWords();refresh();renderLabels();refreshNoteSelects();initAddBar();renderBl
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-15 21:53:32';
-const HANDOUT_REV='15';
+const HANDOUT_BUILD='2026-12-15 22:06:41';
+const HANDOUT_REV='16';
 (function(){
 const LOG=[{v:'1.3',items:[
   '版本顯示：左上角的版號會顯示「版本.流水號（月/日 時:分）」，每次更新都不一樣，可以確認是不是最新版。',
