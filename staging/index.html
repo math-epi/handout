@@ -1979,7 +1979,7 @@ function tabHtml(inner){
     rows.push({cells:txt.split('&'),top:lead||pendTop,bot:false});pendTop=false;
   }
   const al={l:'left',c:'center',r:'right'};
-  return '<table class="pv-tbl'+(spec.includes('|')?' vl':'')+'">'+rows.map(r=>'<tr class="'+(r.top?'tl ':'')+(r.bot?'bl':'')+'">'+r.cells.map((c,k)=>'<td style="text-align:'+(al[cols[k]]||'center')+'">'+inl(c.trim())+'</td>').join('')+'</tr>').join('')+'</table>';
+  return '<table class="pv-tbl'+(spec.includes('|')?' vl':'')+'">'+rows.map(r=>'<tr class="'+(r.top?'tl ':'')+(r.bot?'bl':'')+'">'+(()=>{let k=0;return r.cells.map(c=>{c=c.trim();let sp=1,a=al[cols[k]]||'center';const mc=/^\\multicolumn\{(\d+)\}\{([^{}]*)\}\{([\s\S]*)\}$/.exec(c);if(mc){sp=Math.max(1,parseInt(mc[1],10));const L=/[lcr]/.exec(mc[2]);if(L)a=al[L[0]];c=mc[3];}k+=sp;return '<td'+(sp>1?' colspan="'+sp+'"':'')+' style="text-align:'+a+'">'+inl(c.trim())+'</td>';}).join('');})()+'</tr>').join('')+'</table>';
 }
 function envHtml(name,inner){
   if(name==='tabular')return tabHtml(inner);
@@ -4740,10 +4740,11 @@ applyWords();refresh();renderLabels();refreshNoteSelects();initAddBar();renderBl
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-15 23:53:05';
-const HANDOUT_REV='23';
+const HANDOUT_BUILD='2026-12-15 23:58:16';
+const HANDOUT_REV='24';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '修正：單獨某一格改了對齊之後，右邊預覽會顯示成 \\multicolumn 程式碼；現在預覽會正確顯示該格的對齊（合併多欄的儲存格也會顯示）。編譯出的 PDF 原本就是正確的。',
   '「＋表格」視窗改用和編輯區同一套表格編輯器：插入前就能分別設定每一欄、每一列、每一格的靠左／置中／靠右，也能加減列欄、改框線與標題列。',
   '按「＋表格」或「附圖／表格」裡的「＋ 新增表格」時，畫面會自動捲到表格設定視窗、游標放進第一格；不用再往上找。',
   '按「插入表格」後，畫面會自動捲到新表格、游標放進第一格並短暫亮框；已經有表格時再新增也一眼看得到。',
