@@ -3365,6 +3365,20 @@ function figEnsureSvg(f){
   })();
   window.addEventListener('hashchange',fromHash);
   setTimeout(fromHash,300);
+  /* 第三條路：網址參數被瀏覽器洗掉時，轉換頁在按「送回」的瞬間已把圖複製到剪貼簿；這裡開啟時讀取（需要瀏覽器同意讀取剪貼簿一次） */
+  (async function(){
+    if(location.hash||window.opener)return;
+    try{const nv=performance.getEntriesByType('navigation')[0];if(nv&&nv.type!=='navigate')return;}catch(e){}
+    await new Promise(r=>setTimeout(r,900));
+    if(figDone||!navigator.clipboard||!navigator.clipboard.readText)return;
+    let t='';
+    try{t=await navigator.clipboard.readText();}catch(e){return;}
+    let o=null;try{o=JSON.parse(t);}catch(e){return;}
+    if(!o||o.type!=='handout-figure'||!o.sentAt||Date.now()-o.sentAt>300000)return;
+    figBanner('正在接收轉換頁送來的圖…');
+    try{await navigator.clipboard.writeText('');}catch(e){}
+    receiveFig(t);
+  })();
   /* ---- 系統設定（外觀：淺色／深色／跟隨系統，記在這個瀏覽器，各版本分開） ---- */
   (function(){
     const KEY='handout-theme'+(/staging/.test(location.pathname)?'-staging':/author/.test(location.pathname)?'-author':'');
@@ -4376,8 +4390,8 @@ applyWords();refresh();renderLabels();refreshNoteSelects();initAddBar();renderBl
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-15 20:18:38';
-const HANDOUT_REV='8';
+const HANDOUT_BUILD='2026-12-15 21:08:18';
+const HANDOUT_REV='11';
 (function(){
 const LOG=[{v:'1.3',items:[
   '版本顯示：左上角的版號會顯示「版本.流水號（月/日 時:分）」，每次更新都不一樣，可以確認是不是最新版。',
