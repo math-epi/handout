@@ -407,6 +407,21 @@ a.btn{text-decoration:none}
 
 .att-card,.att-card .att-nm{color:#586379}.att-card{background:#fff}
 .themebtn{min-width:5.2em}
+
+/* 系統設定視窗 */
+.pop:has(#setPop) .popbox,#setPop .popbox{max-width:560px}
+#setPop .poph{background:linear-gradient(135deg,#0F2347,#1E407C);padding:14px 18px;color:#fff;border-radius:14px 14px 0 0;box-shadow:inset 0 -2px 0 #3F6FB8;align-items:flex-start}
+#setPop .poph b{font-size:17px;letter-spacing:.02em}
+#setPop .poph-s{font-size:12px;font-weight:400;opacity:.85;margin-top:4px}
+#setPop .poph .btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.45)}
+.seg{display:inline-flex;border:1px solid var(--f-line,var(--line));border-radius:999px;overflow:hidden;width:max-content;max-width:100%}
+.seg button{border:0;background:transparent;color:inherit;font:inherit;padding:9px 18px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.seg button+button{border-left:1px solid var(--f-line,var(--line))}
+.seg button.on{background:var(--accent,#1E407C);color:var(--accent-ink,#fff);font-weight:700}
+.seg button:focus-visible{outline:2px solid #3F6FB8;outline-offset:-2px}
+#doneNote{display:none}
+.pop[aria-label="已送回"] .popbox{max-width:480px}
+.pop[aria-label="已送回"] .poph{background:linear-gradient(135deg,#0F2347,#1E407C);color:#fff;padding:14px 18px;border-radius:14px 14px 0 0}
 </style>
 </head>
 <body class="no-ai">
@@ -3139,41 +3154,89 @@ function figEnsureSvg(f){
   }
   const figData=f=>JSON.stringify({type:'handout-figure',v:1,name:f.name||'',scale:f.scale||1,libs:f.libs||[],body:f.body,svg:f.svg||'',notes:f.notes||''});
   window.tikzStandaloneFig=f=>tikzStandalone(f);
-  /* ---- 接收轉換頁送回的圖 ---- */
+  /* ---- 接收轉換頁送回的圖 ----
+     三個版本（正式／測試／作者）在同一個網站上，共用一條頻道；
+     轉換頁送回時開的新分頁，會先把圖交給「剛才按過轉換連結」的那個原本分頁，交得出去就不在新分頁留一份。 */
+  window.figsConvAt=0;
+  document.addEventListener('click',e=>{const a=e.target&&e.target.closest&&e.target.closest('a[href^="'+FIGS2_URL+'"]');if(a)window.figsConvAt=Date.now();},true);
+  const convRecent=()=>Date.now()-(window.figsConvAt||0)<3*3600e3;
+  const textOf=t=>typeof t==='string'?t:(t&&t.type==='handout-figure'?JSON.stringify(t):'');
+  function takeFig(s){
+    const ids=importFigs(s);
+    if(ids.length){const tg=window.figsTarget;
+      if(tg&&tg.ta&&tg.ta.isConnected&&Date.now()-tg.t<3600e3){attachFigs(tg.ta,ids);rxNote('已附到你剛才的欄位（圖 '+ids.join('、')+'）');}
+      else rxNote('已把送回的圖加入圖庫（圖 '+ids.join('、')+'）；到要放的欄位用「附圖」加入。');
+      const t0=document.title;document.title='● 已收到圖｜'+t0;setTimeout(()=>{document.title=t0;},6000);}
+    return ids;
+  }
+  let ch=null;try{ch=new BroadcastChannel('handout-fig');}catch(e){}
+  if(ch)ch.onmessage=ev=>{
+    const d=ev&&ev.data;
+    if(d&&d.type==='fig'&&typeof d.text==='string'){        /* 別的分頁（轉換頁送回開的新分頁）交過來的圖 */
+      if(!convRecent())return;
+      if(takeFig(d.text).length)ch.postMessage({type:'fig-ack',id:d.id});
+      return;
+    }
+    if(d&&d.type==='fig-ack')return;
+    const s=textOf(d);if(s)takeFig(s);
+  };
+  function handOver(text){
+    if(!ch)return Promise.resolve(false);
+    return new Promise(res=>{
+      const id=Math.random().toString(36).slice(2);
+      const on=e=>{if(e.data&&e.data.type==='fig-ack'&&e.data.id===id)done(true);};
+      const done=v=>{clearTimeout(timer);ch.removeEventListener('message',on);res(v);};
+      const timer=setTimeout(()=>done(false),1200);
+      ch.addEventListener('message',on);ch.postMessage({type:'fig',id,text});
+    });
+  }
+  function doneCard(){
+    const x=h('button',{type:'button',class:'btn primary',onclick:()=>{try{window.close();}catch(e){}setTimeout(()=>{x.textContent='請直接關閉這個分頁，回到原本的工作台';x.disabled=true;},300);}},'關閉這個分頁');
+    const ov=h('div',{class:'pop',role:'dialog','aria-modal':'true','aria-label':'已送回'},h('div',{class:'popbox'},h('div',{class:'poph'},h('b',{},'圖已送回原本的工作台')),
+      h('div',{class:'card',style:'display:grid;gap:12px;padding:16px 18px'},h('div',{},'圖已經放進原本開著的那個分頁，這個新分頁不需要了。'),h('div',{class:'hint'},'沒有看到的話，請回到原本的分頁，圖庫與附圖欄位都會更新。'),h('div',{},x))));
+    document.body.append(ov);x.focus();
+  }
   async function fromHash(){
     const m=/^#fig=([\w-]+)/.exec(location.hash);if(!m)return;
+    let txt='';
     try{
       let b=m[1].replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';
       const bin=atob(b),u8=Uint8Array.from(bin,c=>c.charCodeAt(0));
       const ds=new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-      const txt=await new Response(ds).text();
-      const ids=importFigs(txt);
-      if(ids.length)rxNote('已把送回的圖加入圖庫（圖 '+ids.join('、')+'）；到要放的欄位用「附圖」加入。');
-      try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
-    }catch(e){}
+      txt=await new Response(ds).text();
+    }catch(e){rxNote('帶回圖形失敗：資料不完整，請回到轉換頁再按一次「送回」。');return;}
+    try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
+    if(await handOver(txt)){doneCard();return;}
+    if(!takeFig(txt).length)rxNote('這份資料裡沒有可用的圖。');
   }
-  let ch=null;try{ch=new BroadcastChannel('handout-fig');}catch(e){}
-  if(ch)ch.onmessage=ev=>{
-    const t=ev&&ev.data;const s=typeof t==='string'?t:(t&&t.type==='handout-figure'?JSON.stringify(t):'');
-    if(!s)return;const ids=importFigs(s);
-    if(ids.length){const tg=window.figsTarget;
-      if(tg&&tg.ta&&tg.ta.isConnected&&Date.now()-tg.t<3600e3){attachFigs(tg.ta,ids);rxNote('已附到你剛才的欄位');}
-      else rxNote('已把送回的圖加入圖庫（圖 '+ids.join('、')+'）');}
-  };
   window.addEventListener('hashchange',fromHash);
   setTimeout(fromHash,300);
-  /* ---- 外觀：自動／淺色／深色（記在這個瀏覽器，各版本分開） ---- */
+  /* ---- 系統設定（外觀：淺色／深色／跟隨系統，記在這個瀏覽器，各版本分開） ---- */
   (function(){
     const KEY='handout-theme'+(/staging/.test(location.pathname)?'-staging':/author/.test(location.pathname)?'-author':'');
     let mode='auto';try{const v=localStorage.getItem(KEY);if(v==='light'||v==='dark')mode=v;}catch(e){}
     const apply=()=>{const r=document.documentElement;if(mode==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',mode);};
     apply();
     const box=document.querySelector('.top-actions');if(!box)return;
-    const NAME={auto:'自動',light:'淺色',dark:'深色'};
-    const btn=h('button',{type:'button',class:'btn themebtn',title:'切換外觀：自動（跟著裝置）→ 淺色 → 深色'});
-    const paint=()=>{btn.textContent='外觀：'+NAME[mode];};
-    btn.onclick=()=>{mode=mode==='auto'?'light':mode==='light'?'dark':'auto';try{localStorage.setItem(KEY,mode);}catch(e){}apply();paint();};
-    paint();box.prepend(btn);
+    const OPT=[['light','☀','淺色'],['dark','☾','深色'],['auto','🖥','跟隨系統']];
+    const btn=h('button',{type:'button',class:'btn themebtn',title:'系統設定：外觀（淺色／深色）'},'⚙ 設定');
+    function open(){
+      if(document.getElementById('setPop'))return;
+      const close=()=>{ov.remove();document.removeEventListener('keydown',key);btn.focus();};
+      const key=e=>{if(e.key==='Escape')close();};
+      const seg=h('div',{class:'seg',role:'radiogroup','aria-label':'外觀'});
+      const paint=()=>[...seg.children].forEach(b=>{const on=b.dataset.m===mode;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);});
+      OPT.forEach(([m,ic,t])=>seg.append(h('button',{type:'button',role:'radio','data-m':m,onclick:()=>{mode=m;try{if(m==='auto')localStorage.removeItem(KEY);else localStorage.setItem(KEY,m);}catch(e){}apply();paint();}},h('span',{class:'seg-i'},ic),t)));
+      paint();
+      const x=h('button',{type:'button',class:'btn small popx',onclick:close},'關閉');
+      const ov=h('div',{class:'pop',id:'setPop'},h('div',{class:'popbox',role:'dialog','aria-modal':'true','aria-label':'系統設定'},
+        h('div',{class:'poph'},h('div',{},h('b',{},'系統設定'),h('div',{class:'poph-s'},'只影響這台電腦的這個瀏覽器，不會改變講義印出來的樣子。')),x),
+        h('div',{class:'card',style:'display:grid;gap:12px;padding:16px 18px'},h('b',{},'外觀'),seg)));
+      ov.addEventListener('mousedown',e=>{if(e.target===ov)close();});
+      document.addEventListener('keydown',key);document.body.append(ov);x.focus();
+    }
+    btn.onclick=open;
+    box.prepend(btn);
   })();
   /* 圖庫視窗：分成「01 加入圖形」「02 圖庫」兩張卡 */
   const sec=document.getElementById('secLib');
