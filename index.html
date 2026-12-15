@@ -3157,23 +3157,22 @@ function figEnsureSvg(f){
   /* ---- 接收轉換頁送回的圖 ----
      三個版本（正式／測試／作者）在同一個網站上，共用一條頻道；
      轉換頁送回時開的新分頁，會先把圖交給「剛才按過轉換連結」的那個原本分頁，交得出去就不在新分頁留一份。 */
-  window.figsConvAt=0;
-  document.addEventListener('click',e=>{const a=e.target&&e.target.closest&&e.target.closest('a[href^="'+FIGS2_URL+'"]');if(a)window.figsConvAt=Date.now();},true);
-  const convRecent=()=>Date.now()-(window.figsConvAt||0)<3*3600e3;
+  const MYED=/staging/.test(location.pathname)?'staging':/author/.test(location.pathname)?'author':'public';
   const textOf=t=>typeof t==='string'?t:(t&&t.type==='handout-figure'?JSON.stringify(t):'');
+  function openGallery(){const b=[...document.querySelectorAll('.top-actions button')].find(x=>/圖庫/.test(x.textContent));if(b)b.click();}
   function takeFig(s){
     const ids=importFigs(s);
     if(ids.length){const tg=window.figsTarget;
       if(tg&&tg.ta&&tg.ta.isConnected&&Date.now()-tg.t<3600e3){attachFigs(tg.ta,ids);rxNote('已附到你剛才的欄位（圖 '+ids.join('、')+'）');}
-      else rxNote('已把送回的圖加入圖庫（圖 '+ids.join('、')+'）；到要放的欄位用「附圖」加入。');
-      const t0=document.title;document.title='● 已收到圖｜'+t0;setTimeout(()=>{document.title=t0;},6000);}
+      else{openGallery();rxNote('已從轉換頁加入圖（圖 '+ids.join('、')+'），在「圖庫」視窗；到每個欄位下方的「附圖」選用。');}
+      const t0=document.title;document.title='● 已收到圖｜'+t0.replace(/^● 已收到圖｜/,'');setTimeout(()=>{document.title=t0;},6000);}
     return ids;
   }
   let ch=null;try{ch=new BroadcastChannel('handout-fig');}catch(e){}
   if(ch)ch.onmessage=ev=>{
     const d=ev&&ev.data;
-    if(d&&d.type==='fig'&&typeof d.text==='string'){        /* 別的分頁（轉換頁送回開的新分頁）交過來的圖 */
-      if(!convRecent())return;
+    if(d&&d.type==='fig'&&typeof d.text==='string'){        /* 轉換頁送回開的新分頁，把圖交過來 */
+      if(!d.any&&d.ed!==MYED)return;
       if(takeFig(d.text).length)ch.postMessage({type:'fig-ack',id:d.id});
       return;
     }
@@ -3182,20 +3181,22 @@ function figEnsureSvg(f){
   };
   function handOver(text){
     if(!ch)return Promise.resolve(false);
-    return new Promise(res=>{
+    const once=any=>new Promise(res=>{
       const id=Math.random().toString(36).slice(2);
       const on=e=>{if(e.data&&e.data.type==='fig-ack'&&e.data.id===id)done(true);};
       const done=v=>{clearTimeout(timer);ch.removeEventListener('message',on);res(v);};
-      const timer=setTimeout(()=>done(false),1200);
-      ch.addEventListener('message',on);ch.postMessage({type:'fig',id,text});
+      const timer=setTimeout(()=>done(false),900);
+      ch.addEventListener('message',on);ch.postMessage({type:'fig',id,text,ed:MYED,any});
     });
+    return once(false).then(ok=>ok||once(true));
   }
-  function doneCard(txt){
-    const ov=h('div',{id:'doneCard',role:'status',style:'position:fixed;left:18px;bottom:18px;z-index:100000;max-width:min(460px,calc(100vw - 36px));background:var(--panel,#fff);color:var(--ink,#1B2230);border:1px solid var(--line,#DDE1E8);border-radius:14px;padding:18px 20px;box-shadow:0 12px 36px rgba(0,0,0,.35);display:grid;gap:10px'},
-      h('div',{style:'font-weight:700;font-size:18px'},'✓ 圖已加進原本的講義分頁'),
-      h('div',{style:'line-height:1.7'},'請回到原本的「講義排版工作台」分頁，在「圖庫」或欄位下方的「附圖」就能看到。這個分頁可以直接關閉。'),
-      h('div',{},h('button',{type:'button',class:'btn',onclick:()=>{ov.remove();takeFig(txt);}},'改在這個分頁繼續')));
-    document.body.append(ov);
+  function doneCard(){
+    const ov=h('div',{id:'doneCard',role:'dialog','aria-modal':'true','aria-label':'圖已送回',style:'position:fixed;inset:0;z-index:100000;background:rgba(24,30,46,.88);display:flex;align-items:center;justify-content:center;padding:16px'});
+    const card=h('div',{style:'background:var(--panel,#fff);color:var(--ink,#1B2230);border-radius:12px;max-width:460px;padding:20px 24px;line-height:1.7;font-size:15px'},
+      h('div',{style:'font-weight:700;font-size:17px;margin-bottom:6px'},'✓ 圖已加進原本的講義分頁'),
+      h('div',{},'請回到原本的「講義排版工作台」分頁，在「圖庫」或欄位下方的「附圖」就能看到。這個分頁可以直接關閉。'),
+      h('button',{type:'button',class:'btn',style:'margin-top:12px',onclick:()=>{location.reload();}},'改在這個分頁繼續'));
+    ov.append(card);document.body.append(ov);
   }
   async function fromHash(){
     const m=/^#fig=([\w-]+)/.exec(location.hash);if(!m)return;
@@ -3207,7 +3208,7 @@ function figEnsureSvg(f){
       txt=await new Response(ds).text();
     }catch(e){rxNote('帶回圖形失敗：資料不完整，請回到轉換頁再按一次「送回」。');return;}
     try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
-    if(await handOver(txt)){doneCard(txt);return;}
+    if(await handOver(txt)){doneCard();return;}
     if(!takeFig(txt).length)rxNote('這份資料裡沒有可用的圖。');
   }
   window.addEventListener('hashchange',fromHash);
