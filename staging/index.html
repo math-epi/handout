@@ -475,7 +475,7 @@ a.btn{text-decoration:none}
 #doneNote{display:none}
 .pop[aria-label="已送回"] .popbox{max-width:480px}
 .pop[aria-label="已送回"] .poph{background:linear-gradient(135deg,#0F2347,#1E407C);color:#fff;padding:14px 18px;border-radius:14px 14px 0 0}
-#saveDlg{position:fixed;inset:0;background:rgba(24,30,46,.7);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px}
+#saveDlg,.savemask{position:fixed;inset:0;background:rgba(24,30,46,.7);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px}
 .savecard{background:var(--panel);color:var(--ink);border-radius:12px;width:100%;max-width:640px;max-height:100%;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.35)}
 .savehead,.savefoot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 20px}
 .savehead{border-bottom:1px solid var(--line);font-size:16px}.savefoot{border-top:1px solid var(--line)}
@@ -499,7 +499,7 @@ a.btn{text-decoration:none}
   <div class="top-actions">
     <button class="btn primary" id="btnNew" type="button">新講義</button>
     <button class="btn" id="btnExport" type="button">列印 / 存檔</button>
-    <label class="btn" for="fileImport">開啟舊檔</label>
+    <button class="btn" id="btnOpen" type="button">開啟舊檔</button>
     <input type="file" id="fileImport" accept=".json,.zip,application/json,application/zip" hidden>
     <button class="btn danger" id="btnReset" type="button" title="用範例內容取代目前的講義；按一次後需再按一次確認">載入範例</button>
   </div>
@@ -2309,7 +2309,7 @@ async function zipProject(buf){
   }
   throw new Error('zip 裡沒有講義檔');
 }
-const projectText=()=>JSON.stringify(state,null,2);
+const projectText=()=>JSON.stringify(Object.assign({},state,{gd:undefined}),null,2);
 const imgBytes=u=>{const m=/^data:[^,]*;base64,(.*)$/.exec(u||'');if(!m)return null;const b=atob(m[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a;};
 function overleafZip(mode){
   const enc=new TextEncoder();
@@ -2335,6 +2335,176 @@ async function printPreview(mode){
   window.addEventListener('afterprint',done);
   window.print();
 }
+/* ============ Google 雲端硬碟（做法比照考卷排版工作台）© math.epi ============ */
+const GD_CLIENT_ID='830838751412-um5d1b44g6kfgck8ht5iksisuc4f0vup.apps.googleusercontent.com';
+const GD_API_KEY='AIzaSyCTi4Kr-cAn9xCbaQWqVuyw55ecra_eK-M';
+const GD_APP_ID='830838751412';
+const GD_SCOPE='https://www.googleapis.com/auth/drive.file';
+const GD_API='https://www.googleapis.com/drive/v3/files',GD_UP='https://www.googleapis.com/upload/drive/v3/files';
+const GD_ON=/^https?:$/.test(location.protocol)&&!window.claude;
+const PRIVACY_URL='https://math-epi.github.io/handout/privacy.html';
+let gdTok='',gdExp=0,gdClient=null,gdWait=null,gdLoading=null;
+
+function gdScript(src){return new Promise((ok,no)=>{const el=document.createElement('script');el.src=src;el.async=true;el.onload=ok;el.onerror=()=>{el.remove();no(new Error('load'));};document.head.append(el);});}
+
+function gdLoad(){
+  if(!gdLoading)gdLoading=(async()=>{
+    if(!(window.google&&google.accounts&&google.accounts.oauth2))await gdScript('https://accounts.google.com/gsi/client');
+    if(!window.gapi)await gdScript('https://apis.google.com/js/api.js');
+    if(!(window.google&&google.picker))await new Promise((ok,no)=>gapi.load('picker',{callback:ok,onerror:no,timeout:15000,ontimeout:no}));
+    gdClient=google.accounts.oauth2.initTokenClient({client_id:GD_CLIENT_ID,scope:GD_SCOPE,
+      callback:r=>{const w=gdWait;gdWait=null;if(!w)return;
+        if(r.error||!r.access_token){w.no(new Error(r.error==='access_denied'?'denied':'auth'));return;}
+        if(!google.accounts.oauth2.hasGrantedAllScopes(r,GD_SCOPE)){w.no(new Error('denied'));return;}
+        gdTok=r.access_token;gdExp=Date.now()+((+r.expires_in||3600)-60)*1000;w.ok(gdTok);},
+      error_callback:e=>{const w=gdWait;gdWait=null;if(w)w.no(new Error(e&&e.type==='popup_failed_to_open'?'popup':'closed'));}});
+  })().catch(e=>{gdLoading=null;throw e;});
+  return gdLoading;
+}
+
+function gdToken(){
+  if(gdTok&&Date.now()<gdExp)return Promise.resolve(gdTok);
+  return new Promise((ok,no)=>{gdWait={ok,no};gdClient.requestAccessToken();});
+}
+
+async function gdFetch(url,opt){
+  const o=Object.assign({},opt);o.headers=Object.assign({Authorization:'Bearer '+gdTok},o.headers);
+  const r=await fetch(url,o);
+  if(r.ok)return r;
+  if(r.status===401){gdTok='';throw new Error('expired');}
+  throw new Error(r.status===404?'gone':'http '+r.status);
+}
+
+function gdErrText(e){
+  const m=String((e&&e.message)||e);
+  return {load:'載入 Google 的程式失敗。請確認網路，或廣告／內容阻擋器是否擋住 Google。',popup:'瀏覽器擋住了 Google 登入視窗。請允許這個網站開啟彈出式視窗，再按一次。',
+    closed:'登入視窗關掉了，沒有完成授權。',denied:'沒有取得雲端硬碟的權限。要使用這個功能，請在 Google 的畫面勾選同意。',expired:'Google 授權過期了，請再按一次。',
+    auth:'Google 登入沒有成功，請再試一次。'}[m]||'雲端硬碟操作失敗（'+m+'）。講義沒有受影響，仍可用「存成講義檔」存到電腦。';
+}
+
+function gdPick(folder){
+  return new Promise((ok,no)=>{
+    try{
+      const P=google.picker;
+      const view=folder?new P.DocsView(P.ViewId.FOLDERS).setIncludeFolders(true).setSelectFolderEnabled(true).setMimeTypes('application/vnd.google-apps.folder')
+        :new P.DocsView().setIncludeFolders(true).setMimeTypes('application/json,application/zip,application/x-zip-compressed');
+      view.setMode(P.DocsViewMode.LIST);
+      let picker=null;
+      picker=new P.PickerBuilder().setAppId(GD_APP_ID).setOAuthToken(gdTok).setDeveloperKey(GD_API_KEY).setLocale('zh-TW')
+        .setOrigin(location.protocol+'//'+location.host).addView(view).setTitle(folder?'選擇要存放的資料夾':'選擇講義檔')
+        .setSize(Math.min(900,innerWidth-24),Math.min(600,innerHeight-40))
+        .setCallback(d=>{
+          const a=d[P.Response.ACTION];
+          if(a===P.Action.PICKED){const it=d[P.Response.DOCUMENTS][0];picker.dispose();ok({id:it[P.Document.ID],name:it[P.Document.NAME]});}
+          else if(a===P.Action.CANCEL){picker.dispose();ok(null);}
+          else if(a===P.Action.ERROR){picker.dispose();no(new Error('picker'));}
+        }).build();
+      picker.setVisible(true);
+    }catch(e){no(e);}
+  });
+}
+
+async function gdMeta(id){return (await gdFetch(GD_API+'/'+encodeURIComponent(id)+'?fields=id,name,modifiedTime,trashed&supportsAllDrives=true')).json();}
+
+async function gdCreate(name,data,folder){
+  const meta={name,mimeType:'application/json'};if(folder)meta.parents=[folder];
+  const b='handout'+Date.now().toString(36)+Math.random().toString(36).slice(2);
+  const body=new Blob(['--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(meta)+'\r\n--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n',data,'\r\n--'+b+'--']);
+  return (await gdFetch(GD_UP+'?uploadType=multipart&fields=id,name,modifiedTime&supportsAllDrives=true',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body})).json();
+}
+
+async function gdUpdate(id,data){
+  return (await gdFetch(GD_UP+'/'+encodeURIComponent(id)+'?uploadType=media&fields=id,name,modifiedTime&supportsAllDrives=true',{method:'PATCH',headers:{'Content-Type':'application/json; charset=UTF-8'},body:data})).json();
+}
+
+function gdLink(f){state.gd={id:f.id,name:f.name,mt:f.modifiedTime||''};save();}
+
+function openDrive(mode){
+  if(document.getElementById('gdDlg'))return;
+  const isSave=mode==='save',title=isSave?'存到 Google 雲端硬碟':'從 Google 雲端硬碟開啟';
+  const close=()=>{ov.remove();document.removeEventListener('keydown',onKey);};
+  const onKey=e=>{if(e.key==='Escape')close();};
+  const msg=h('div',{id:'gdMsg',class:'hint',role:'status',style:'min-height:24px;margin-top:10px'});
+  const say=(t,bad)=>{msg.textContent=t;msg.style.color=bad?'var(--danger)':'var(--ok)';};
+  const btns=[];
+  const busy=on=>btns.forEach(b=>{b.disabled=on;});
+  const act=(id,label,primary,run)=>{
+    const b=h('button',{type:'button',id,class:primary?'btn primary':'btn',onclick:async()=>{
+      busy(true);say('等待 Google 授權…');
+      try{await gdToken();say('');await run();}catch(e){console.error(e);say(gdErrText(e),true);}
+      busy(false);
+    }},label);
+    b.disabled=true;btns.push(b);return b;
+  };
+  const kids=[];
+  if(isSave){
+    const name=h('input',{type:'text',id:'gdName',style:'width:100%;box-sizing:border-box;margin-top:4px'});
+    name.value=(state.gd&&state.gd.name)||fileBase()+'.json';
+    const fname=()=>(cleanName(name.value)||fileBase())+'.json';
+    const saveNew=async folder=>{say('上傳中…');const f=await gdCreate(fname(),projectText(),folder&&folder.id);gdLink(f);name.value=f.name;say('已存到雲端硬碟'+(folder?'的「'+folder.name+'」資料夾':'（我的雲端硬碟）')+'：'+f.name);};
+    kids.push(h('div',{class:'savewarn',role:'note'},h('b',{},'⚠ 講義檔含全部解答，'),'請不要放在和學生共用的資料夾。'));
+    if(state.gd){
+      let seen='';
+      const link=state.gd;
+      kids.push(h('div',{style:'margin-top:8px'},'這份講義連到雲端的「',h('b',{},link.name),'」。'),
+        h('div',{style:'margin-top:6px'},act('gdUpdate','更新「'+link.name+'」',true,async()=>{
+          say('檢查雲端上的檔案…');
+          let m;try{m=await gdMeta(link.id);}catch(e){if(e.message!=='gone')throw e;m=null;}
+          if(!m||m.trashed){say('雲端上的原檔已刪除、在垃圾桶，或目前登入的帳號打不開。請用下面的「另存新檔」。',true);return;}
+          const cur=(state.gd&&state.gd.id===link.id)?state.gd.mt:link.mt;
+          if(cur&&m.modifiedTime!==cur&&seen!==m.modifiedTime){seen=m.modifiedTime;say('雲端上的這個檔在別處改過（'+new Date(m.modifiedTime).toLocaleString('zh-TW')+'）。確定要用目前畫面的內容蓋掉，請再按一次「更新」。',true);return;}
+          say('上傳中…');const f=await gdUpdate(link.id,projectText());gdLink(f);say('已更新雲端硬碟的「'+f.name+'」。');
+        })),
+        h('div',{style:'margin-top:14px;padding-top:10px;border-top:1px solid var(--line);font-weight:700'},'另存新檔'));
+    }
+    kids.push(h('label',{style:'display:block;margin-top:10px'},'檔名',name),
+      h('div',{style:'display:flex;gap:8px;flex-wrap:wrap;margin-top:8px'},
+        act('gdSaveRoot','存到我的雲端硬碟',!state.gd,()=>saveNew(null)),
+        act('gdSaveDir','選資料夾後儲存',false,async()=>{const d=await gdPick(true);if(d)await saveNew(d);else say('沒有選資料夾，尚未儲存。');})));
+  }else{
+    kids.push(h('div',{},'選一個之前存的講義檔（.json），也可以選 Overleaf 專案 zip。'),
+      h('div',{style:'margin-top:10px'},act('gdChoose','選擇雲端硬碟裡的檔案',true,async()=>{
+        ov.style.visibility='hidden';
+        let it=null;try{it=await gdPick(false);}finally{ov.style.visibility='';}
+        if(!it)return;
+        say('下載中…');
+        const m=await gdMeta(it.id);
+        const blob=await (await gdFetch(GD_API+'/'+encodeURIComponent(it.id)+'?alt=media&supportsAllDrives=true')).blob();
+        close();
+        importProject(new File([blob],m.name),/\.json$/i.test(m.name)?{id:m.id,name:m.name,mt:m.modifiedTime}:null);
+      })));
+  }
+  const note=h('div',{class:'hint',style:'margin-top:12px;line-height:1.7'},
+    '第一次使用會跳出 Google 的登入與同意視窗。本工具只能讀寫「它自己存的檔」和「你在選檔視窗點選的檔」，看不到雲端硬碟裡的其他東西；檔案直接在你的瀏覽器和 Google 之間傳送。',
+    h('a',{href:PRIVACY_URL,target:'_blank',rel:'noopener',style:'margin-left:4px'},'隱私權說明'));
+  const ov=h('div',{id:'gdDlg',class:'savemask',role:'dialog','aria-modal':'true','aria-label':title,onmousedown:e=>{if(e.target===ov)close();}},
+    h('div',{class:'savecard'},h('div',{class:'savehead'},h('b',{},title),h('button',{type:'button',class:'btn',id:'gdClose',onclick:close},'關閉 ✕')),
+      h('div',{class:'savebody'},...kids,note,msg)));
+  document.body.append(ov);document.addEventListener('keydown',onKey);
+  say('正在連接 Google…');
+  gdLoad().then(()=>{say('');busy(false);}).catch(()=>say(gdErrText(new Error('load')),true));
+}
+
+/* 開啟舊檔：本機或雲端硬碟；蓋掉目前內容前先詢問 */
+function openChooser(){
+  if(!GD_ON){$('#fileImport').click();return;}
+  openModal('開啟舊檔','要從哪裡開啟之前存的講義檔？',[
+    {label:'本機',primary:true,fn:()=>{closeModal();$('#fileImport').click();}},
+    {label:'Google 雲端硬碟',fn:()=>{closeModal();openDrive('open');}},
+    {label:'取消',fn:closeModal}]);
+}
+async function importProject(file,gd){
+  try{
+    const txt=/\.zip$/i.test(file.name)?await zipProject(await file.arrayBuffer()):await file.text();
+    const o=JSON.parse(txt);if(!o||o.v!==1||!o.cfg||!Array.isArray(o.blocks))throw new Error('格式不符');
+    delete o.gd;if(gd)o.gd=gd;
+    const go=()=>{closeModal();state=migrateState(o);save();fullRender();rxNote('已開啟「'+file.name+'」');};
+    if(!hasContent()){go();return;}
+    openModal('要開啟「'+file.name+'」嗎？','開啟後會取代目前編輯中的講義。需要保留的話，請先取消，用「列印 / 存檔」存起來。',[
+      {label:'開啟（取代目前講義）',primary:true,fn:go},{label:'取消',fn:closeModal}]);
+  }catch(err){rxNote('開啟失敗：'+err.message);}
+}
+
 function openSave(){
   if(document.getElementById('saveDlg'))return;
   const msg=h('div',{class:'hint',role:'status',style:'flex:1;min-width:0;min-height:22px'});
@@ -2360,6 +2530,7 @@ function openSave(){
     canCompile?row(btn('編譯成 PDF（建議）',()=>{const ok=window.handoutCompile({mode:ver.value});say(ok?'已在新分頁開啟編譯。第一次要下載約 110 MB（約 1 分鐘），之後只要幾秒。':'瀏覽器擋住了新分頁，請允許彈出視窗後再按一次。',!ok);},true,'saveCompile'),'用 XeLaTeX 直接在瀏覽器編譯成 PDF，不需要 Overleaf 帳號。版本照下面「輸出版本」的選擇。'):'',
     row(btn('列印 / 另存 PDF（備用）',()=>{const m=ver.value;close();printPreview(m);},false,'savePrint'),'用瀏覽器列印右邊的預覽。字型、分頁和 LaTeX 編譯結果不同，其他方式不能用時再使用。'),
     row(btn('存成講義檔（.json）',()=>put('.json',new Blob([projectText()],{type:'application/json'})),true,'saveJson'),h('b',{},'存整份講義'),'：內容、圖庫與所有設定。下次按「開啟舊檔」接著改。'),
+    GD_ON?row(btn('存到 Google 雲端硬碟',()=>{close();openDrive('save');},false,'saveDrive'),'把講義檔（.json）直接存到你的 Google 雲端硬碟，可選資料夾；之後按「開啟舊檔」選「Google 雲端硬碟」接著改，開過或存過的檔可以直接更新原檔。'):'',
     h('div',{class:'savever'},h('label',{for:'saveVer'},h('b',{},'輸出版本（類題解析）')),ver,h('div',{class:'hint'},'用在 PDF、列印、zip、main.tex。')),
     row(btn('下載 Overleaf 專案（.zip）',()=>put('_overleaf.zip',overleafZip(ver.value),'Overleaf：New Project → Upload Project，選這個 zip，編譯器選 XeLaTeX'),false,'saveZip'),'內含 main.tex、theme-select.tex、colorthemes.tex、附圖圖片與講義檔。整包上傳到 Overleaf 即可編譯；這個 zip 也能用「開啟舊檔」開回來改。'),
     row(btn('只下載 main.tex',()=>put('.tex',new Blob([singleTex(ver.value)],{type:'text/plain'})),false,'saveTex'),'單一檔案（配色已寫在裡面），不含圖片，不能開回本工具。'));
@@ -2368,16 +2539,12 @@ function openSave(){
     h('div',{class:'savecard'},h('div',{class:'savehead'},h('b',{},'列印 / 存檔'),x),body,
       h('div',{class:'savefoot'},msg,h('button',{type:'button',class:'btn',onclick:close},'返回編輯'))));
   document.body.append(ov);name.focus({preventScroll:true});
+  if(GD_ON)gdLoad().catch(()=>{});
 }
 function initProject(){
   $('#btnExport').onclick=openSave;
-  $('#fileImport').onchange=async e=>{
-    const f=e.target.files[0];if(!f)return;e.target.value='';
-    try{
-      const txt=/\.zip$/i.test(f.name)?await zipProject(await f.arrayBuffer()):await f.text();
-      const o=JSON.parse(txt);if(!o||o.v!==1||!o.cfg||!Array.isArray(o.blocks))throw new Error('格式不符');state=migrateState(o);save();fullRender();
-    }catch(err){const b=$('.top-actions label[for=fileImport]');b.textContent='開啟失敗：'+err.message;setTimeout(()=>{b.textContent='開啟舊檔';},2500);}
-  };
+  $('#fileImport').onchange=e=>{const f=e.target.files[0];if(!f)return;e.target.value='';importProject(f,null);};
+  $('#btnOpen').onclick=openChooser;
   $('#btnNew').onclick=startNew;
   twoClick($('#btnReset'),()=>{state=defaultState();save();fullRender();});
 }
@@ -4943,10 +5110,11 @@ applyWords();refresh();renderLabels();refreshNoteSelects();initAddBar();renderBl
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-16 06:30:37';
-const HANDOUT_REV='25';
+const HANDOUT_BUILD='2026-12-16 09:09:25';
+const HANDOUT_REV='26';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '可以存到 Google 雲端硬碟（做法比照考卷排版工作台）：「列印 / 存檔」裡選「存到 Google 雲端硬碟」，「開啟舊檔」可以從雲端硬碟開啟；開過或存過的檔能直接更新原檔。',
   '表格可以自己設定欄寬、列高（公分）：先選整表、欄、列或格，再填「欄寬」「列高」，清空就是自動。',
   '新的「列印 / 存檔」視窗（做法比照考卷排版工作台）：檔名可自訂（預設是講義標題），電腦版 Chrome、Edge 可以選資料夾；「下載三個檔案」改為「下載 Overleaf 專案（.zip）」，會一併打包附圖圖片。',
   '「匯出專案／匯入專案」改名為「存成講義檔／開啟舊檔」，「開啟舊檔」也能開下載的 zip。',
