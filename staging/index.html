@@ -155,6 +155,7 @@ textarea.code{min-height:110px;tab-size:2}
 .tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}
 .tabs button{border:1px solid var(--line);background:var(--panel);border-radius:7px 7px 0 0;padding:5px 11px;font-size:13px;cursor:pointer}
 .tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+#outTabs{gap:2px}#outTabs>*{padding-left:8px;padding-right:8px;font-size:12.5px}
 .out-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
 .out-bar .grow{flex:1;font-size:12.5px;color:var(--muted)}
 pre.code{margin:0;flex:1;min-height:200px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:12px;white-space:pre;tab-size:2}
@@ -163,9 +164,11 @@ pre.code{margin:0;flex:1;min-height:200px;overflow:auto;border:1px solid var(--l
 .tip{margin-top:10px;font-size:12.5px;color:var(--muted)}
  [hidden]{display:none !important}
 #pvHost{flex:1;min-height:240px;overflow:auto}
-.mgbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:6px 10px;margin:0 0 6px;border:1px solid var(--line);border-radius:8px;background:var(--soft);font-size:12.5px}
-.mgbar .mgnums{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}
-.mgbar input[type=number]{width:60px;padding:2px 6px;font-size:12.5px}
+.mgbar{display:none;position:fixed;z-index:50;width:300px;max-width:calc(100vw - 16px);box-sizing:border-box;flex-wrap:wrap;align-items:center;gap:8px;padding:0 12px 10px;border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:10px;background:var(--panel);box-shadow:0 8px 28px rgba(0,0,0,.22);font-size:12.5px}
+.mgbar.open:not([hidden]){display:flex}
+.mgbar .mghead{flex-basis:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0 0;cursor:move;touch-action:none;user-select:none}
+.mgbar .mgnums{flex-basis:100%;display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}
+.mgbar input[type=number]{width:44px;padding:2px 3px;font-size:12.5px}
 .mgbar .hint{flex-basis:100%;margin:0;font-size:12px}
 .mgbar .chk{display:inline-flex;align-items:center;gap:4px;cursor:pointer}
 .mgbar .btn[disabled]{opacity:.45;cursor:default}
@@ -618,11 +621,13 @@ a.btn{text-decoration:none}
     <div class="out-bar">
       <button class="btn primary small" id="btnCopy" type="button">複製</button>
       <button class="btn small" id="btnSave" type="button">列印 / 存檔</button>
+      <button class="btn small" id="btnMg" type="button" aria-expanded="false" aria-controls="mgBar" title="開啟邊界設定的浮動小面板">邊界設定</button>
       <span class="grow" id="outInfo"></span>
     </div>
-    <div class="mgbar" id="mgBar" hidden>
+    <div class="mgbar" id="mgBar" role="dialog" aria-label="邊界設定" hidden>
+      <div class="mghead" title="按住這裡可以把面板拖到別處"><b>⠿ 邊界設定（公分）</b><button type="button" class="btn small" id="mgClose" aria-label="關閉邊界設定">✕</button></div>
       <label class="chk"><input type="checkbox" id="mgShow"> 顯示邊界線</label>
-      <span class="mgnums">邊界（公分）上 <input type="number" data-mg="mTop" min="0.5" max="6" step="0.1" aria-label="上邊界 公分"> 下 <input type="number" data-mg="mBottom" min="0.5" max="6" step="0.1" aria-label="下邊界 公分"> 左 <input type="number" data-mg="mLeft" min="0.5" max="6" step="0.1" aria-label="左邊界 公分"> 右 <input type="number" data-mg="mRight" min="0.5" max="6" step="0.1" aria-label="右邊界 公分"></span>
+      <span class="mgnums">上 <input type="number" data-mg="mTop" min="0.5" max="6" step="0.1" aria-label="上邊界 公分"> 下 <input type="number" data-mg="mBottom" min="0.5" max="6" step="0.1" aria-label="下邊界 公分"> 左 <input type="number" data-mg="mLeft" min="0.5" max="6" step="0.1" aria-label="左邊界 公分"> 右 <input type="number" data-mg="mRight" min="0.5" max="6" step="0.1" aria-label="右邊界 公分"></span>
       <button type="button" class="btn small" id="mgUndo" title="還原邊界（Ctrl／⌘+Z）">↶ 上一步</button><button type="button" class="btn small" id="mgRedo" title="重做邊界（Ctrl／⌘+Shift+Z）">↷ 下一步</button><button type="button" class="btn small mgResetBtn">恢復預設</button>
       <span class="hint">在預覽上拖動藍色虛線就能調整邊界（按住 Shift 以 0.5 公分為單位）；拉壞了按「上一步」。預覽是連續的一頁，下邊界線標示的是第 1 頁的位置。</span>
     </div>
@@ -914,9 +919,45 @@ function mgDown(e){
   };
   window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
 }
+/* 浮動邊界面板：預設收起；拖過的位置記在這台電腦 */
+const MG_POS='handout-mgpos';
+function mgPlace(x,y){
+  const p=document.getElementById('mgBar');
+  x=Math.max(8,Math.min(x,innerWidth-p.offsetWidth-8));y=Math.max(8,Math.min(y,innerHeight-p.offsetHeight-8));
+  p.style.left=x+'px';p.style.top=y+'px';
+}
+function mgOpen(on){
+  const p=document.getElementById('mgBar'),b=document.getElementById('btnMg');
+  p.classList.toggle('open',on);b.setAttribute('aria-expanded',String(on));b.classList.toggle('primary',on);
+  if(!on)return;
+  let at=null;try{at=JSON.parse(localStorage.getItem(MG_POS));}catch(e){}
+  if(at&&isFinite(at.x)&&isFinite(at.y)){mgPlace(at.x,at.y);return;}
+  /* 第一次：畫面夠寬就開在預覽欄左邊，完全不蓋到預覽 */
+  const col=b.closest('.col-out')||b.parentElement,c=col.getBoundingClientRect(),r=b.getBoundingClientRect();
+  if(c.left>=p.offsetWidth+16)mgPlace(c.left-p.offsetWidth-8,r.top);else mgPlace(r.left,r.bottom+6);
+}
+function mgFloatInit(){
+  const p=document.getElementById('mgBar'),head=p.querySelector('.mghead'),b=document.getElementById('btnMg');
+  b.addEventListener('click',()=>mgOpen(!p.classList.contains('open')));
+  document.getElementById('mgClose').addEventListener('click',()=>{mgOpen(false);b.focus({preventScroll:true});});
+  p.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();mgOpen(false);b.focus({preventScroll:true});}});
+  head.addEventListener('pointerdown',e=>{
+    if(e.button>0||e.target.closest('button'))return;
+    e.preventDefault();
+    const r=p.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;
+    const mv=ev=>mgPlace(ev.clientX-dx,ev.clientY-dy);
+    const up=()=>{
+      window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);
+      try{localStorage.setItem(MG_POS,JSON.stringify({x:parseFloat(p.style.left),y:parseFloat(p.style.top)}));}catch(e){}
+    };
+    window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
+  });
+  window.addEventListener('resize',()=>{if(p.classList.contains('open')&&p.offsetWidth)mgPlace(parseFloat(p.style.left)||8,parseFloat(p.style.top)||8);});
+}
 let mgInited=false;
 function mgInit(){
   if(mgInited)return;mgInited=true;
+  mgFloatInit();
   document.querySelectorAll('input[data-mg]').forEach(el=>{
     const k=el.dataset.mg;
     el.addEventListener('focus',()=>{MG.snap=mgGet();MG.active=true;});
@@ -2166,7 +2207,7 @@ function renderOutput(){
   let r;try{r=t.gen();}catch(e){r={tex:'% 產生失敗：'+e.message,warns:[]};}
   lastOut=r.tex;
   const isPv=curTab==='preview';
-  $('#outPre').hidden=isPv;$('#pvHost').hidden=!isPv;const mb=document.getElementById('mgBar');if(mb)mb.hidden=!isPv;$('#btnCopy').hidden=isPv;
+  $('#outPre').hidden=isPv;$('#pvHost').hidden=!isPv;const mb=document.getElementById('mgBar');if(mb)mb.hidden=!isPv;const mbt=document.getElementById('btnMg');if(mbt)mbt.hidden=!isPv;$('#btnCopy').hidden=isPv;
   if(isPv){try{renderPreviewMain();}catch(e){$('#pvHost').textContent='預覽失敗：'+e.message;}$('#outInfo').textContent='近似版面預覽，實際以 XeLaTeX 編譯為準';}
   else{$('#outPre').textContent=r.tex;$('#outInfo').textContent=t.file+'・'+r.tex.split('\n').length+' 行';}
   refreshBlockPreviews();
@@ -5125,10 +5166,11 @@ applyWords();refresh();renderLabels();refreshNoteSelects();initAddBar();renderBl
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-16 10:45:09';
-const HANDOUT_REV='28';
+const HANDOUT_BUILD='2026-12-16 10:49:10';
+const HANDOUT_REV='29';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '邊界設定不再佔住預覽上方：按「邊界設定」才出現浮動小面板，可以拖到任何位置、按 ✕ 收起；預覽上的藍色虛線照常可以拖。',
   '標題列放上聯絡信箱與 © math.epi（點了看使用聲明）；頁面下方加上「隱私權說明」與問題回報信箱；使用聲明視窗做法比照考卷排版工作台。',
   '可以存到 Google 雲端硬碟（做法比照考卷排版工作台）：「列印 / 存檔」裡選「存到 Google 雲端硬碟」，「開啟舊檔」可以從雲端硬碟開啟；開過或存過的檔能直接更新原檔。',
   '表格可以自己設定欄寬、列高（公分）：先選整表、欄、列或格，再填「欄寬」「列高」，清空就是自動。',
