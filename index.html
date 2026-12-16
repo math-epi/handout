@@ -562,6 +562,8 @@ a.btn{text-decoration:none}
       </div>
     </div>
     <label class="check" style="margin-top:12px"><input type="checkbox" id="cShowTitle">在第一頁顯示大標題與編著者（\maketitle）</label>
+    <label class="check" style="margin-top:8px"><input type="checkbox" id="cKeepUnit">整題不分頁（例題、類題連同詳解或留白放在同一頁）</label>
+    <div class="hint">打勾：教師版和留白版換頁位置一致，但頁尾空白較多、頁數增加。整題超過一頁仍會跨頁。只影響 PDF 編譯結果，右邊預覽看不出差別。</div>
     <div class="pagestrip" aria-label="頁首頁尾預覽">
       <div class="row"><span id="pvHL"></span><span></span><span id="pvHR"></span></div>
       <div class="rule"></div>
@@ -711,7 +713,7 @@ function defaultState(){
     v:1,nextId:10,nextFig:1,figs:[],fold:{},
     cfg:{
       hdrLeft:'高中數學競賽專題：柯西不等式與對稱代換',hdrRight:'編著：數學科教學團隊',
-      ftrLeft:'',ftrRight:'Threads: @math.epi',pageFmt:'full',showTitle:true,showPsol:true,psolMode:'show',
+      ftrLeft:'',ftrRight:'Threads: @math.epi',pageFmt:'full',showTitle:true,keepUnit:true,showPsol:true,psolMode:'show',
       theme:'classic',custom:{concept:'#1E407C',example:'#0F766E',note:'#C2410C',practice:'#6D28D9'},
       labels:{},notes:NOTE_DEF.slice()
     },
@@ -826,6 +828,8 @@ function pvWrap(b,key,html){
   if(ps)st.push('--ps:'+(parseFloat(ps)*1.2).toFixed(1)+'px');
   return st.length?'<div class="pv-fmt" style="'+st.join(';')+'">'+html+'</div>':html;
 }
+/* 例題、類題連同詳解包成一塊，不從中間分頁（第一行註解留在環境外面） */
+const unit=s=>s.replace(/\n/,'\n\\begin{qunit}\n')+'\n\\end{qunit}';
 function blocksTex(){
   const out=[],warns=[],used=new Set();let ex=0,pr=0,hasFig=false;
   for(const b of state.blocks){
@@ -837,14 +841,14 @@ function blocksTex(){
       let s='% --- 精選例題 '+ex+' ---\n\\begin{example}'+optArg(b.title)+'\n'+X(b.body,'body')+'\n\\end{example}';
       const an=trimNl(b.ans),so=trimNl(b.sol);
       if(an||so)s+='\n\n\\begin{solution}\n'+[an?'\\textbf{簡答：}'+X(b.ans,'ans'):'',so?X(b.sol,'sol'):''].filter(Boolean).join('\n\\par\\vspace{6pt}\n')+'\n\\end{solution}';
-      out.push(s);
+      out.push(unit(s));
     }else if(b.kind==='practice'){
       pr++;
       let s='% --- 類題演練 '+pr+' ---\n\\begin{practice}'+optArg(b.title)+'\n'+X(b.body,'body')+'\n\\end{practice}';
       if(trimNl(b.psol))s+='\n\n\\begin{psolution}\n'+X(b.psol,'psol')+'\n\\end{psolution}';
       /* 學生版不顯示類題詳解；留白版留空行 */
       if(trimNl(b.sol))s+='\n\n\\ifnum0\\ifshowpsol1\\fi\\ifblankmode1\\fi>0\n\\begin{solution}\n'+X(b.sol,'sol')+'\n\\end{solution}\n\\fi';
-      out.push(s);
+      out.push(unit(s));
     }else if(b.kind==='note'){
       out.push('% --- 重點小區塊 ---\n\\begin{note}'+optArg(b.title)+'\n'+X(b.body,'body')+'\n\\end{note}');
     }else{
@@ -1009,6 +1013,7 @@ function bodyOnly(){
   if(r.hasImg)head+='% 本段含圖片，導言區需有：\\usepackage{graphicx}，並把圖片檔上傳到專案\n';
   if(r.tex.includes('\\arraybackslash'))head+='% 本段表格有設定欄寬，導言區需有：\\usepackage{array}\n';
   head+='% 類題簡答由導言區的 \\showpsoltrue / \\showpsolfalse 控制；課堂筆記版（留白）另需 \\blankmodetrue（目前設定：'+PSOL_TXT[state.cfg.psolMode]+'）\n% 留白版需要導言區有 \\blankLines 與新版的 solution、psolution 環境，請直接使用 main.tex 的定義\n\n';
+  if(r.tex.includes('\\begin{qunit}'))head+='% 「整題不分頁」要用 main.tex 的導言區；舊導言區沒有 qunit 時，下面這行讓它照常編譯\n\\ifdefined\\qunit\\else\\newenvironment{qunit}{}{}\\fi\n';
   return {tex:head+r.tex+'\n',warns:r.warns};
 }
 function themeSelectTex(){
@@ -1087,6 +1092,12 @@ function mainTex(){
 % 設為 \blankmodefalse -> 一般模式
 \newif\ifblankmode
 \blankmode${c.psolMode==='blank'?'true':'false'}
+
+% 【整題不分頁開關】
+% 設為 \keepunittrue  -> 例題、類題連同詳解（或留白）放不下就整題移到下一頁（頁尾空白較多）
+% 設為 \keepunitfalse -> 照一般方式，從中間換頁（較省紙）
+\newif\ifkeepunit
+\keepunit${c.keepUnit===false?'false':'true'}
 
 % 【配色選擇】——換色只要改 \colorTheme 的名稱
 ${c.inlineTheme?themeSelectTex():'\\input{theme-select}'}
@@ -1188,17 +1199,23 @@ ${c.inlineTheme?themesTex():'\\input{colorthemes}'}
   colbacktitle=exampleColor
 }
 
-% 留白用：量出內容的高度，輸出同樣行數的空白行（#1 字級指令，#2 左右內距總和，#3 內容）
+% 留白用：保留和詳解版完全一樣的高度（#1 字級指令，#2 照常印出的標題，#3 要留白的內容）
+% 先量「標題＋內容」和「只有標題」的高度，兩者的差就是要空下來的高度
 \makeatletter
 \newsavebox{\blankbox}
+\newsavebox{\blankheadbox}
+\newlength{\blankrest}
 \newcommand{\blankLines}[3]{%
   \begingroup
   #1%
-  \sbox{\blankbox}{\vbox{\hsize=\dimexpr\linewidth-#2\relax \linewidth=\hsize \noindent #3\par}}%
-  \@tempdima=\ht\blankbox \advance\@tempdima by \dp\blankbox
-  \@tempcnta=0
-  \@whiledim\@tempdima>\z@\do{\advance\@tempdima by -\baselineskip \advance\@tempcnta by 1 }%
-  \@whilenum\@tempcnta>\z@\do{\mbox{}\par \advance\@tempcnta by -1 }%
+  \setbox\blankheadbox\vbox{\hsize=\linewidth #2\par\kern\z@}%
+  \setbox\blankbox\vbox{\hsize=\linewidth #2#3\par\unskip\kern\z@}% \unskip：詳解結尾多出的間距，分頁框本來就會去掉
+  \global\blankrest=\dimexpr\ht\blankbox-\ht\blankheadbox\relax
+  #2\par
+  % 分成一行一行的空白，跨頁時才能從中間斷開
+  \@whiledim\blankrest>\baselineskip\do{\nointerlineskip\vbox to\baselineskip{\hbox to\linewidth{}\vss}\penalty\z@
+    \global\advance\blankrest by -\baselineskip}%
+  \ifdim\blankrest>\z@ \nointerlineskip\vbox to\blankrest{\hbox to\linewidth{}\vss}\fi
   \endgroup
 }
 \makeatother
@@ -1218,10 +1235,11 @@ ${c.inlineTheme?themesTex():'\\input{colorthemes}'}
     before skip=2pt, after skip=14pt,
     fontupper=\normalsize
   ]
-  \noindent\textcolor{exampleColor}{\sffamily\bfseries【\labSolution{}】}\par\vspace{6pt}
+  \def\solhead{\noindent\textcolor{exampleColor}{\sffamily\bfseries【\labSolution{}】}\par\vspace{6pt}}%
   \ifblankmode
-    \blankLines{\normalsize}{30pt}{\BODY}
+    \blankLines{\normalsize}{\solhead}{\BODY}
   \else
+    \solhead
     \BODY
   \fi
   \end{tcolorbox}
@@ -1291,14 +1309,41 @@ ${c.inlineTheme?themesTex():'\\input{colorthemes}'}
         before skip=2pt, after skip=14pt,
         fontupper=\fontsize{11pt}{16pt}\selectfont
       ]
-      \noindent\textcolor{practiceColor}{\sffamily\bfseries▸ \labPsol{}：}\par
-      \blankLines{\fontsize{11pt}{16pt}\selectfont}{26pt}{\BODY}
+      \blankLines{\fontsize{11pt}{16pt}\selectfont}{\noindent\textcolor{practiceColor}{\sffamily\bfseries▸ \labPsol{}：}}{\BODY}
       \end{tcolorbox}
     \else
       \vspace{14pt}
     \fi
   \fi
 }
+
+% (7) 整題不分頁：題目＋詳解（或留白）放得進一頁就整塊排，放不下目前這頁就整題移到下一頁
+%     整題比一頁還高時，照一般方式跨頁
+\usepackage{xparse} % 舊版 LaTeX 需要；新版已內建
+\makeatletter
+\newsavebox{\qunitbox}
+\newcounter{qunitEx}\newcounter{qunitPr}\newcounter{qunitEq}
+\NewDocumentEnvironment{qunit}{+b}{%
+  \par
+  \ifkeepunit
+  \setcounter{qunitEx}{\value{exampleCounter}}%
+  \setcounter{qunitPr}{\value{practiceCounter}}%
+  \setcounter{qunitEq}{\value{equation}}%
+  % 先整塊排進盒子（盒子裡的框一律不分頁），量高度
+  \setbox\qunitbox\vbox{\hsize=\textwidth \linewidth=\textwidth \tcbset{breakable/.style={}}#1\par\kern\z@}%
+  \ifdim\ht\qunitbox>\dimexpr\textheight-\topskip\relax
+    \setcounter{exampleCounter}{\value{qunitEx}}%
+    \setcounter{practiceCounter}{\value{qunitPr}}%
+    \setcounter{equation}{\value{qunitEq}}%
+    #1\par
+  \else
+    \noindent\usebox{\qunitbox}\par
+  \fi
+  \else
+    #1\par
+  \fi
+}{}
+\makeatother
 
 % =====================================================================
 % 4. 文件主標題與講義內容
@@ -1920,6 +1965,7 @@ function initLayoutPanel(){
   ps.onchange=()=>{state.cfg.pageFmt=ps.value;renderStrip();changed();};
   mgInit();
   const st=$('#cShowTitle');st.onchange=()=>{state.cfg.showTitle=st.checked;changed();};
+  const ku=$('#cKeepUnit');ku.onchange=()=>{state.cfg.keepUnit=ku.checked;changed();};
   const inl=$('#cInline');inl.onchange=()=>{state.cfg.inlineTheme=inl.checked;changed();};
   const setPsol=m=>{state.cfg.psolMode=m;state.cfg.showPsol=m==='show';
     $('#psolOn').setAttribute('aria-pressed',m==='show');$('#psolOff').setAttribute('aria-pressed',m==='hide');$('#psolBlank').setAttribute('aria-pressed',m==='blank');changed();
@@ -2638,6 +2684,8 @@ function openSave(){
   name.addEventListener('input',()=>{const n=cleanName(name.value);if(n&&n!==titleName())state.fileName=n;else delete state.fileName;save();});
   name.addEventListener('change',()=>{name.value=fileBase();});
   const ver=h('select',{id:'saveVer'},...Object.entries(PSOL_TXT).map(([v,n])=>h('option',{value:v},n)));ver.value=state.cfg.psolMode;
+  const keep=h('input',{type:'checkbox',id:'saveKeep'});keep.checked=state.cfg.keepUnit!==false;
+  keep.addEventListener('change',()=>{state.cfg.keepUnit=keep.checked;$('#cKeepUnit').checked=keep.checked;changed();});
   const close=()=>{ov.remove();document.removeEventListener('keydown',onKey);};
   const onKey=e=>{if(e.key==='Escape')close();};document.addEventListener('keydown',onKey);
   const put=async(ext,blob,after)=>{
@@ -2657,6 +2705,7 @@ function openSave(){
     row(btn('存成講義檔（.json）',()=>put('.json',new Blob([projectText()],{type:'application/json'})),true,'saveJson'),h('b',{},'存整份講義'),'：內容、圖庫與所有設定。下次按「開啟舊檔」接著改。'),
     GD_ON?row(btn('存到 Google 雲端硬碟',()=>{close();openDrive('save');},false,'saveDrive'),'把講義檔（.json）直接存到你的 Google 雲端硬碟，可選資料夾；之後按「開啟舊檔」選「Google 雲端硬碟」接著改，開過或存過的檔可以直接更新原檔。'):'',
     h('div',{class:'savever'},h('label',{for:'saveVer'},h('b',{},'輸出版本（類題解析）')),ver,h('div',{class:'hint'},'用在 PDF、列印、zip、main.tex。')),
+    h('div',{},h('label',{class:'check'},keep,'整題不分頁'),h('div',{class:'hint'},'例題、類題連同詳解（或留白）放在同一頁；取消打勾比較省紙。用在 PDF、zip、main.tex。')),
     row(btn('下載 Overleaf 專案（.zip）',()=>put('_overleaf.zip',overleafZip(ver.value),'Overleaf：New Project → Upload Project，選這個 zip，編譯器選 XeLaTeX'),false,'saveZip'),'內含 main.tex、theme-select.tex、colorthemes.tex、附圖圖片與講義檔。整包上傳到 Overleaf 即可編譯；這個 zip 也能用「開啟舊檔」開回來改。'),
     row(btn('只下載 main.tex',()=>put('.tex',new Blob([singleTex(ver.value)],{type:'text/plain'})),false,'saveTex'),'單一檔案（配色已寫在裡面），不含圖片，不能開回本工具。'));
   const x=h('button',{type:'button',class:'btn',onclick:close,title:'關閉（Esc）'},'關閉 ✕');
@@ -2677,7 +2726,7 @@ function fullRender(){
   const c=state.cfg;
   $('#cHdrLeft').value=c.hdrLeft;$('#cHdrRight').value=c.hdrRight;$('#cFtrLeft').value=c.ftrLeft;$('#cFtrRight').value=c.ftrRight;
   mgSyncUi();
-  $('#cPageFmt').value=c.pageFmt;$('#cShowTitle').checked=c.showTitle;$('#cInline').checked=!!c.inlineTheme;
+  $('#cPageFmt').value=c.pageFmt;$('#cShowTitle').checked=c.showTitle;$('#cKeepUnit').checked=c.keepUnit!==false;$('#cInline').checked=!!c.inlineTheme;
   $('#psolOn').setAttribute('aria-pressed',c.psolMode==='show');$('#psolOff').setAttribute('aria-pressed',c.psolMode==='hide');$('#psolBlank').setAttribute('aria-pressed',c.psolMode==='blank');
   $('#cuConcept').value=c.custom.concept;$('#cuExample').value=c.custom.example;$('#cuNote').value=c.custom.note;$('#cuPractice').value=c.custom.practice;
   renderStrip();renderThemes();applyThemeVars();renderLabels();initAddBar();renderLib();renderBlocks();renderOutput();
@@ -5241,10 +5290,13 @@ applyWords();refresh();renderLabels();refreshNoteSelects();initAddBar();renderBl
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-16 11:20:55';
-const HANDOUT_REV='30';
+const HANDOUT_BUILD='2026-12-16 19:09:08';
+const HANDOUT_REV='33';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '新增「整題不分頁」開關（「講義設定」和「列印 / 存檔」裡都有），預設打勾；取消就照一般方式從中間換頁。',
+  '例題、類題連同詳解（或留白）不再從中間分頁：放不下就整題移到下一頁，教師版和留白版的換頁位置一致；整題超過一頁才跨頁。',
+  '修正：留白版每一題解答、類題簡答的空白高度，現在和教師版完全一樣（之前類題簡答會多約一行，例題解析也會略有出入）。',
   '版面精簡：輸出欄的分頁、按鈕收成兩排，預覽區變大；「列印 / 存檔」移到最上方。',
   '預覽可以縮放（－／＋，或按住 Ctrl／⌘ 滾動滾輪）；兩欄中間的拖桿可以調整寬度，按兩下回到預設。',
   '邊界設定不再佔住預覽上方：按「邊界設定」才出現浮動小面板，可以拖到任何位置、按 ✕ 收起；預覽上的藍色虛線照常可以拖。',
