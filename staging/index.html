@@ -827,6 +827,8 @@ function pvWrap(b,key,html){
   if(ps)st.push('--ps:'+(parseFloat(ps)*1.2).toFixed(1)+'px');
   return st.length?'<div class="pv-fmt" style="'+st.join(';')+'">'+html+'</div>':html;
 }
+/* 例題、類題連同詳解包成一塊，不從中間分頁（第一行註解留在環境外面） */
+const unit=s=>s.replace(/\n/,'\n\\begin{qunit}\n')+'\n\\end{qunit}';
 function blocksTex(){
   const out=[],warns=[],used=new Set();let ex=0,pr=0,hasFig=false;
   for(const b of state.blocks){
@@ -838,14 +840,14 @@ function blocksTex(){
       let s='% --- 精選例題 '+ex+' ---\n\\begin{example}'+optArg(b.title)+'\n'+X(b.body,'body')+'\n\\end{example}';
       const an=trimNl(b.ans),so=trimNl(b.sol);
       if(an||so)s+='\n\n\\begin{solution}\n'+[an?'\\textbf{簡答：}'+X(b.ans,'ans'):'',so?X(b.sol,'sol'):''].filter(Boolean).join('\n\\par\\vspace{6pt}\n')+'\n\\end{solution}';
-      out.push(s);
+      out.push(unit(s));
     }else if(b.kind==='practice'){
       pr++;
       let s='% --- 類題演練 '+pr+' ---\n\\begin{practice}'+optArg(b.title)+'\n'+X(b.body,'body')+'\n\\end{practice}';
       if(trimNl(b.psol))s+='\n\n\\begin{psolution}\n'+X(b.psol,'psol')+'\n\\end{psolution}';
       /* 學生版不顯示類題詳解；留白版留空行 */
       if(trimNl(b.sol))s+='\n\n\\ifnum0\\ifshowpsol1\\fi\\ifblankmode1\\fi>0\n\\begin{solution}\n'+X(b.sol,'sol')+'\n\\end{solution}\n\\fi';
-      out.push(s);
+      out.push(unit(s));
     }else if(b.kind==='note'){
       out.push('% --- 重點小區塊 ---\n\\begin{note}'+optArg(b.title)+'\n'+X(b.body,'body')+'\n\\end{note}');
     }else{
@@ -1010,6 +1012,7 @@ function bodyOnly(){
   if(r.hasImg)head+='% 本段含圖片，導言區需有：\\usepackage{graphicx}，並把圖片檔上傳到專案\n';
   if(r.tex.includes('\\arraybackslash'))head+='% 本段表格有設定欄寬，導言區需有：\\usepackage{array}\n';
   head+='% 類題簡答由導言區的 \\showpsoltrue / \\showpsolfalse 控制；課堂筆記版（留白）另需 \\blankmodetrue（目前設定：'+PSOL_TXT[state.cfg.psolMode]+'）\n% 留白版需要導言區有 \\blankLines 與新版的 solution、psolution 環境，請直接使用 main.tex 的定義\n\n';
+  if(r.tex.includes('\\begin{qunit}'))head+='% 「整題不分頁」要用 main.tex 的導言區；舊導言區沒有 qunit 時，下面這行讓它照常編譯\n\\ifdefined\\qunit\\else\\newenvironment{qunit}{}{}\\fi\n';
   return {tex:head+r.tex+'\n',warns:r.warns};
 }
 function themeSelectTex(){
@@ -1199,13 +1202,13 @@ ${c.inlineTheme?themesTex():'\\input{colorthemes}'}
   \begingroup
   #1%
   \setbox\blankheadbox\vbox{\hsize=\linewidth #2\par\kern\z@}%
-  \setbox\blankbox\vbox{\hsize=\linewidth #2#3\par\kern\z@}%
+  \setbox\blankbox\vbox{\hsize=\linewidth #2#3\par\unskip\kern\z@}% \unskip：詳解結尾多出的間距，分頁框本來就會去掉
   \global\blankrest=\dimexpr\ht\blankbox-\ht\blankheadbox\relax
   #2\par
   % 分成一行一行的空白，跨頁時才能從中間斷開
-  \@whiledim\blankrest>\baselineskip\do{\nointerlineskip\vbox to\baselineskip{}\penalty\z@
+  \@whiledim\blankrest>\baselineskip\do{\nointerlineskip\vbox to\baselineskip{\hbox to\linewidth{}\vss}\penalty\z@
     \global\advance\blankrest by -\baselineskip}%
-  \ifdim\blankrest>\z@ \nointerlineskip\vbox to\blankrest{}\fi
+  \ifdim\blankrest>\z@ \nointerlineskip\vbox to\blankrest{\hbox to\linewidth{}\vss}\fi
   \endgroup
 }
 \makeatother
@@ -1306,6 +1309,30 @@ ${c.inlineTheme?themesTex():'\\input{colorthemes}'}
     \fi
   \fi
 }
+
+% (7) 整題不分頁：題目＋詳解（或留白）放得進一頁就整塊排，放不下目前這頁就整題移到下一頁
+%     整題比一頁還高時，照一般方式跨頁
+\usepackage{xparse} % 舊版 LaTeX 需要；新版已內建
+\makeatletter
+\newsavebox{\qunitbox}
+\newcounter{qunitEx}\newcounter{qunitPr}\newcounter{qunitEq}
+\NewDocumentEnvironment{qunit}{+b}{%
+  \par
+  \setcounter{qunitEx}{\value{exampleCounter}}%
+  \setcounter{qunitPr}{\value{practiceCounter}}%
+  \setcounter{qunitEq}{\value{equation}}%
+  % 先整塊排進盒子（盒子裡的框一律不分頁），量高度
+  \setbox\qunitbox\vbox{\hsize=\textwidth \linewidth=\textwidth \tcbset{breakable/.style={}}#1\par\kern\z@}%
+  \ifdim\ht\qunitbox>\dimexpr\textheight-\topskip\relax
+    \setcounter{exampleCounter}{\value{qunitEx}}%
+    \setcounter{practiceCounter}{\value{qunitPr}}%
+    \setcounter{equation}{\value{qunitEq}}%
+    #1\par
+  \else
+    \noindent\usebox{\qunitbox}\par
+  \fi
+}{}
+\makeatother
 
 % =====================================================================
 % 4. 文件主標題與講義內容
@@ -5248,10 +5275,11 @@ applyWords();refresh();renderLabels();refreshNoteSelects();initAddBar();renderBl
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-16 18:41:14';
-const HANDOUT_REV='31';
+const HANDOUT_BUILD='2026-12-16 19:02:18';
+const HANDOUT_REV='32';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '例題、類題連同詳解（或留白）不再從中間分頁：放不下就整題移到下一頁，教師版和留白版的換頁位置一致；整題超過一頁才跨頁。',
   '修正：留白版每一題解答、類題簡答的空白高度，現在和教師版完全一樣（之前類題簡答會多約一行，例題解析也會略有出入）。',
   '版面精簡：輸出欄的分頁、按鈕收成兩排，預覽區變大；「列印 / 存檔」移到最上方。',
   '預覽可以縮放（－／＋，或按住 Ctrl／⌘ 滾動滾輪）；兩欄中間的拖桿可以調整寬度，按兩下回到預設。',
