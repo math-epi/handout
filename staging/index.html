@@ -834,7 +834,9 @@ const unit=s=>s.replace(/\n/,'\n\\begin{qunit}\n')+'\n\\end{qunit}';
 function blocksTex(){
   const out=[],warns=[],used=new Set();let ex=0,pr=0,hasFig=false;
   for(const b of state.blocks){
-    const X=(t,k)=>wrapFmt(b,k,expandFigs(t,b,used,warns));
+    /* 掛載題庫來的題目：太寬的表格自動縮到版面寬度 */
+    const fit=t=>b.bank?t.replace(/\\begin\{tabular\}[\s\S]*?\\end\{tabular\}/g,m=>'\\fitwidth{'+m+'}'):t;
+    const X=(t,k)=>wrapFmt(b,k,fit(expandFigs(t,b,used,warns)));
     if(b.kind==='concept'){
       out.push('% --- 觀念講解 ---\n\\begin{concept}{'+(b.title||L('concept'))+'}\n'+X(b.body,'body')+'\n\\end{concept}');
     }else if(b.kind==='example'){
@@ -863,7 +865,8 @@ function blocksTex(){
   let tex=out.join('\n\n');
   const defs=[['hlarge','large'],['hLarge','Large'],['hsmall','small']].filter(([n])=>tex.includes('\\'+n+'{')).map(([n,z])=>'\\providecommand{\\'+n+'}[1]{{\\'+z+' #1}}');
   if(tex.includes('\\zhnum*'))defs.push('\\makeatletter\n\\providecommand{\\zhnumber}[1]{\\ifcase#1\\or 一\\or 二\\or 三\\or 四\\or 五\\or 六\\or 七\\or 八\\or 九\\or 十\\or 十一\\or 十二\\fi}\n\\providecommand{\\zhnum}[1]{\\expandafter\\zhnumber\\csname c@#1\\endcsname}\n\\AddEnumerateCounter{\\zhnum}{\\zhnumber}{十二}\n\\makeatother');
-  if(defs.length)tex='% 字級放大縮小\n'+defs.join('\n')+'\n\n'+tex;
+  if(tex.includes('\\fitwidth{'))defs.push('\\providecommand{\\fitwidth}[1]{\\sbox0{#1}\\ifdim\\wd0>\\linewidth\\resizebox{\\linewidth}{!}{\\usebox0}\\else\\usebox0\\fi}');
+  if(defs.length)tex='% 字級放大縮小、表格縮放\n'+defs.join('\n')+'\n\n'+tex;
   return {tex,warns,hasFig,hasImg:imgs.length>0};
 }
 const MAR_DEF={mTop:2.4,mBottom:2.4,mLeft:1.8,mRight:1.8};
@@ -1063,6 +1066,14 @@ function themesTex(){
   L.push('\\csname themedef@\\colorTheme\\endcsname');
   return L.join('\n')+'\n';
 }
+/* 約分的斜線：不用 cancel 套件，因為瀏覽器內編譯沒有它需要的 line10 字型，會做不出 PDF */
+const CANCEL_TEX=String.raw`\makeatletter
+\newcommand{\hd@cancel}[3]{\tikz[baseline=(c.base)]{\node[inner sep=0pt,outer sep=0pt](c){$\m@th#2#3$};\draw[line width=.4pt]#1;}}
+\newcommand{\cancel}{\mathpalette{\hd@cancel{(c.south west)--(c.north east)}}}
+\newcommand{\bcancel}{\mathpalette{\hd@cancel{(c.north west)--(c.south east)}}}
+\newcommand{\xcancel}{\mathpalette{\hd@cancel{(c.south west)--(c.north east)(c.north west)--(c.south east)}}}
+\makeatother
+`;
 function mainTex(){
   const c=state.cfg,r=blocksTex();
   const pf=PAGEFMT[c.pageFmt]||PAGEFMT.full;
@@ -1110,10 +1121,15 @@ ${c.inlineTheme?themeSelectTex():'\\input{theme-select}'}
 \usepackage{xeCJK}
 \setCJKmainfont{Noto Serif CJK TC}
 \setCJKsansfont{Noto Sans CJK TC}
+% 圈號、羅馬數字、箭頭、∴∵、幾何圖形改用中文字型，否則會因為英文字型沒有這些字而消失
+\xeCJKDeclareCharClass{CJK}{"203B, "2103, "2109, "2160 -> "2169, "2170 -> "2179, "2190 -> "2199, "21B8 -> "21B9, "21C4 -> "21C6, "21CB -> "21CC, "21D0, "21D2, "21D4, "21E6 -> "21E9, "21F5, "2234 -> "2235, "2460 -> "24FF, "2500, "2502, "250C, "2510, "2514, "2518, "251C, "2524, "252C, "2534, "253C, "2550 -> "2574, "25A0 -> "25AB, "25B1 -> "25B3, "25B6 -> "25B7, "25BC -> "25BD, "25C0 -> "25C1, "25C6 -> "25C7, "25C9 -> "25CC, "25CE -> "25D3, "25E2 -> "25E6, "25EF, "2605 -> "2606, "2660 -> "2667}
 
 % 版面邊界與行距設定（邊界可在網頁「講義設定」調整；12pt 搭配 1.4 倍行距，預留充足筆記與公式呼吸空間）
 \usepackage[top=${marVal(c,'mTop')}cm, bottom=${marVal(c,'mBottom')}cm, left=${marVal(c,'mLeft')}cm, right=${marVal(c,'mRight')}cm, headheight=16pt]{geometry}
 \linespread{1.4}
+% 上下兩行有分數、根號等較高的算式時，至少留一點間距
+\setlength{\normallineskiplimit}{2pt}\setlength{\lineskiplimit}{2pt}
+\setlength{\normallineskip}{4pt}\setlength{\lineskip}{4pt}
 
 % =====================================================================
 % 2. 頁首與頁尾設定（fancyhdr + lastpage）
@@ -1149,7 +1165,6 @@ ${c.inlineTheme?themeSelectTex():'\\input{theme-select}'}
 % =====================================================================
 \usepackage{amsmath, amssymb, amsthm}
 \usepackage{array} % 表格固定欄寬需要
-
 % 向量（高中課本的半箭頭，會隨內容拉長）：\vv{a}、\vv{AB}
 \makeatletter
 \def\rightharpoonfill@{\arrowfill@\relbar\relbar\rightharpoonup}
@@ -1163,7 +1178,7 @@ ${c.inlineTheme?themeSelectTex():'\\input{theme-select}'}
 \usepackage{graphicx}
 \usepackage{tikz}
 \usetikzlibrary{${tikzLibsAll()}}
-
+${/\\[bx]?cancel(?![a-zA-Z])/.test(r.tex)?CANCEL_TEX:''}
 % 讀取配色庫：定義 conceptColor、exampleColor、noteColor、practiceColor 與各底色
 ${c.inlineTheme?themesTex():'\\input{colorthemes}'}
 
@@ -2554,16 +2569,17 @@ function gdErrText(e){
     auth:'Google 登入沒有成功，請再試一次。'}[m]||'雲端硬碟操作失敗（'+m+'）。講義沒有受影響，仍可用「存成講義檔」存到電腦。';
 }
 
-function gdPick(folder){
+function gdPick(folder,opt){
   return new Promise((ok,no)=>{
     try{
       const P=google.picker;
       const view=folder?new P.DocsView(P.ViewId.FOLDERS).setIncludeFolders(true).setSelectFolderEnabled(true).setMimeTypes('application/vnd.google-apps.folder')
-        :new P.DocsView().setIncludeFolders(true).setMimeTypes('application/json,application/zip,application/x-zip-compressed');
+        :new P.DocsView().setIncludeFolders(true);
+      const mime=opt?opt.mime:'application/json,application/zip,application/x-zip-compressed';if(!folder&&mime)view.setMimeTypes(mime);
       view.setMode(P.DocsViewMode.LIST);
       let picker=null;
       picker=new P.PickerBuilder().setAppId(GD_APP_ID).setOAuthToken(gdTok).setDeveloperKey(GD_API_KEY).setLocale('zh-TW')
-        .setOrigin(location.protocol+'//'+location.host).addView(view).setTitle(folder?'選擇要存放的資料夾':'選擇講義檔')
+        .setOrigin(location.protocol+'//'+location.host).addView(view).setTitle(folder?'選擇要存放的資料夾':opt?opt.title:'選擇講義檔')
         .setSize(Math.min(900,innerWidth-24),Math.min(600,innerHeight-40))
         .setCallback(d=>{
           const a=d[P.Response.ACTION];
@@ -5210,7 +5226,7 @@ function tagRow(b){
     catSelect('＋ 分類',v=>{if(!tags.includes(v))set([...tags,v]);}),
     !own&&tags.length?h('span',{class:'hint'},'沿用所屬題目'):null,
     own&&parentOf(b)?h('button',{type:'button',class:'btn small',onclick:()=>{delete b.tags;changedAll();}},'改回沿用'):null,
-    h('button',{type:'button',class:'btn small to-bank',onclick:async e=>{const el=e.currentTarget,ok=await bankWrite([toEntry(b)]);el.textContent=ok?'已存入 ✓':'只暫存，請匯出備份';setTimeout(()=>{el.textContent='更新題庫';},1600);}},bank.has(b.code)?'更新題庫':'存入題庫'));
+    b.bank&&b.bank.locked?null:h('button',{type:'button',class:'btn small to-bank',onclick:async e=>{const el=e.currentTarget,ok=await bankWrite([toEntry(b)]);el.textContent=ok?'已存入 ✓':'只暫存，請匯出備份';setTimeout(()=>{el.textContent='更新題庫';},1600);}},bank.has(b.code)?'更新題庫':'存入題庫'));
 }
 const card1=window.blockCard;
 window.blockCard=function(b,num){
@@ -5328,7 +5344,7 @@ function openBank(){
         await bankWrite(list);msgEl.textContent='匯入 '+list.length+' 題（'+(o.items.length-list.length)+' 題略過：已有相同或較新的版本）。';drawList();changedAll();
       }catch(e){msgEl.textContent='匯入失敗：這不是題庫備份檔。';}};rd.readAsText(f);};
     const foot=h('div',{class:'bfoot'},
-      h('button',{type:'button',class:'btn',onclick:async()=>{assignCodes();const list=state.blocks.filter(b=>isQ(b)&&((b.body||'').trim()||(b.title||'').trim())).map(toEntry);const ok=await bankWrite(list);msgEl.textContent=ok?'已把這份講義的 '+list.length+' 題存入題庫。':'這個瀏覽器無法永久儲存，關掉分頁就會消失，請匯出備份。';drawList();changedAll();}},'整份講義存入題庫'),
+      h('button',{type:'button',class:'btn',onclick:async()=>{assignCodes();const all=state.blocks.filter(b=>isQ(b)&&((b.body||'').trim()||(b.title||'').trim())),list=all.filter(b=>!(b.bank&&b.bank.locked)).map(toEntry),skip=all.length-list.length;const ok=await bankWrite(list);msgEl.textContent=ok?'已把這份講義的 '+list.length+' 題存入題庫。'+(skip?'有 '+skip+' 題來自加密題庫或線上題庫，沒有存入。':''):'這個瀏覽器無法永久儲存，關掉分頁就會消失，請匯出備份。';drawList();changedAll();}},'整份講義存入題庫'),
       h('button',{type:'button',class:'btn',onclick:async()=>{const json=JSON.stringify({type:'handout-bank',v:1,items:[...bank.values()]});try{if(DL)await saveFile('handout-bank.json',json,'application/json');else{const a=h('a',{href:URL.createObjectURL(new Blob([json],{type:'application/json'})),download:'handout-bank.json'});document.body.append(a);a.click();a.remove();}msgEl.textContent='已匯出 '+bank.size+' 題。';}catch(e){const ok=await copyText(json);msgEl.textContent=ok?'無法下載，已把備份複製到剪貼簿。':'無法匯出。';}}},'匯出題庫備份'),
       h('button',{type:'button',class:'btn',onclick:()=>imp.click()},'匯入題庫'),imp);
     const box=h('div',{class:'popbox',role:'dialog','aria-modal':'true','aria-label':'題庫'},h('div',{class:'poph'},h('b',{},'個人題庫'),h('button',{type:'button',class:'btn small popx',onclick:()=>closeBank()},'關閉')),
@@ -5346,7 +5362,7 @@ function closeBank(){pop.hidden=true;document.body.classList.remove('pop-open');
 document.getElementById('btnLib').after(h('button',{type:'button',class:'btn',id:'btnBank',onclick:openBank},'📚 題庫'));
 catSettings();assignCodes();render2();initFilter();renderBlocks();scheduleOutput();
 ready.then(()=>renderBlocks());
-window.QB={tagsOf,bank,ready,cats:()=>cats};
+window.QB={tagsOf,bank,ready,cats:()=>cats,assignCodes};
 })();
 
 /* ====== 用詞設定：名稱由老師決定，所有講義共用，畫面跟著改 © math.epi ====== */
@@ -5425,10 +5441,13 @@ applyWords();refresh();renderLabels();refreshNoteSelects();initAddBar();renderBl
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-16 21:23:17';
-const HANDOUT_REV='35';
+const HANDOUT_BUILD='2026-12-24 13:50:00';
+const HANDOUT_REV='36';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '新增「掛載題庫」：和考卷排版工作台讀同一份題庫，可以從電腦選檔、從雲端載入，或用密碼開線上題庫；依單元、難度、題型挑題或自動抽題，放成例題或類題，並選擇要不要放答案、詳解、出處。同一個瀏覽器裡，兩個工作台掛載的題庫是共用的。',
+  '修正：∴、∵、①②、○、ⅰ、↗ 等符號在編譯出的 PDF 裡會消失，現在會正常印出。',
+  '編譯出的 PDF：連續幾行都有分數或根號時，行與行之間多留一點間距。',
   '圖庫與轉換頁的 TikZ 預覽看得懂更多寫法：rotate around、scale around、xslant／yslant、cm 等座標變換（旋轉後的橢圓也能畫）；\\def、\\newcommand、\\pgfmathsetmacro 自訂數值；\\tikzset、\\tikzstyle 自訂樣式與 declare function；$(A)+(1,0)$、$(A)!0.5!(B)$ 這類 calc 座標；([shift={(30:1)}]1,2) 這類帶選項的座標；arc[start angle=…,end angle=…,radius=…]；color={rgb,255:red,…} 顏色；line cap=butt。',
   '手繪圖轉換頁按「送回」後，圖直接加進你原本的工作台分頁，中間的轉送分頁會自動關閉；切回原本分頁時會提示收到哪張圖。',
   '新增「整題不分頁」開關（「講義設定」和「列印 / 存檔」裡都有），預設打勾；取消就照一般方式從中間換頁。',
@@ -5574,5 +5593,8 @@ window.HANDOUT_UPDATE={check};
   })();
 })();
 </script>
+<!-- 掛載題庫：bank-picker.js 由 math-epi/exam-layout 的 tools/build-bank.js 產生，不要直接改 -->
+<script src="bank/bank-picker.js?v=2.6.76"></script>
+<script src="bank/handout-bank.js?v=1.3.36"></script>
 </body>
 </html>
