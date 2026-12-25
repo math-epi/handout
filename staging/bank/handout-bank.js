@@ -74,7 +74,7 @@ function width(t){
   if(/\\begin\{/.test(t))return 99;
   let n=0;
   t.split(MATH).forEach((p,i)=>{
-    if(i%2)p=p.replace(/^\$+|\$+$/g,'').replace(/\\d?t?frac\s*(\{(?:[^{}]|\{[^{}]*\})*\})\s*(\{(?:[^{}]|\{[^{}]*\})*\})/g,(m,a,b)=>a.length>b.length?a:b).replace(/\\[a-zA-Z]+\s*/g,'x').replace(/[{}^_\s]/g,'');
+    if(i%2)p=p.replace(/^\$+|\$+$/g,'').replace(/\\mathrel\{(?:[^{}]|\{[^{}]*\})*\}|\\npar(?![a-zA-Z])/g,'xx').replace(/\\d?t?frac\s*(\{(?:[^{}]|\{[^{}]*\})*\})\s*(\{(?:[^{}]|\{[^{}]*\})*\})/g,(m,a,b)=>a.length>b.length?a:b).replace(/\\[a-zA-Z]+\s*/g,'x').replace(/[{}^_\s]/g,'');
     for(const c of p)n+=c.charCodeAt(0)>0x2e7f?1:.55;
   });
   return n;
