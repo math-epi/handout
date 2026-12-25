@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
-<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']],processEnvironments:true,macros:{vv:['\\overset{\\rightharpoonup}{#1}',1]}},svg:{fontCache:'none'},options:{skipHtmlTags:['script','noscript','style','textarea','pre']},startup:{typeset:false}};</script>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']],processEnvironments:true,macros:{vv:['\\overset{\\rightharpoonup}{#1}',1],npar:'\\mathrel{\\mkern.5mu/\\mkern-7.9mu\\raise.05em{\\mmlToken{mi}[mathvariant=\"-tex-variant\" mathsize=\"80%\"]{\u2572}}\\mkern-7.9mu/\\mkern.5mu}'}},svg:{fontCache:'none'},options:{skipHtmlTags:['script','noscript','style','textarea','pre']},startup:{typeset:false}};</script>
 <script async src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js" onload="window.__mjReady&&window.__mjReady()"></script>
 <script>window.MathEditorConfig={hostName:'講義',docWord:'講義',fieldWord:'講義欄位',where:'講義裡',
 isField:el=>(el.tagName==='TEXTAREA'&&(/^i-\d+-/.test(el.id||'')||el.classList.contains('mm-target')))||(el.tagName==='INPUT'&&el.type==='text'&&(el.classList.contains('mm-target')||!!(el.closest&&el.closest('.tgrid')))),
@@ -1169,6 +1169,9 @@ ${c.inlineTheme?themeSelectTex():'\\input{theme-select}'}
 \makeatletter
 \def\rightharpoonfill@{\arrowfill@\relbar\relbar\rightharpoonup}
 \newcommand{\vv}{\mathpalette{\overarrow@\rightharpoonfill@}}
+% 不平行（斜的 // 加一撇反斜線）：\npar
+\def\npar@#1#2{\m@th#1\mkern.5mu/\mkern-7.9mu\raise.05em\hbox{\scalebox{.8}{$\m@th#1\diagdown$}}\mkern-7.9mu/\mkern.5mu}
+\DeclareRobustCommand{\npar}{\mathrel{\mathpalette\npar@{}}}
 \makeatother
 \usepackage{enumitem}
 \usepackage[most]{tcolorbox}
