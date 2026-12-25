@@ -4099,6 +4099,7 @@ function parseTikzText(text){
   t=t.replace(/\\usepackage\s*(?:\[[^\]]*\])?\s*\{([^}]*)\}/g,(m,a)=>{a.split(',').forEach(x=>{x=x.trim();if(x&&!pkgs.includes(x))pkgs.push(x);});return '';});
   t=t.replace(/\\documentclass\s*(?:\[[^\]]*\])?\s*\{[^}]*\}/g,'').replace(/\\(?:pagestyle|thispagestyle)\s*\{[^}]*\}/g,'');
   t=t.replace(/\\makeatletter\s*\\def\\npar@[\s\S]*?\\makeatother/g,''); // tikzStandalone 補的 \npar 定義，考卷和講義本來就有
+  t=t.replaceAll('\\newcommand{\\vv}[1]{\\mathord{\\text{\\overrightharp{\\ensuremath{#1}}}}}',''); // tikzStandalone 補的 \vv 定義；老師自己寫的留著
   t=t.replace(/\\begin\{document\}/g,'').replace(/\\end\{document\}[\s\S]*$/,'');
   t=t.replace(/\\(?:begin|end)\{(?:center|figure|flushleft|flushright)\}(?:\[[^\]]*\])?/g,'').replace(/\\(?:centering|noindent)(?![a-zA-Z])/g,'');
   let scale=1,body=t.trim();
