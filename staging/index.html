@@ -1341,19 +1341,18 @@ ${c.inlineTheme?themesTex():'\\input{colorthemes}'}
 \usepackage{xparse} % 舊版 LaTeX 需要；新版已內建
 \makeatletter
 \newsavebox{\qunitbox}
-\newcounter{qunitEx}\newcounter{qunitPr}\newcounter{qunitEq}
 \NewDocumentEnvironment{qunit}{+b}{%
   \par
   \ifkeepunit
-  \setcounter{qunitEx}{\value{exampleCounter}}%
-  \setcounter{qunitPr}{\value{practiceCounter}}%
-  \setcounter{qunitEq}{\value{equation}}%
+  % 記下目前所有計數器（例題、類題、自訂題型、方程式…），整題要重排時全部還原，題號才不會跳號
+  \begingroup
+  \def\@elt##1{\global\noexpand\csname c@##1\endcsname=\the\csname c@##1\endcsname\relax}%
+  \xdef\qunitRestore{\cl@@ckpt}%
+  \endgroup
   % 先整塊排進盒子（盒子裡的框一律不分頁），量高度
   \setbox\qunitbox\vbox{\hsize=\textwidth \linewidth=\textwidth \tcbset{breakable/.style={}}#1\par\kern\z@}%
   \ifdim\ht\qunitbox>\dimexpr\textheight-\topskip\relax
-    \setcounter{exampleCounter}{\value{qunitEx}}%
-    \setcounter{practiceCounter}{\value{qunitPr}}%
-    \setcounter{equation}{\value{qunitEq}}%
+    \qunitRestore
     #1\par
   \else
     \noindent\usebox{\qunitbox}\par
@@ -4966,10 +4965,10 @@ const catDef=t=>{const e=catEnv(t.id),n=texName(t.name);
 const bt0=blocksTex;
 window.blocksTex=function(){
   const r=bt0(),list=state.blocks.filter(b=>b.kind==='practice'),used=new Set();let i=0;
-  r.tex=r.tex.replace(/% --- 類題演練 \d+ ---\n\\begin\{practice\}([\s\S]*?)\n\\end\{practice\}(\n\n\\begin\{psolution\}\n[\s\S]*?\n\\end\{psolution\})?/g,(m,inner,ps)=>{
+  r.tex=r.tex.replace(/% --- 類題演練 \d+ ---\n(\\begin\{qunit\}\n)?\\begin\{practice\}([\s\S]*?)\n\\end\{practice\}(\n\n\\begin\{psolution\}\n[\s\S]*?\n\\end\{psolution\})?/g,(m,qu,inner,ps)=>{
     const b=list[i++];if(!b||!b.cat||!typeOf(b.cat))return m;
     const e=catEnv(b.cat),name=texName(bName(b));used.add(b.cat);
-    return '% --- '+name+' ---\n\\begin{'+e+'}'+inner+'\n\\end{'+e+'}'+(ps?'\n\n{\\def\\labPsol{'+name+'簡答}%'+ps.slice(1)+'\n}':'');
+    return '% --- '+name+' ---\n'+(qu||'')+'\\begin{'+e+'}'+inner+'\n\\end{'+e+'}'+(ps?'\n\n{\\def\\labPsol{'+name+'簡答}%'+ps.slice(1)+'\n}':'');
   });
   if(used.size)r.tex='% 自訂題型\n'+typeList().filter(t=>used.has(t.id)).map(catDef).join('\n')+'\n\n'+r.tex;
   return r;
@@ -5448,10 +5447,11 @@ applyWords();refresh();renderLabels();refreshNoteSelects();initAddBar();renderBl
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-26 22:45:00';
-const HANDOUT_REV='39';
+const HANDOUT_BUILD='2026-12-26 22:55:00';
+const HANDOUT_REV='40';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '修正：自訂題型（例如「習題」）編譯成 PDF 時印成「類題」、題號也接著類題往下編；現在會印出自己的名稱，各自編號。',
   '修正線上題庫勾了「在這台電腦記住」，下次好像還要再輸入密碼：打開掛載題庫時會自動連線，已經登入時按「線上題庫…」會直接列出題庫，不再問密碼。',
   '新增「掛載題庫」：和考卷排版工作台讀同一份題庫，可以從電腦選檔、從雲端載入，或用密碼開線上題庫；依單元、難度、題型挑題或自動抽題，放成例題或類題，並選擇要不要放答案、詳解、出處。同一個瀏覽器裡，兩個工作台掛載的題庫是共用的。',
   '修正：∴、∵、①②、○、ⅰ、↗ 等符號在編譯出的 PDF 裡會消失，現在會正常印出。',
