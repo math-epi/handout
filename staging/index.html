@@ -1123,6 +1123,8 @@ ${c.inlineTheme?themeSelectTex():'\\input{theme-select}'}
 \setCJKsansfont{Noto Sans CJK TC}
 % 圈號、羅馬數字、箭頭、∴∵、幾何圖形改用中文字型，否則會因為英文字型沒有這些字而消失
 \xeCJKDeclareCharClass{CJK}{"203B, "2103, "2109, "2160 -> "2169, "2170 -> "2179, "2190 -> "2199, "21B8 -> "21B9, "21C4 -> "21C6, "21CB -> "21CC, "21D0, "21D2, "21D4, "21E6 -> "21E9, "21F5, "2234 -> "2235, "2460 -> "24FF, "2500, "2502, "250C, "2510, "2514, "2518, "251C, "2524, "252C, "2534, "253C, "2550 -> "2574, "25A0 -> "25AB, "25B1 -> "25B3, "25B6 -> "25B7, "25BC -> "25BD, "25C0 -> "25C1, "25C6 -> "25C7, "25C9 -> "25CC, "25CE -> "25D3, "25E2 -> "25E6, "25EF, "2605 -> "2606, "2660 -> "2667}
+% ▸（簡答標題用）中文字型和英文字型都沒有這個字，改用 amssymb 的實心三角形
+\catcode"25B8=\active \protected\def▸{\ensuremath{\blacktriangleright}}
 
 % 版面邊界與行距設定（邊界可在網頁「講義設定」調整；12pt 搭配 1.4 倍行距，預留充足筆記與公式呼吸空間）
 \usepackage[top=${marVal(c,'mTop')}cm, bottom=${marVal(c,'mBottom')}cm, left=${marVal(c,'mLeft')}cm, right=${marVal(c,'mRight')}cm, headheight=16pt]{geometry}
@@ -5447,14 +5449,14 @@ applyWords();refresh();renderLabels();refreshNoteSelects();initAddBar();renderBl
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-26 22:55:00';
-const HANDOUT_REV='40';
+const HANDOUT_BUILD='2026-12-27 07:55:00';
+const HANDOUT_REV='42';
 (function(){
 const LOG=[{v:'1.3',items:[
   '修正：自訂題型（例如「習題」）編譯成 PDF 時印成「類題」、題號也接著類題往下編；現在會印出自己的名稱，各自編號。',
   '修正線上題庫勾了「在這台電腦記住」，下次好像還要再輸入密碼：打開掛載題庫時會自動連線，已經登入時按「線上題庫…」會直接列出題庫，不再問密碼。',
   '新增「掛載題庫」：和考卷排版工作台讀同一份題庫，可以從電腦選檔、從雲端載入，或用密碼開線上題庫；依單元、難度、題型挑題或自動抽題，放成例題或類題，並選擇要不要放答案、詳解、出處。同一個瀏覽器裡，兩個工作台掛載的題庫是共用的。',
-  '修正：∴、∵、①②、○、ⅰ、↗ 等符號在編譯出的 PDF 裡會消失，現在會正常印出。',
+  '修正：∴、∵、①②、○、ⅰ、↗ 等符號，以及提醒標題的 ★、類題簡答標題的 ▸，在編譯出的 PDF 裡會消失，現在會正常印出。',
   '編譯出的 PDF：連續幾行都有分數或根號時，行與行之間多留一點間距。',
   '圖庫與轉換頁的 TikZ 預覽看得懂更多寫法：rotate around、scale around、xslant／yslant、cm 等座標變換（旋轉後的橢圓也能畫）；\\def、\\newcommand、\\pgfmathsetmacro 自訂數值；\\tikzset、\\tikzstyle 自訂樣式與 declare function；$(A)+(1,0)$、$(A)!0.5!(B)$ 這類 calc 座標；([shift={(30:1)}]1,2) 這類帶選項的座標；arc[start angle=…,end angle=…,radius=…]；color={rgb,255:red,…} 顏色；line cap=butt。',
   '手繪圖轉換頁按「送回」後，圖直接加進你原本的工作台分頁，中間的轉送分頁會自動關閉；切回原本分頁時會提示收到哪張圖。',
