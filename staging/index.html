@@ -419,6 +419,8 @@ pre.code{margin:0;flex:1;min-height:200px;overflow:auto;border:1px solid var(--l
 .fbar{display:flex;flex-wrap:wrap;gap:4px}
 .fbar .fbtn{min-width:34px}.fbar .fb{border:1px solid currentColor;padding:0 2px;font-size:12px}
 body.rt-raw .rtv{display:none}
+#findDlg{position:fixed;right:16px;top:72px;z-index:3998;width:min(360px,calc(100vw - 32px));background:var(--panel,#fff);color:var(--ink,#1B2230);border:1px solid var(--line,#ccd2de);border-radius:12px;box-shadow:0 8px 28px rgba(20,26,40,.28);padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+#findDlg .fh{display:flex;justify-content:space-between;align-items:center}#findDlg label.ft{display:flex;align-items:center;gap:8px}#findDlg label.ft span{flex:none;width:3.2em}#findDlg input[type=text]{flex:1;min-width:0;font:inherit;padding:5px 8px}#findDlg .row{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}#findDlg .fm{min-height:1.4em;font-size:.92em}
 #rxToast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1B2230;color:#fff;padding:8px 16px;border-radius:8px;z-index:100001;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
 #rxToast.on{opacity:1}
 .pop{position:fixed;inset:0;z-index:38;background:rgba(20,26,40,.45);display:flex;justify-content:center;align-items:flex-start;padding:5vh 14px;overflow:auto}
@@ -711,6 +713,7 @@ a.btn{text-decoration:none}
       <button class="btn small" id="btnOrder" type="button" aria-pressed="false">整理順序</button>
       <button class="btn small" id="btnCollapse" type="button">全部收合</button>
       <button class="btn small" id="btnExpand" type="button">全部展開</button>
+      <button class="btn small" id="btnFind" type="button" title="在整份講義裡找文字、取代文字（Ctrl+H）">尋找取代</button>
       <label class="rtopt" title="關掉後，所有欄位改回顯示 LaTeX 原始文字"><input type="checkbox" id="rtToggle" checked>欄位直接顯示排版效果</label>
       <label class="rtopt" title="把歸在觀念、例題底下的題目往右縮，看得出誰歸誰。只影響左邊編輯區，不影響預覽和 PDF"><input type="checkbox" id="indToggle" checked>縮排顯示階層</label>
       <span class="hint" id="ordHint">先依需要輸入內容，之後再用「整理順序」拖曳或指定位置；例題與類題編號會自動重排。</span>
@@ -4777,6 +4780,99 @@ document.addEventListener('mouseup',e=>{
   setTimeout(()=>{if(!BR)return;const a=document.activeElement,ta=a&&(a._rteTa||(a.matches('textarea.mm-target')?a:null));if(!ta)return;if(a._rteTa)rxSyncSel(ta);brApply(ta);},0);
 });
 document.addEventListener('keydown',e=>{if(BR&&e.key==='Escape'){e.stopPropagation();brOff();}},true);
+/* ---- 尋找取代：只找看得到的文字，排版指令、圖的代號、註解不會被動到；找的字裡有 \ 或 $ 時才比對原始文字 ---- */
+const FD={q:'',r:'',math:false,cs:false,at:null};
+/* 每個字能不能找：1＝指令、代號、註解，2＝算式 */
+function findMask(v){
+  const M=new Uint8Array(v.length),set=(a,z,n)=>M.fill(n,a,z);
+  for(let i=0;i<v.length;){
+    let m;const r=v.slice(i,i+200);
+    if(v[i]==='%'){let z=v.indexOf('\n',i);if(z<0)z=v.length;set(i,z,1);i=z;}
+    else if(m=/^\{\{(?:fig|ref):[^}]*\}\}/.exec(r)){set(i,i+m[0].length,1);i+=m[0].length;}
+    else if(v[i]==='\\'){
+      m=/^\\(?:begin|end)\{[^}]*\}/.exec(r);
+      if(m){let z=i+m[0].length;if(/^\\begin/.test(m[0])){if(v[z]==='['){const k=optEnd(v,z);if(k>0)z=k+1;}if(/tabular/.test(m[0])&&v[z]==='{'){const k=rxBrace(v,z);if(k>0)z=k+1;}}set(i,z,1);i=z;continue;}
+      m=/^\\(?:bgc|fsz|[vh]space\*?|setlength|addtolength|renewcommand|linespread|fontsize|includegraphics|textcolor|color|rule|label|definecolor|multicolumn)(?![a-zA-Z])/.exec(r);
+      if(m){let z=i+m[0].length;if(/setlength|length|fontsize|renewcommand|definecolor|rule|multicolumn/.test(m[0])){for(let k;v[z]==='{'&&(k=rxBrace(v,z))>0&&!(/multicolumn/.test(m[0])&&v.slice(i,z).includes('}{'));)z=k+1;}else{if(v[z]==='['){const k=v.indexOf(']',z);if(k>0)z=k+1;}if(v[z]==='{'){const k=rxBrace(v,z);if(k>0)z=k+1;}}set(i,z,1);i=z;continue;}
+      m=/^\\(?:[a-zA-Z]+\*?|\\(?:\[[^\]\n]*\])?|[\s\S]|$)/.exec(r);const n=Math.max(1,m[0].length);if(!/^\\[%&#_]$/.test(m[0]))set(i,i+n,1);else M[i]=3;i+=n;
+    }else if(v[i]==='{'||v[i]==='}'||v[i]==='&'){M[i]=1;i++;}
+    else i++;
+  }
+  for(const m of v.matchAll(/(?<!\\)(\$\$?)((?:\\[\s\S]|[^\\$])*)\1/g)){for(let k=m.index;k<m.index+m[0].length;k++)if(M[k]!==1)M[k]=2;const w=m[1].length;set(m.index,m.index+w,1);set(m.index+m[0].length-w,m.index+m[0].length,1);}
+  for(const m of v.matchAll(/\\begin\{(align\*?|equation\*?|gather\*?)\}[\s\S]*?\\end\{\1\}/g))for(let k=m.index;k<m.index+m[0].length;k++)if(M[k]!==1)M[k]=2;
+  return M;
+}
+function findIn(v,q,o){
+  const out=[];if(!q||!v)return out;
+  const raw=/[\\$]/.test(q),M=raw?null:findMask(v),a=o.cs?v:v.toLowerCase(),b=o.cs?q:q.toLowerCase();if(a.length!==v.length)return findIn(v,q,Object.assign({},o,{cs:true}));
+  for(let i=a.indexOf(b);i>=0;){
+    let ok=true,t=0;if(M)for(let k=i;k<i+b.length&&ok;k++){const c=M[k]===3?0:M[k];if(c===1||c===2&&!o.math||(k>i&&c!==t))ok=false;t=c;}
+    if(ok)out.push({s:i,e:i+b.length,math:t===2||raw});i=a.indexOf(b,ok?i+b.length:i+1);
+  }
+  return out;
+}
+function findAll(){
+  const L=[];for(const b of state.blocks)for(const k of ['title','body','ans','sol','psol'])if(typeof b[k]==='string'&&b[k])for(const m of findIn(b[k],FD.q,FD))L.push({b,k,...m});
+  return L;
+}
+/* 取代的字放進一般文字時，% & # _ 要加反斜線；有算式或指令就照打的放，但括號和 $ 要成對 */
+function findRep(m){
+  const r=FD.r;if(m.math||/[\\$]/.test(r))return r;
+  return r.replace(/[%&#_]/g,'\\$&').replace(/[{}]/g,'\\$&');
+}
+const findBad=()=>{const r=FD.r.replace(/\\[\s\S]/g,'');let d=0;for(const c of r){if(c==='{')d++;else if(c==='}'&&--d<0)return true;}return !/[\\$]/.test(FD.q)&&((r.match(/\$/g)||[]).length%2===1||(/[\\$]/.test(FD.r)&&d!==0));};
+function findPut(b,k,v){
+  const ta=k==='title'||b.hd?null:layTa(b,k);
+  if(ta){ta.value=v;rxChanged(ta);if(rtOn&&ta._rtv)rxBuild(ta);}else{b[k]=v;const c=cards.get(b.id),i=k==='title'&&c&&c.querySelector('.blk-b input[type=text]');if(i)i.value=v;changed();}
+}
+function findShow(m){
+  const b=m.b;if(document.querySelector('.fx-edit')&&window.fxGo)try{fxGo(b.id);}catch(e){}
+  const c=cards.get(b.id);if(!c)return;
+  if(b.collapsed){b.collapsed=false;c._fold();}
+  const ta=m.k==='title'||b.hd?c.querySelector('.blk-b input[type=text]'):layTa(b,m.k);if(!ta)return;
+  for(let p=ta.parentElement;p&&p!==c;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;
+  c.scrollIntoView({block:'center'});
+  setTimeout(()=>{
+    try{ta.focus({preventScroll:true});if(!b.hd)ta.setSelectionRange(m.s,m.e);else ta.select();}catch(e){}
+    const s=getSelection(),r=ta._rtv&&!ta._rtv.hidden&&s.rangeCount?s.getRangeAt(0).getBoundingClientRect():ta.getBoundingClientRect(),el=ta._rtv&&!ta._rtv.hidden?ta._rtv:ta;
+    if(r.height&&(r.top<90||r.bottom>innerHeight-60))scrollBy(0,r.top-innerHeight/2);
+    el.scrollIntoView&&!r.height&&el.scrollIntoView({block:'center'});
+  },60);
+}
+function findOpen(){
+  let D=document.getElementById('findDlg');if(D){D._q.focus();D._q.select();return;}
+  const sel=String(getSelection()||'').replace(/\u200B/g,'').trim();if(sel&&sel.length<40&&!/\n/.test(sel)&&document.activeElement&&document.activeElement._rteTa)FD.q=sel;
+  const msg=h('div',{class:'fm',role:'status'}),q=h('input',{type:'text',value:FD.q,'aria-label':'要找的字'}),r=h('input',{type:'text',value:FD.r,'aria-label':'取代成'});
+  const chk=(k,t,ti)=>{const c=h('input',{type:'checkbox'});c.checked=FD[k];c.onchange=()=>{FD[k]=c.checked;FD.at=null;count();};return h('label',{class:'check',title:ti||''},c,t);};
+  const key=m=>state.blocks.indexOf(m.b)*1e9+['title','body','ans','sol','psol'].indexOf(m.k)*1e7+m.s;
+  const count=()=>{const L=findAll();msg.textContent=!FD.q?'':L.length?'找到 '+L.length+' 個':'找不到「'+FD.q+'」';return L;};
+  const go=d=>{
+    const L=findAll();if(!L.length){count();FD.at=null;return;}
+    let i;if(!FD.at)i=d>0?0:L.length-1;else{const a=FD.at;i=d>0?L.findIndex(m=>key(m)>a):L.map(m=>key(m)<a).lastIndexOf(true);if(i<0)i=d>0?0:L.length-1;}
+    FD.at=key(L[i]);const m=L[i];msg.textContent='第 '+(i+1)+' 個，共 '+L.length+' 個：'+shortName(m.b).split('：')[0]+(m.k==='title'?' 標題':' '+({body:'內容',ans:'簡答',sol:'詳解',psol:'簡答'})[m.k]);findShow(m);
+  };
+  const bad=()=>{if(findBad()){msg.textContent='取代的文字裡，$ 或大括號沒有成對，請改好再取代。';return true;}return false;};
+  const one=()=>{
+    if(bad())return;const L=findAll(),m=L.find(x=>key(x)===FD.at);if(!m){go(1);return;}
+    HIST.commit();const t=findRep(m);findPut(m.b,m.k,m.b[m.k].slice(0,m.s)+t+m.b[m.k].slice(m.e));if(m.b.hd)changedAll();HIST.commit();
+    FD.at+=t.length-.5;if(findAll().length)go(1);else{msg.textContent='已取代，沒有其他的了。';FD.at=null;}
+  };
+  const every=()=>{
+    if(bad())return;const L=findAll();if(!L.length){count();return;}
+    HIST.commit();const n=new Set();for(const m of L.slice().reverse()){m.b[m.k]=m.b[m.k].slice(0,m.s)+findRep(m)+m.b[m.k].slice(m.e);n.add(m.b);}
+    FD.at=null;changedAll();HIST.commit();msg.textContent='已取代 '+L.length+' 個，在 '+n.size+' 個區塊裡。要還原請按「↶ 上一步」。';
+  };
+  const close=()=>{D.remove();},bt=(t,f,c)=>h('button',{type:'button',class:'btn small'+(c||''),onclick:f},t);
+  q.oninput=()=>{FD.q=q.value;FD.at=null;count();};r.oninput=()=>{FD.r=r.value;};
+  q.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();go(e.shiftKey?-1:1);}};
+  D=h('div',{id:'findDlg',role:'dialog','aria-label':'尋找取代',onkeydown:e=>{if(e.key==='Escape'){e.stopPropagation();close();}}},
+    h('div',{class:'fh'},h('b',{},'尋找取代'),bt('✕',close)),h('label',{class:'ft'},h('span',{},'尋找'),q),h('label',{class:'ft'},h('span',{},'取代成'),r),
+    h('div',{class:'row'},chk('math','算式裡也找'),chk('cs','大小寫要相同')),
+    h('div',{class:'row'},bt('上一個',()=>go(-1)),bt('下一個',()=>go(1),' primary'),bt('取代',one),bt('全部取代',every)),msg);
+  D._q=q;document.body.append(D);q.focus();q.select();if(FD.q)count();
+}
+document.getElementById('btnFind').onclick=findOpen;
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&!e.isComposing&&e.key.toLowerCase()==='h'&&!(e.metaKey&&!e.ctrlKey)){e.preventDefault();findOpen();}});
 function rtScan(){document.querySelectorAll('textarea.mm-target:not([data-rt])').forEach(rtAttach);}
 function rtAll(){rtScan();document.querySelectorAll('textarea.mm-target[data-rt]').forEach(t=>{if(document.activeElement!==t._rtv)rtRender(t);});}
 function rtToggle(on){rtOn=!!on;try{localStorage.setItem('handout-rt',on?'on':'off');}catch(e){}document.body.classList.toggle('rt-raw',!rtOn);document.querySelectorAll('textarea.mm-target[data-rt]').forEach(t=>{if(rtOn)rtRender(t);else rtOff(t);});}
