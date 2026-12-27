@@ -55,6 +55,7 @@ h1,h2,h3,p{margin:0}
 .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:500}
 .btn.small{padding:3px 9px;font-size:12.5px}
 .btn.danger{color:var(--danger)}
+.blk .btn.danger[data-arm]{background:var(--danger);border-color:var(--danger);color:#fff}
 .btn[disabled]{opacity:.5;cursor:not-allowed}
 .ai-tag{display:inline-block;margin-left:4px;padding:0 5px;border:1px solid var(--k-note);border-radius:8px;font-size:11px;line-height:16px;color:var(--k-note);vertical-align:middle;font-weight:600}
 .banner.notice{border-left-color:var(--accent)}
@@ -311,7 +312,9 @@ pre.code{margin:0;flex:1;min-height:200px;overflow:auto;border:1px solid var(--l
 /* 浮動位置標籤與新增列 */
 .wtag{position:fixed;z-index:34;pointer-events:none;padding:4px 13px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--tc,#334);background:color-mix(in srgb,var(--tc,#334) 12%,var(--panel));border:1px solid color-mix(in srgb,var(--tc,#334) 35%,transparent);box-shadow:0 1px 8px rgba(0,0,0,.08);backdrop-filter:blur(2px)}
 .blk.cur{box-shadow:0 0 0 2px color-mix(in srgb,var(--kc) 55%,transparent)}
-.blk.ins-mark::after{content:'▼ 按「＋新增」，新區塊會加在這個區塊之後';display:block;padding:3px 12px;font-size:12px;color:#fff;background:var(--kc);border-radius:0 0 7px 7px}
+/* 這一條疊在卡片下緣，不佔高度：點按鈕時版面若移動，放開滑鼠就不在按鈕上了 */
+.blk{position:relative}
+.blk.ins-mark::after{content:'▼ 按「＋新增」，新區塊會加在這個區塊之後';position:absolute;left:12px;bottom:-14px;z-index:2;pointer-events:none;padding:1px 10px;font-size:12px;line-height:18px;color:#fff;background:var(--kc);border-radius:10px;white-space:nowrap}
 .float-add{border-left:7px solid var(--tc,var(--accent))}
 .float-add .where{font-size:13px;font-weight:700;color:var(--tc,var(--accent))}
 
@@ -1570,9 +1573,16 @@ ${KEY_TEX}
     \RenewEnviron{solution}{}\RenewEnviron{psolution}{}#1\par\kern\z@}%
   \qheadht=\ht\qunitbox
   \qunitRestore
-  % 題目後面至少要放得下的高度：整塊；或空白的標題＋簡答＋約三行、詳解的標題＋約三行
-  \advance\qunitneed by -\qheadht
   \dimen@=100pt
+  \ifshowpsol
+    % 教師版：題目和詳解中間還有簡答時，簡答也要算進去，後面再留詳解的開頭
+    \setbox\qunitbox\vbox{\hsize=\textwidth \linewidth=\textwidth \tcbset{breakable/.style={}}%
+      \RenewEnviron{solution}{}#1\par\kern\z@}%
+    \qunitRestore
+    \ifdim\dimexpr\qunitneed-\ht\qunitbox\relax<15pt \else \qheadht=\ht\qunitbox \dimen@=90pt \fi
+  \fi
+  % 題目後面至少要放得下的高度：整塊；或空白的標題＋簡答＋約三行、詳解的標題＋約兩行
+  \advance\qunitneed by -\qheadht
   \advance\dimen@ by \ansfirst
   \ifdim\qunitneed>\dimen@ \qunitneed=\dimen@ \fi
   \ifdim\qunitneed<15pt \qunitneed=\z@ \fi % 後面只有間距，沒有解答
@@ -1646,11 +1656,12 @@ function h(tag,attrs,...kids){
   for(const c of kids.flat(2)){if(c==null||c===false)continue;e.append(c.nodeType?c:document.createTextNode(String(c)));}
   return e;
 }
-function twoClick(btn,fn){
+/* ask：等第二次按的時候顯示的字。按鈕列很擠時，字太長會讓按鈕換到下一行，第二次就按不到 */
+function twoClick(btn,fn,ask='再按一次確認'){
   let t=null;const orig=btn.textContent;
   btn.addEventListener('click',()=>{
     if(btn.dataset.arm){clearTimeout(t);delete btn.dataset.arm;btn.textContent=orig;fn();}
-    else{btn.dataset.arm='1';btn.textContent='再按一次確認';t=setTimeout(()=>{delete btn.dataset.arm;btn.textContent=orig;},3000);}
+    else{btn.dataset.arm='1';btn.textContent=ask;t=setTimeout(()=>{delete btn.dataset.arm;btn.textContent=orig;},3000);}
   });
 }
 function autosize(ta){ta.style.height='auto';ta.style.height=Math.min(Math.max(ta.scrollHeight+2,110),620)+'px';}
@@ -2159,8 +2170,8 @@ function blockCard(b,num){
     body.append(h('div',{class:'field'},h('span',{class:'lbl'},'預覽（近似版面，實際以 XeLaTeX 為準）'),pv));
     renderBlockPv(b,num,pv);
   }
-  const del=h('button',{type:'button',class:'btn small danger'},'刪除');
-  twoClick(del,()=>{state.blocks=state.blocks.filter(x=>x!==b);save();renderBlocks();scheduleOutput();});
+  const del=h('button',{type:'button',class:'btn small danger',title:'刪除這個區塊；按一次後變成「確定」，再按一次才會刪除'},'刪除');
+  twoClick(del,()=>{state.blocks=state.blocks.filter(x=>x!==b);save();renderBlocks();scheduleOutput();},'確定');
   const col=h('button',{type:'button',class:'btn small','aria-expanded':!b.collapsed},b.collapsed?'展開':'收合');
   const fold=()=>{card.classList.toggle('collapsed',!!b.collapsed);col.textContent=b.collapsed?'展開':'收合';col.setAttribute('aria-expanded',!b.collapsed);if(!b.collapsed)autosizeAll([...card.querySelectorAll('.blk-b textarea.mm-target')]);};
   col.onclick=()=>{b.collapsed=!b.collapsed;fold();save();};
@@ -6100,14 +6111,15 @@ HIST.reset();
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-27 09:53:40';
+const HANDOUT_BUILD='2026-12-27 10:16:33';
 const HANDOUT_REV='53';
 (function(){
 const LOG=[{v:'1.3',items:[
   '大份講義開啟時整頁凍住的時間縮短很多，「全部展開」「全部收合」也是；預覽先排看得到的部分，其餘在背景一段一段排。',
   '修正：Google 字型或數學符號面板的檔案連不上時，整頁一直空白。現在頁面會先出現；面板還沒載入時會提示，失敗時按一次會重新載入。',
   '修正：編號清單的選項裡有大括號或分成好幾行時，左邊欄位會露出一長串排版指令；改清單名稱時，其他選項會保留。',
-  '勾「題目不切開」時，只有一行小節標題（\\section）的「自由 LaTeX」會跟著下一題換頁；教師版頁尾的空白也少一點。',
+  '勾「題目不切開」時，只有一行小節標題（\\section）的「自由 LaTeX」會跟著下一題換頁；教師版頁尾的空白也少一點，有簡答的題目，詳解也不會單獨跑到下一頁。',
+  '修正：點別張卡片的按鈕（例如「刪除」）時版面會移動，第一次常沒反應；按「刪除」後按鈕改成紅底的「確定」，留在原位。',
   '修正：「區塊配色」選中的配色沒有外框、「專注寫講義」上方目前這一題的按鈕沒有變色。',
   '例題、類題的圖可以放在題目文字右邊：在題目欄位的「附圖／表格」裡，每張圖選「文字右邊」，可以填寬度。圖太寬時會自動改回文字下方置中。預設和原本一樣置中。',
   '「題目和空白不分在兩頁」改成「題目不切開，也不和空白（或解答）分在兩頁」：題目框不會被切成兩頁，教師版也適用。同樣要先取消「整題不分頁」才能勾，預設不勾。',
