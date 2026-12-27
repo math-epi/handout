@@ -8,8 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
-<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']],processEnvironments:true,macros:{vv:['\\overset{\\rightharpoonup}{#1}',1],npar:'\\mathrel{\\mkern.5mu/\\mkern-7.9mu\\raise.05em{\\mmlToken{mi}[mathvariant=\"-tex-variant\" mathsize=\"80%\"]{\u2572}}\\mkern-7.9mu/\\mkern.5mu}'}},svg:{fontCache:'none'},options:{skipHtmlTags:['script','noscript','style','textarea','pre']},startup:{typeset:false}};</script>
-<script async src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js" onload="window.__mjReady&&window.__mjReady()"></script>
+<script>window.MathJax={loader:{load:['[tex]/enclose','[tex]/mathtools'],paths:{'mathjax-stix2':'https://cdn.jsdelivr.net/npm/@mathjax/mathjax-stix2-font@4.1.3','mathjax-tex':'https://cdn.jsdelivr.net/npm/@mathjax/mathjax-tex-font@4.1.3'}},tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']],processEnvironments:true,packages:{'[+]':['enclose','mathtools']},macros:{vv:['\\overset{\\mmlToken{mo}[stretchy="true"]{⇀}}{#1}',1],npar:'\\mathrel{\\mkern.5mu/\\mkern-7.68mu\\raise.052em{\\mmlToken{mi}[mathvariant="normal" mathsize="80%"]{⟍}}\\mkern-7.68mu/\\mkern.5mu}'}},output:{font:'mathjax-stix2',fontPath:'https://cdn.jsdelivr.net/npm/@mathjax/mathjax-stix2-font@4.1.3',linebreaks:{inline:false}},svg:{fontCache:'none'},options:{enableMenu:false,skipHtmlTags:['script','noscript','style','textarea','pre']},startup:{typeset:false}};</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-svg-nofont.js" onload="window.__mjReady&&window.__mjReady()"></script>
 <script>window.MathEditorConfig={hostName:'講義',docWord:'講義',fieldWord:'講義欄位',where:'講義裡',
 isField:el=>(el.tagName==='TEXTAREA'&&(/^i-\d+-/.test(el.id||'')||el.classList.contains('mm-target')))||(el.tagName==='INPUT'&&el.type==='text'&&(el.classList.contains('mm-target')||!!(el.closest&&el.closest('.tgrid')))),
 typeset:el=>typeset(el),onFieldChange:f=>{if(f._rtv)rtRender(f);},onMathReady:()=>hostMjReady()};</script>
@@ -57,6 +57,8 @@ h1,h2,h3,p{margin:0}
 .btn[disabled]{opacity:.5;cursor:not-allowed}
 .ai-tag{display:inline-block;margin-left:4px;padding:0 5px;border:1px solid var(--k-note);border-radius:8px;font-size:11px;line-height:16px;color:var(--k-note);vertical-align:middle;font-weight:600}
 .banner.notice{border-left-color:var(--accent)}
+#fontNote{position:sticky;top:calc(var(--top-h,60px) + 6px);z-index:19;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+#mathFontField select{max-width:340px}
 .ai-note{font-size:12.5px;color:var(--muted);margin:4px 0}
 .nchips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px}
 .nchip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:14px;padding:2px 4px 2px 10px;font-size:13px;background:var(--panel)}
@@ -548,6 +550,8 @@ a.btn{text-decoration:none}
 </div>
 <div class="banner notice" id="loginNote"><b>網站版提醒：</b>標有「<span class="ai-tag">✦ AI</span>」的功能（手寫稿辨識、AI 排版）要用你自己的 AI（Claude、ChatGPT、Gemini）：按下後依步驟複製指令、貼回結果；其餘功能（打字輸入、預覽、符號面板、表格、圖庫、輸出）不需要 AI，可直接使用。</div>
 <div class="banner" id="saveWarn" hidden>瀏覽器儲存空間不足，目前的內容沒有自動存檔（可能是圖庫裡的圖片太大）。請按「列印 / 存檔」存成講義檔備份，或刪除圖庫中較大的圖片。</div>
+<div class="banner" id="fontNote" role="status" hidden><b>數學字型已更換：</b>這份舊講義的數學式改用和考卷相同的 STIX Two Math，換行和分頁可能和以前不同。想換回舊字型，按「換回舊字型」就好；以後也可以到上方「⚙ 講義設定」→「頁首、頁尾與輸出選項」→「數學字型」切換。
+  <button type="button" class="btn small" id="fontNoteOld">換回舊字型</button> <button type="button" class="btn primary small" id="fontNoteOk">用新字型，不再提醒</button></div>
 
 <main class="layout">
 <section class="col-edit">
@@ -569,6 +573,10 @@ a.btn{text-decoration:none}
         <div class="hint">選「留白（課堂筆記版）」才能勾。不勾是全空白；類題只印答案，不印「提示」。</div>
         <div class="noblank" id="cNoBlank"></div>
       </div>
+    </div>
+    <div class="field" id="mathFontField" style="margin-top:12px"><label for="cMathFont">數學字型</label>
+      <select id="cMathFont"><option value="stix">STIX Two Math（和考卷相同）</option><option value="cm">傳統字型（LaTeX 原本的數學字型）</option></select>
+      <div class="hint">預覽、編譯成 PDF 和 Overleaf 都會用這裡選的字型。兩種字型的算式寬度不同，換了以後換行和分頁可能改變。</div>
     </div>
     <label class="check" style="margin-top:12px"><input type="checkbox" id="cShowTitle">在第一頁顯示大標題與編著者（\maketitle）</label>
     <label class="check" style="margin-top:8px"><input type="checkbox" id="cKeepUnit">整題不分頁（例題、類題連同詳解或留白放在同一頁）</label>
@@ -722,7 +730,7 @@ function defaultState(){
     v:1,nextId:10,nextFig:1,figs:[],fold:{},
     cfg:{
       hdrLeft:'高中數學競賽專題：柯西不等式與對稱代換',hdrRight:'編著：數學科教學團隊',
-      ftrLeft:'',ftrRight:'Threads: @math.epi',pageFmt:'full',showTitle:true,keepUnit:true,showPsol:true,psolMode:'show',showAns:false,
+      ftrLeft:'',ftrRight:'Threads: @math.epi',pageFmt:'full',showTitle:true,keepUnit:true,showPsol:true,psolMode:'show',showAns:false,mathFont:'stix',
       theme:'classic',custom:{concept:'#1E407C',example:'#0F766E',note:'#C2410C',practice:'#6D28D9'},
       labels:{},notes:NOTE_DEF.slice()
     },
@@ -767,7 +775,10 @@ let state=null;
 try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&o.v===1&&o.cfg&&Array.isArray(o.blocks))state=o;}}catch(e){}
 function migrateState(o){
   o.figs=o.figs||[];
-  o.cfg=o.cfg||{};if(!['show','hide','blank'].includes(o.cfg.psolMode))o.cfg.psolMode=(o.cfg.showPsol===false?'hide':'show');o.cfg.showPsol=o.cfg.psolMode==='show';o.cfg.showAns=o.cfg.showAns===true;if(!o.cfg.noBlank||typeof o.cfg.noBlank!=='object'||Array.isArray(o.cfg.noBlank))o.cfg.noBlank={};if(!o.cfg.labels||typeof o.cfg.labels!=='object')o.cfg.labels={};if(!Array.isArray(o.cfg.notes))o.cfg.notes=NOTE_DEF.slice();
+  o.cfg=o.cfg||{};if(!['show','hide','blank'].includes(o.cfg.psolMode))o.cfg.psolMode=(o.cfg.showPsol===false?'hide':'show');o.cfg.showPsol=o.cfg.psolMode==='show';o.cfg.showAns=o.cfg.showAns===true;
+  /* v1.3.44 以前的講義沒有這一項：換成 STIX，並記下還沒告訴老師（fontNote），按過提示的按鈕才清掉 */
+  if(o.cfg.mathFont!=='stix'&&o.cfg.mathFont!=='cm'){o.cfg.mathFont='stix';o.cfg.fontNote=true;}
+  if(!o.cfg.noBlank||typeof o.cfg.noBlank!=='object'||Array.isArray(o.cfg.noBlank))o.cfg.noBlank={};if(!o.cfg.labels||typeof o.cfg.labels!=='object')o.cfg.labels={};if(!Array.isArray(o.cfg.notes))o.cfg.notes=NOTE_DEF.slice();
   for(const b of o.blocks){
     if(b.figs&&b.figs.length){for(const f of b.figs){if(!f.name)f.name='圖 '+f.id;o.figs.push(f);}}
     b.figs=[];
@@ -1142,6 +1153,12 @@ function mainTex(){
 \newif\ifkeepunit
 \keepunit${c.keepUnit===false?'false':'true'}
 
+% 【數學字型開關】
+% 設為 \stixmathtrue  -> 數學式用 STIX Two Math，內文英數字用 Times 類字型（和考卷排版工作台相同）
+% 設為 \stixmathfalse -> 數學式用 LaTeX 傳統字型（Computer Modern）
+\newif\ifstixmath
+\stixmath${c.mathFont==='cm'?'false':'true'}
+
 % 【配色選擇】——換色只要改 \colorTheme 的名稱
 ${c.inlineTheme?themeSelectTex():'\\input{theme-select}'}
 
@@ -1155,7 +1172,7 @@ ${c.inlineTheme?themeSelectTex():'\\input{theme-select}'}
 % 圈號、羅馬數字、箭頭、∴∵、幾何圖形改用中文字型，否則會因為英文字型沒有這些字而消失
 \xeCJKDeclareCharClass{CJK}{"203B, "2103, "2109, "2160 -> "2169, "2170 -> "2179, "2190 -> "2199, "21B8 -> "21B9, "21C4 -> "21C6, "21CB -> "21CC, "21D0, "21D2, "21D4, "21E6 -> "21E9, "21F5, "2234 -> "2235, "2460 -> "24FF, "2500, "2502, "250C, "2510, "2514, "2518, "251C, "2524, "252C, "2534, "253C, "2550 -> "2574, "25A0 -> "25AB, "25B1 -> "25B3, "25B6 -> "25B7, "25BC -> "25BD, "25C0 -> "25C1, "25C6 -> "25C7, "25C9 -> "25CC, "25CE -> "25D3, "25E2 -> "25E6, "25EF, "2605 -> "2606, "2660 -> "2667}
 % ▸（簡答標題用）中文字型和英文字型都沒有這個字，改用 amssymb 的實心三角形
-\catcode"25B8=\active \protected\def▸{\ensuremath{\blacktriangleright}}
+\catcode"25B8=\active \protected\def▸{\ensuremath{\ifstixmath\smallblacktriangleright\else\blacktriangleright\fi}}
 
 % 版面邊界與行距設定（邊界可在網頁「講義設定」調整；12pt 搭配 1.4 倍行距，預留充足筆記與公式呼吸空間）
 \usepackage[top=${marVal(c,'mTop')}cm, bottom=${marVal(c,'mBottom')}cm, left=${marVal(c,'mLeft')}cm, right=${marVal(c,'mRight')}cm, headheight=16pt]{geometry}
@@ -1197,13 +1214,28 @@ ${c.inlineTheme?themeSelectTex():'\\input{theme-select}'}
 % 3. 數學符號與教學區塊樣式定義
 % =====================================================================
 \usepackage{amsmath, amssymb, amsthm}
+\ifstixmath
+  \IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{%
+    \IfFontExistsTF{texgyretermes-regular.otf}{\setmainfont{texgyretermes}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold, ItalicFont=*-italic, BoldItalicFont=*-bolditalic]}{}}
+  \usepackage[mathrm=sym, mathbf=sym, mathit=sym, mathsf=sym]{unicode-math}
+  % 依序找：TeX Live／Overleaf 的檔案、瀏覽器內編譯的檔案、系統裡安裝的字型
+  \IfFontExistsTF{STIXTwoMath-Regular.otf}{\newcommand{\stixfile}{STIXTwoMath-Regular.otf}}{%
+    \IfFontExistsTF{STIXTwoMath-Regular.ttf}{\newcommand{\stixfile}{STIXTwoMath-Regular.ttf}}{\newcommand{\stixfile}{STIX Two Math}}}
+  \setmathfont{\stixfile}
+  \setmathfont[version=bold, FakeBold=2]{\stixfile} % \boldsymbol 用：這套字型沒有粗體檔，用加粗筆畫代替
+\fi
+\xeCJKsetup{CJKmath=true} % 數學式裡的中文、①② 等用中文字型印，否則會消失
 \usepackage{array} % 表格固定欄寬需要
 % 向量（高中課本的半箭頭，會隨內容拉長）：\vv{a}、\vv{AB}
 \makeatletter
 \def\rightharpoonfill@{\arrowfill@\relbar\relbar\rightharpoonup}
 \newcommand{\vv}{\mathpalette{\overarrow@\rightharpoonfill@}}
 % 不平行（斜的 // 加一撇反斜線）：\npar
-\def\npar@#1#2{\m@th#1\mkern.5mu/\mkern-7.9mu\raise.05em\hbox{\scalebox{.8}{$\m@th#1\diagdown$}}\mkern-7.9mu/\mkern.5mu}
+\ifstixmath
+  \def\npar@#1#2{\m@th#1\mkern.5mu/\mkern-7.68mu\raise.052em\hbox{\scalebox{.8}{$\m@th#1\diagdown$}}\mkern-7.68mu/\mkern.5mu}
+\else
+  \def\npar@#1#2{\m@th#1\mkern.5mu/\mkern-7.9mu\raise.05em\hbox{\scalebox{.8}{$\m@th#1\diagdown$}}\mkern-7.9mu/\mkern.5mu}
+\fi
 \DeclareRobustCommand{\npar}{\mathrel{\mathpalette\npar@{}}}
 \makeatother
 \usepackage{enumitem}
@@ -1706,6 +1738,16 @@ function ocrPanel(b,key,ta,o){
 
 /* ============ 圖庫（圖形由「手繪圖轉向量圖」產生後貼入） ============ */
 function svgUrl(svg){return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);}
+/* 圖上的數學標籤：MathJax 的字型是用到才下載，先等它載好再換上 */
+async function mathSvgReady(svgText){
+  if(window.MathJax&&MathJax.tex2svgPromise){
+    try{
+      const doc=new DOMParser().parseFromString(svgText,'image/svg+xml');
+      for(const t of doc.querySelectorAll('text[data-tex]'))await MathJax.tex2svgPromise(t.getAttribute('data-tex'),{display:false}).catch(()=>null);
+    }catch(e){}
+  }
+  return mathSvg(svgText);
+}
 function mathSvg(svgText){
   if(!(window.MathJax&&MathJax.tex2svg))return null;
   const doc=new DOMParser().parseFromString(svgText,'image/svg+xml');
@@ -1731,11 +1773,11 @@ function mathSvg(svgText){
   if(vb.length===4){svg.setAttribute('width',vb[2]);svg.setAttribute('height',vb[3]);}
   return document.importNode(svg,true);
 }
-function hydrateFigs(root){
-  root.querySelectorAll('.pv-fig[data-fig],.pv[data-lib]').forEach(box=>{
+async function hydrateFigs(root){
+  for(const box of root.querySelectorAll('.pv-fig[data-fig],.pv[data-lib]')){
     const f=findFig(box.getAttribute('data-fig')||box.getAttribute('data-lib'));
-    if(f&&f.svg&&f.svg.includes('data-tex')){const el=mathSvg(f.svg);if(el)box.replaceChildren(el);}
-  });
+    if(f&&f.svg&&f.svg.includes('data-tex')){const src=f.svg,el=await mathSvgReady(src);if(el&&f.svg===src)box.replaceChildren(el);}
+  }
 }
 function cleanSvg(svg){
   const m=String(svg||'').match(/<svg[\s\S]*<\/svg>/i);
@@ -1826,7 +1868,7 @@ function renderLib(){
     const cp=h('button',{type:'button',class:'btn small'},'複製代號');
     cp.onclick=async()=>{const ok=await copyText('{{fig:'+f.id+'}}');cp.textContent=ok?'已複製':'請手動複製';setTimeout(()=>{cp.textContent='複製代號';},1500);};
     const dl=h('button',{type:'button',class:'btn small',hidden:!DL||!f.svg},'下載 SVG');
-    dl.onclick=()=>{const el=mathSvg(f.svg);saveFile((f.name||'figure')+'.svg',el?new XMLSerializer().serializeToString(el):f.svg,'image/svg+xml').catch(()=>{});};
+    dl.onclick=async()=>{const el=await mathSvgReady(f.svg);saveFile((f.name||'figure')+'.svg',el?new XMLSerializer().serializeToString(el):f.svg,'image/svg+xml').catch(()=>{});};
     const del=h('button',{type:'button',class:'btn small danger'},'刪除');
     twoClick(del,()=>{state.figs=state.figs.filter(x=>x!==f);save();renderLib();scheduleOutput();});
     const used=figUsage(f.id);
@@ -2051,6 +2093,13 @@ function renderStrip(){
   $('#pvFL').textContent=c.ftrLeft;$('#pvFR').textContent=c.ftrRight;
   $('#pvFC').textContent=(PAGEFMT[c.pageFmt]||PAGEFMT.full).sample;
 }
+/* 數學字型：stix（和考卷相同）或 cm（LaTeX 傳統字型）。選過就不再提示字型已更換 */
+function showFontNote(){$('#cMathFont').value=state.cfg.mathFont;$('#fontNote').hidden=!(state.cfg.fontNote&&hasContent());}
+function setMathFont(v){
+  const old=state.cfg.mathFont;state.cfg.mathFont=v==='cm'?'cm':'stix';delete state.cfg.fontNote;showFontNote();
+  if(old!==state.cfg.mathFont)retypeset();
+  changed();
+}
 function initLayoutPanel(){
   const bindText=(id,key)=>{const el=$(id);el.addEventListener('input',()=>{state.cfg[key]=el.value;renderStrip();changed();});};
   bindText('#cHdrLeft','hdrLeft');bindText('#cHdrRight','hdrRight');bindText('#cFtrLeft','ftrLeft');bindText('#cFtrRight','ftrRight');
@@ -2060,6 +2109,9 @@ function initLayoutPanel(){
   mgInit();
   const st=$('#cShowTitle');st.onchange=()=>{state.cfg.showTitle=st.checked;changed();};
   const ku=$('#cKeepUnit');ku.onchange=()=>{state.cfg.keepUnit=ku.checked;changed();};
+  const mf=$('#cMathFont');mf.onchange=()=>setMathFont(mf.value);
+  $('#fontNoteOk').onclick=()=>setMathFont('stix');
+  $('#fontNoteOld').onclick=()=>{setMathFont('cm');rxNote('已換回傳統字型。之後可以到「⚙ 講義設定」的「數學字型」再切換。');};
   const sa=$('#cShowAns');sa.onchange=()=>{state.cfg.showAns=sa.checked;changed();};
   const inl=$('#cInline');inl.onchange=()=>{state.cfg.inlineTheme=inl.checked;changed();};
   const setPsol=m=>{state.cfg.psolMode=m;state.cfg.showPsol=m==='show';
@@ -2152,8 +2204,28 @@ function initAddBar(){
 const escHtml=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const pvEls=new Map();
 let mjQ=Promise.resolve();
+/* 預覽的數學字型跟著講義設定換。排版一律排在 mjQ 裡，換字型時不會有算式排到一半 */
+const MJF={now:'stix',fonts:{}},NPAR={
+  stix:'\\mathrel{\\mkern.5mu/\\mkern-7.68mu\\raise.052em{\\mmlToken{mi}[mathvariant="normal" mathsize="80%"]{⟍}}\\mkern-7.68mu/\\mkern.5mu}',
+  cm:'\\mathrel{\\mkern.5mu/\\mkern-7.9mu\\raise.05em{\\mmlToken{mi}[mathvariant="normal" mathsize="80%"]{╲}}\\mkern-7.9mu/\\mkern.5mu}'};
+async function mjFont(){
+  const want=state.cfg.mathFont;if(want===MJF.now)return;
+  const jax=MathJax.startup.document.outputJax;
+  if(!MJF.fonts.stix)MJF.fonts.stix=jax.font;
+  if(!MJF.fonts[want]){
+    try{await MathJax.loader.load('[mathjax-tex]/svg');MJF.fonts.cm=new MathJax._.output.fonts['mathjax-tex'].svg_ts.MathJaxTexFont();}
+    catch(e){rxNote('傳統字型載入失敗，預覽先用 STIX 顯示；編譯成 PDF 不受影響。');return;}
+  }
+  jax.font=MJF.fonts[want];MJF.now=want;
+  MathJax.tex2mml('\\def\\npar{'+NPAR[want]+'}');
+}
+/* 換字型後，左邊欄位、圖庫和預覽裡已經排好的算式全部重排 */
+function retypeset(){
+  document.querySelectorAll('.rtm mjx-container').forEach(m=>m.remove());
+  renderLib();renderOutput();if(window.rtAll)rtAll();
+}
 function typeset(el){
-  mjQ=mjQ.then(()=>{if(window.MathJax&&MathJax.startup&&MathJax.typesetPromise)return MathJax.startup.promise.then(()=>{if(el.classList&&el.classList.contains('rtv')&&(!el.isConnected||el.getClientRects().length===0)){el._typ=0;if(el.isConnected&&typeof rtIO!=='undefined'&&rtIO)try{rtIO.observe(el);}catch(e){}return;}hydrateFigs(el);return MathJax.typesetPromise([el]);});}).catch(()=>{});
+  mjQ=mjQ.then(()=>{if(window.MathJax&&MathJax.startup&&MathJax.typesetPromise)return MathJax.startup.promise.then(()=>{if(el.classList&&el.classList.contains('rtv')&&(!el.isConnected||el.getClientRects().length===0)){el._typ=0;if(el.isConnected&&typeof rtIO!=='undefined'&&rtIO)try{rtIO.observe(el);}catch(e){}return;}return mjFont().then(()=>hydrateFigs(el)).then(()=>MathJax.typesetPromise([el]));});}).catch(()=>{});
 }
 const hostMjReady=()=>{try{MathJax.startup.promise.then(()=>{if(mmReady)return;mmReady=true;renderOutput();renderLib();if(window.rtAll)rtAll();});}catch(e){}};
 /* 保險：若 MathJax 在上面函式定義前就載入完成（onload 已觸發過），改用輪詢偵測 */
@@ -2475,7 +2547,8 @@ function doNew(keepFigs){
   const old=state;
   Object.keys(ui).forEach(k=>delete ui[k]);
   state={v:1,nextId:old.nextId+1,nextFig:old.nextFig,figs:keepFigs?old.figs:[],fold:old.fold||{},
-    cfg:Object.assign({},old.cfg,{hdrLeft:'',custom:Object.assign({},old.cfg.custom)}),blocks:[]};
+    cfg:Object.assign({},old.cfg,{hdrLeft:'',custom:Object.assign({},old.cfg.custom),mathFont:'stix'}),blocks:[]};
+  delete state.cfg.fontNote;
   for(const k of ['concept','example','practice'])state.blocks.push(newBlock(k));
   save();fullRender();closeModal();window.scrollTo({top:0});
   const f=$('#cHdrLeft');if(f)f.focus();
@@ -2832,7 +2905,7 @@ function fullRender(){
   const c=state.cfg;
   $('#cHdrLeft').value=c.hdrLeft;$('#cHdrRight').value=c.hdrRight;$('#cFtrLeft').value=c.ftrLeft;$('#cFtrRight').value=c.ftrRight;
   mgSyncUi();
-  $('#cPageFmt').value=c.pageFmt;$('#cShowTitle').checked=c.showTitle;$('#cKeepUnit').checked=c.keepUnit!==false;$('#cInline').checked=!!c.inlineTheme;
+  $('#cPageFmt').value=c.pageFmt;$('#cShowTitle').checked=c.showTitle;$('#cKeepUnit').checked=c.keepUnit!==false;showFontNote();$('#cInline').checked=!!c.inlineTheme;
   $('#psolOn').setAttribute('aria-pressed',c.psolMode==='show');$('#psolOff').setAttribute('aria-pressed',c.psolMode==='hide');$('#psolBlank').setAttribute('aria-pressed',c.psolMode==='blank');
   $('#cShowAns').checked=!!c.showAns;$('#cShowAns').disabled=c.psolMode!=='blank';if(window.drawNoBlank)drawNoBlank();
   $('#cuConcept').value=c.custom.concept;$('#cuExample').value=c.custom.example;$('#cuNote').value=c.custom.note;$('#cuPractice').value=c.custom.practice;
@@ -5548,10 +5621,12 @@ applyWords();refresh();renderLabels();refreshNoteSelects();initAddBar();renderBl
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-27 08:00:00';
-const HANDOUT_REV='43';
+const HANDOUT_BUILD='2026-12-27 08:05:00';
+const HANDOUT_REV='44';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '數學字型換成和考卷排版工作台相同的 STIX Two Math，預覽、編譯成 PDF 和 Overleaf 都一樣。打開舊講義時會提示字型已更換；想用原本的字型，到「⚙ 講義設定」的「數學字型」選「傳統字型」。',
+  '修正：寫在數學式裡的 ①②、中文等，在編譯出的 PDF 裡會消失，現在會正常印出。',
   '留白（課堂筆記版）可以選哪些題型要留作答空白：例題、類題、習題等各自打勾（「講義設定」和「列印 / 存檔」裡都有）；不留空白的題型只印簡答，沒勾「顯示簡答」就只印題目。預設全部留白，和原本一樣。',
   '新增「顯示簡答」開關（「講義設定」和「列印 / 存檔」裡都有）：留白（課堂筆記版）打勾後，簡答會印在作答空白的右上角；不勾就是全空白，和原本一樣。類題只印答案，不印提示。',
   '修正：自訂題型（例如「習題」）編譯成 PDF 時印成「類題」、題號也接著類題往下編；現在會印出自己的名稱，各自編號。',
