@@ -6262,6 +6262,7 @@ const BOX_PRESETS=[
 function boxSet(kind){
   const raw=(state.cfg.boxes||{})[kind]||{},o={};
   for(const p in BOX_PROPS){const v=raw[p];if(v&&Object.prototype.hasOwnProperty.call(BOX_PROPS[p][1],v)&&!(kind==='note'&&p==='title'))o[p]=v;}
+  if(bgSet(state.cfg.bgs)[kind])delete o.bg; // 「區塊底色」有設定時以那邊為準
   return o;
 }
 const boxTouched=kind=>Object.keys(boxSet(kind)).length>0;
@@ -7176,7 +7177,7 @@ document.addEventListener('DOMContentLoaded',()=>HIST.reset());
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-27 11:35:48';
+const HANDOUT_BUILD='2026-12-27 11:39:47';
 const HANDOUT_REV='57';
 (function(){
 const LOG=[{v:'1.3',items:[
