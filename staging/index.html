@@ -264,33 +264,11 @@ pre.code{margin:0;flex:1;min-height:200px;overflow:auto;border:1px solid var(--l
 .pv-tbl.vl td:last-child{border-right:1px solid #222}
 .pv-tbl tr.tl td{border-top:1px solid #222}
 .pv-tbl tr.bl td{border-bottom:1px solid #222}
-.mm{position:fixed;right:16px;bottom:16px;z-index:40;width:min(400px,calc(100vw - 32px));max-height:min(88dvh,720px);display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.28)}
-.mm-h{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);cursor:move;user-select:none;touch-action:none}
-.mm-h .hint{flex:1}
-.mm-ed{padding:8px 12px 0}
-.mm-edl{font-size:12px;color:var(--muted);margin-bottom:3px}
-#mmDraft{width:100%;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;resize:vertical;min-height:52px;max-height:140px}
-.mm-pv{min-height:56px;max-height:150px;overflow:auto;margin-top:6px;padding:6px 10px;border:1px dashed var(--line);border-radius:8px;background:var(--soft);font-size:18px;display:flex;align-items:center;justify-content:center}
-.mm-pv mjx-container{margin:0!important;max-width:100%;overflow-x:auto}
-.mm-err{margin-top:4px;font-size:12.5px;color:var(--danger)}
-.mm-pv.empty{color:var(--muted);font-size:12.5px}
-.mm-key{margin-left:6px;font-size:11px;opacity:.75;font-weight:400}
-.mm-act{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
-.mm-c{display:flex;gap:6px;padding:8px 12px 0}
-.mm-c select{width:auto;flex:none}
-.mm-tabs{display:flex;gap:4px;overflow-x:auto;padding:8px 12px 4px;scrollbar-width:thin}
-.mm-tabs button{flex:none;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:2px 11px;font-size:13px;cursor:pointer;white-space:nowrap}
-.mm-tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.mm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;padding:8px 12px;overflow:auto;flex:1;min-height:120px}
-.mm-b{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:58px;padding:4px;border:1px solid var(--line);background:var(--panel);border-radius:8px;cursor:pointer;min-width:0}
-.mm-b:hover{border-color:var(--accent);background:var(--soft)}
-.mm-x{font-size:15px;line-height:1.3;max-width:100%;overflow:hidden}
-.mm-t{font-size:13px;text-align:center}
-.mm-n{font-size:10.5px;color:var(--muted);line-height:1.2;text-align:center}
-.mm-f{padding:6px 12px 10px;font-size:12px;color:var(--muted);border-top:1px solid var(--line)}
+/* 數學式編輯器的外觀由 math-editor.js 自帶，這裡不要再寫同名的 .mm-* 樣式；只補淺色外觀在深色頁面裡的原生控制項 */
+.mm{accent-color:var(--accent)}
+.mm:not(.mm-dark),.mk-ov{color-scheme:light}
 .site-foot{max-width:1200px;margin:8px auto 0;padding:14px 16px 64px;text-align:center;color:var(--muted);font-size:13px;line-height:1.7;border-top:1px solid var(--line)}
 .site-foot p{margin:0}
-.mm-launch{position:fixed;right:16px;bottom:16px;z-index:39;box-shadow:0 4px 14px rgba(0,0,0,.2)}
 .grip{cursor:grab;color:var(--muted);padding:0 4px;font-size:18px;line-height:1;user-select:none}
 .blk.dragging{opacity:.4}
 .blk.dropbefore{box-shadow:0 -4px 0 0 var(--accent)}
@@ -5756,10 +5734,11 @@ applyWords();refresh();renderLabels();refreshNoteSelects();initAddBar();renderBl
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-27 09:00:00';
-const HANDOUT_REV='47';
+const HANDOUT_BUILD='2026-12-27 09:05:00';
+const HANDOUT_REV='48';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '修正：數學式編輯器中間的深藍色分類按鈕變成橢圓形；現在和考卷排版工作台一樣是方格。',
   '新增「題目和空白不分在兩頁」（在「整題不分頁」下面，預設不勾）：留白版沒勾「整題不分頁」時，題目不會單獨留在頁尾、空白或簡答跑到下一頁。',
   '留白版可以設定「留白上限（公分）」，每題也能自己填「留白高度」（填 0 就不留空白），或在預覽直接拖曳留白的下緣，連按兩下還原；沒填就和詳解一樣高，和原本相同。',
   '新增「例題簡答只印在留白版」開關：打勾後，教師版有詳解的例題不再多印一行「簡答：」。預設不勾。',
