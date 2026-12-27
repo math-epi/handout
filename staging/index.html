@@ -396,6 +396,8 @@ pre.code{margin:0;flex:1;min-height:200px;overflow:auto;border:1px solid var(--l
 .lay-fig{display:flex;gap:10px;border-top:1px solid var(--line);padding-top:8px}.lay-pic{flex:none;width:76px;display:flex;align-items:center;justify-content:center;background:#fff;border-radius:6px}.lay-pic img{max-width:74px;max-height:74px}
 .lay-set{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}.lay-nm{font-size:13.5px;font-weight:600}.lay-seg button{padding:4px 10px;font-size:13px}.lay-t,.lay-nd{font-size:13px}.lay-nd{color:var(--muted)}.lay-pad{display:inline-flex;gap:3px}.lay-more>summary{cursor:pointer;font-size:13px;color:var(--muted)}.lay-more>.lay-r{margin-top:6px}
 .hdrow select{width:auto}
+.rte .laychip{cursor:pointer;font-size:.86em;color:var(--muted);border:1px dashed var(--line);border-radius:6px;padding:0 .4em;background:var(--code-bg)}.rte .laychip.dim{opacity:.75}
+.rte .laychip.big{color:var(--ink);font-weight:800;border-style:dotted;line-height:1.4}.rte .laychip:hover{border-color:var(--accent);color:var(--accent)}
 .pv-fbox{border:1px solid currentColor;padding:0 .2em}
 .fbar{display:flex;flex-wrap:wrap;gap:4px}
 .fbar .fbtn{min-width:34px}.fbar .fb{border:1px solid currentColor;padding:0 2px;font-size:12px}
@@ -902,10 +904,11 @@ function textH(t,cols){
 /* 觀念、解答裡放在文字旁邊的圖：旁邊放圖前面的那幾段，不拆開清單、小區塊和算式。f.by：沒有＝放到和圖差不多高、one＝只放前一段、all＝放到上一個項目 */
 function sideRange(t,g){
   const L=rxParse(t,0,t.length),at=L.findIndex(x=>x.t==='atom'&&x.s===g.s);if(at<0)return null;
-  const wall=x=>x.t==='atom'&&!/^(?:\\\\|\{\{ref:)/.test(x.m[0]),odd=/\\(?:begin|end)\{[^}]*\}(?:\{[^{}]*\})?(?:\[[^\]]*\])?|\\(?:sub)*section\*?\{[^{}]*\}/g;
+  const wall=x=>x.t==='atom'&&!(x.lay&&x.lay!=='np')&&!/^(?:\\\\|\{\{ref:)/.test(x.m[0]),odd=/\\(?:begin|end)\{[^}]*\}(?:\{[^{}]*\})?(?:\[[^\]]*\])?|\\(?:sub)*section\*?\{[^{}]*\}/g;
   const back=[],fwd=[];let lo=0,hi=t.length;
   for(let i=at-1;i>=0;i--){
     const x=L[i];if(wall(x)){lo=x.e;break;}
+    if(x.lay)continue;
     if(x.t==='atom')back.push(x.m[0]==='\\\\'||x.m[0].startsWith('\\\\[')?x.e:-1);
     else if(x.t==='math'){if(x.w>1)back.push(x.e,x.s);}
     else if(x.t==='text'){
@@ -915,7 +918,7 @@ function sideRange(t,g){
     }
   }
   for(let i=at+g.figs.length;i<L.length;i++){
-    const x=L[i];if(x.s<g.e)continue;if(wall(x)){hi=x.s;break;}
+    const x=L[i];if(x.s<g.e||x.lay&&x.lay!=='np')continue;if(wall(x)){hi=x.s;break;}
     if(x.t==='atom'){if(x.m[0].startsWith('\\\\'))fwd.push(x.s);}
     else if(x.t==='math'){if(x.w>1)fwd.push(x.s,x.e);}
     else if(x.t==='text'){
@@ -2459,8 +2462,9 @@ function plainTitle(t,max,rich){
   t=t.replace(/\\end\{[a-zA-Z*]+\}/g,' ');
   for(let m,g=0;g<60&&(m=/\\begin\{[a-zA-Z*]+\}\s*/.exec(t));g++){let e=m.index+m[0].length;if(t[e]==='['){let d=0;for(;e<t.length;e++){if(t[e]==='\\')e++;else if(t[e]==='{')d++;else if(t[e]==='}')d--;else if(t[e]===']'&&!d){e++;break;}}}t=t.slice(0,m.index)+' '+t.slice(e);}
   for(let w='',g=0;w!==t&&g<8;g++){w=t;t=t.replace(/\\(?:[vh]space\*?|setlength|addtolength|renewcommand|fontsize|linespread|label|textcolor(?:\[[^\]]*\])?|color(?:\[[^\]]*\])?|bgc|fsz|ind)\s*(?:\{[^{}]*\})/g,m=>/^\\(?:setlength|addtolength|renewcommand|fontsize)/.test(m)?'\\ptdrop':'').replace(/\\ptdrop\s*(?:\{[^{}]*\})?/g,'');}
+  t=t.replace(/\\(?:(?:normal)?lineskip(?:limit)?|parskip|parindent|baselineskip)(?![a-zA-Z])\s*=?\s*-?[\d.]+\s*(?:pt|cm|mm|em|ex)/g,'');
   t=t.replace(/\\\\(?:\[[^\]]*\])?/g,' ').replace(/\\(?:item)(?![a-zA-Z])(?:\[[^\]]*\])?/g,' ').replace(/\\[a-zA-Z]+\*?/g,'').replace(/\\([%&#_{}])/g,'\u0005$1').replace(/\\./g,' ').replace(/(?<!\u0005)[{}]/g,'').replace(/\u0005/g,'').replace(/~/g,' ').replace(/\u0004/g,'$');
-  t=t.replace(/\u0002(\d+)\u0003/g,(m,k)=>M[k]).replace(/向量\s*\u0001/g,'向量').replace(/\u0001/g,'向量').replace(/\s+/g,' ').trim();
+  t=t.replace(/\u0002(\d+)\u0003/g,(m,k)=>M[k]).replace(/向量\s*\u0001/g,'向量').replace(/\u0001/g,'向量').replace(/\s+/g,x=>/^\u3000+$/.test(x)?x:' ').trim();
   const c=[...t];return max&&c.length>max?c.slice(0,max).join('')+'…':t;
 }
 /* 標題列用：次方、下標用真的上下標 */
@@ -2505,8 +2509,8 @@ function blockCard(b,num){
   }else if(b.hd&&hdParse(b.body)){
     body.append(headField(b));
   }else{
-    if(isHeadLine(b.body)&&hdParse(b.body))body.append(h('div',{class:'tools-row'},h('button',{type:'button',class:'btn small',onclick:()=>{b.hd=true;b.body=hdMake(hdParse(b.body));save();renderBlocks();scheduleOutput();}},'改成「標題」區塊（不用看指令）')));
-    body.append(longField(b,'body','LaTeX 原始碼',{what:'自由 LaTeX 段落',nofmt:true,rows:3,hint:'可放 \\newpage、\\section*{…}、\\vspace{…} 等。'},refresh));
+    if(isHeadLine(b.body)&&hdParse(b.body))body.append(h('div',{class:'tools-row'},h('button',{type:'button',class:'btn small',onclick:()=>toHead(b)},'改成「標題」區塊（不用看指令）')));
+    body.append(longField(b,'body','LaTeX 原始碼',{what:'自由 LaTeX 段落',nofmt:true,rows:3,hint:'排版指令會顯示成小標籤，點一下就能改數字或看原始碼。可放 \\newpage、\\section*{…}、\\vspace{…} 等。'},refresh));
   }
   body.prepend(layPanel(b));
   if(b.showPv){
@@ -2536,7 +2540,7 @@ function blockCard(b,num){
   const idx=state.blocks.indexOf(b);
   const pos=h('input',{type:'number',class:'pos ord-only',min:'1',max:String(state.blocks.length),value:idx+1,'aria-label':'移到第幾個'});
   pos.onchange=()=>moveTo(b,(parseInt(pos.value,10)||idx+1)-1);
-  const T=[titleNodes(b.title||'',80),titleNodes(b.body,80)].find(x=>x.length),label=T||(/\{\{fig:/.test(b.body||'')?'（只有圖）':/\\(?:newpage|clearpage)/.test(b.body||'')?'換頁':'');
+  const T=[titleNodes(b.title||'',80),titleNodes(b.body,80)].find(x=>x.length),label=T||(/\{\{fig:/.test(b.body||'')?'（只有圖）':/\\(?:newpage|clearpage)/.test(b.body||'')?'換頁':b.kind==='raw'&&!b.hd&&(b.body||'').trim()?'排版指令':'');
   const head=h('div',{class:'blk-h'},
     grip,
     h('span',{class:'chip'},K.label+(num?' '+num:'')),
@@ -2928,10 +2932,22 @@ function argHtml(s){
 const PV_INL=[['textbf',x=>'<b>'+x+'</b>'],['textit',x=>'<i>'+x+'</i>'],['key',x=>'<span class="pv-key">'+x+'</span>'],['emph',x=>'<i>'+x+'</i>'],['underline',x=>'<u>'+x+'</u>'],['textrm',x=>'<span class="pv-rm">'+x+'</span>'],['textsf',x=>'<span class="pv-sf">'+x+'</span>'],['fbox',x=>'<span class="pv-fbox">'+x+'</span>'],['hlarge',x=>'<span class="pv-s1">'+x+'</span>'],['hLarge',x=>'<span class="pv-s2">'+x+'</span>'],['hsmall',x=>'<span class="pv-s0">'+x+'</span>'],['mbox',x=>x],
     ['sout',x=>'<s>'+x+'</s>'],['textsuperscript',x=>'<sup>'+x+'</sup>'],['textsubscript',x=>'<sub>'+x+'</sub>'],['acen',x=>'<span class="pv-al c">'+x+'</span>'],['aright',x=>'<span class="pv-al r">'+x+'</span>'],['ind',x=>'<span class="pv-al i">'+x+'</span>'],
     ...['section','subsection','subsubsection'].flatMap((n,i)=>[n+'*',n].map(k=>[k,x=>'<div class="pv-sec h'+(i+1)+(/\\centering/.test(x)?' c':'')+'">'+x+'</div>']))];
+/* 放大的文字、段落前後的間距 */
+function bigHtml(s){
+  for(let i=0,n=0;n++<300&&(i=s.slice(i).search(/\{\s*\\(?:large|Large|LARGE|huge|Huge|bfseries|sffamily|centering|textbf)|\\textbf\{\s*\\(?:large|Large|LARGE|huge|Huge)/)+i)>=0;){
+    const e=rxBrace(s,s.indexOf('{',i)),g=e>0&&bigText(s.slice(i,e+1));
+    if(!g){if(s.slice(i+1).search(/\{\s*\\(?:large|Large|LARGE|huge|Huge|bfseries|sffamily|centering|textbf)|\\textbf\{\s*\\(?:large|Large|LARGE|huge|Huge)/)<0)break;i++;continue;}
+    const x='<span class="pv-al'+(/\\centering/.test(g.pre)?' c':'')+'" style="display:'+(/\\centering/.test(g.pre)?'block':'inline')+';font-size:'+{large:1.2,Large:1.44,LARGE:1.73,huge:2.07,Huge:2.07}[g.size]+'em'+(/bfseries|textbf/.test(g.pre)?';font-weight:700':'')+(/sffamily/.test(g.pre)?";font-family:'Noto Sans TC',var(--font-ui)":'')+'">'+g.text+'</span>';
+    s=s.slice(0,i)+x+s.slice(e+1);i+=x.length;
+  }
+  const VS=/((?:^|<br>)\s*)\\vspace\*?\{\s*([\d.]+)\s*(cm|mm|pt)\s*\}|\\vspace\*?\{\s*([\d.]+)\s*(cm|mm|pt)\s*\}(\s*$)/g;
+  return s.replace(VS,(m,p,a,u,b,w)=>(p||'')+'<span class="pv-al" style="height:calc(var(--cm,34.4px)*'+((+(a||b))*{cm:1,mm:.1,pt:.0353}[u||w]).toFixed(3)+')"></span>');
+}
 function inl(s){
   s=escHtml(s);
   s=s.replace(/\\\\(\[[^\]]*\])?/g,'<br>');
-  s=argHtml(colorHtml(s));
+  s=argHtml(colorHtml(bigHtml(s)));
+  s=s.replace(/\\(?:setlength|addtolength)\s*(?:\{[^{}]*\}|\\[a-zA-Z]+)\s*\{[^{}]*\}|\\linespread\{[^{}]*\}|\\fontsize\{[^{}]*\}\{[^{}]*\}|\\selectfont(?![a-zA-Z])/g,'');
   for(const [n,w] of PV_INL)s=cmdRep(s,n,w);
   s=s.replace(/\\renewcommand\{\\arraystretch\}\{[^}]*\}/g,'');
   s=s.replace(/\\[vh]space\*?\{[^}]*\}/g,'').replace(/\\(noindent|newpage|clearpage|par|medskip|bigskip|smallskip|centering)\b/g,'');
@@ -3107,7 +3123,7 @@ function pvBlock(b,num){
     return h2;
   }
   if(b.kind==='note')return '<div class="pv-note"'+pvAttr(b,'body')+'><b class="ttl">★ '+escHtml(b.title||L('note'))+'：</b>'+X(b.body,'body')+'</div>';
-  if(/\\(newpage|clearpage)/.test(b.body||''))return '<div'+pvAttr(b,'body')+'><div class="pv-break">— 換頁 —</div>'+X((b.body||'').replace(/\\(newpage|clearpage)/g,''))+'</div>';
+  if(/\\(newpage|clearpage)/.test(b.body||''))return '<div'+pvAttr(b,'body')+'>'+b.body.split(/\\(?:newpage|clearpage)(?![a-zA-Z])/).map(t=>t.trim()?X(t):'').join('<div class="pv-break">— 換頁 —</div>')+'</div>';
   return '<div'+pvAttr(b,'body')+'>'+X(b.body,'body')+'</div>';
 }
 function renderBlockPv(b,num,el){
@@ -3669,6 +3685,111 @@ function optParts(o){
 }
 const optLabel=o=>{const p=optParts(o).map(x=>/^label\s*=\s*([\s\S]*)$/.exec(x)).find(Boolean);return p?p[1].trim():'';};
 const rxBrace=(s,open)=>{let d=0;for(let i=open;i<s.length;i++){if(s[i]==='\\'){i++;continue;}if(s[i]==='{')d++;else if(s[i]==='}'){d--;if(!d)return i;}}return -1;};
+/* ---- 排版指令小標籤：認得的指令在左邊欄位顯示成看得懂的小標籤，點了才改；原始碼一個字都不動 ---- */
+const BIG_SZ=[['large','大'],['Large','更大'],['LARGE','特大'],['huge','超大'],['Huge','最大']];
+const BIG_DECL=/^\s*\\(tiny|scriptsize|footnotesize|small|normalsize|large|Large|LARGE|huge|Huge|bfseries|sffamily|rmfamily|itshape|centering)(?![a-zA-Z])\s*/;
+/* {\LARGE\bfseries 文字}、\textbf{\Large 文字} 這類整段放大的文字：拆成前、文字、後三段 */
+function bigText(raw){
+  let a=raw.indexOf('{')+1,z=raw.length-1,size='';
+  for(let g=0;g<8;g++){
+    const x=raw.slice(a,z),m=BIG_DECL.exec(x);
+    if(m){a+=m[0].length;if(BIG_SZ.some(k=>k[0]===m[1]))size=m[1];continue;}
+    const b=/^\s*\\textbf\{/.exec(x);if(b&&rxBrace(x,b[0].length-1)===x.trimEnd().length-1){z=a+x.trimEnd().length-1;a+=b[0].length;continue;}
+    break;
+  }
+  const t=raw.slice(a,z),e=/(?:\s|\\par(?![a-zA-Z])|\\\\)*$/.exec(t);z-=e[0].length;
+  return size&&z>a&&!/\n\s*\n|\\begin\{|\{\{fig:/.test(raw.slice(a,z))?{size,pre:raw.slice(0,a),text:raw.slice(a,z),post:raw.slice(z)}:null;
+}
+/* 分數行距：\vspace{0pt\relax\global\normallineskiplimit=4pt…} 這種寫法 */
+function fracCmd(raw){
+  if(!raw.startsWith('\\vspace{0pt')||!raw.includes('lineskip'))return null;
+  const x=raw.slice(8,-1).replace(/\\global|\\relax|\s/g,''),v={};
+  if(!/^0pt(?:\\(?:normal)?lineskip(?:limit)?=[\d.]+pt)+$/.test(x))return null;
+  for(const m of x.matchAll(/\\((?:normal)?lineskip(?:limit)?)=([\d.]+)pt/g))v[m[1]]=+m[2];
+  return v;
+}
+const LAY_ARG={setlength:2,addtolength:2,renewcommand:2,linespread:1,fontsize:2,hspace:1,vspace:1};
+/* 從 i 開始是不是排版指令。連著好幾個不認得的合成一個標籤 */
+function layAtom(v,i,to){
+  const c=v[i];
+  if(c==='%'){const k=v.indexOf('\n',i),e=k<0||k>to?to:k;return {k:'cm',e};}
+  if(c==='{'||v.startsWith('\\textbf{',i)){
+    const o=c==='{'?i:i+7;if(!/^\s*\\(?:tiny|scriptsize|footnotesize|small|normalsize|large|Large|LARGE|huge|Huge|bfseries|sffamily|rmfamily|itshape|centering|textbf)/.test(v.slice(o+1,o+30)))return null;
+    const e=rxBrace(v,o);return e>0&&e<to&&bigText(v.slice(i,e+1))?{k:'big',e:e+1}:null;
+  }
+  const one=j=>{
+    const m=/^\\(vspace|hspace|setlength|addtolength|renewcommand|linespread|fontsize|newpage|clearpage|pagebreak|noindent|smallskip|medskip|bigskip|selectfont|centering|global|relax|par|normallineskiplimit|normallineskip|lineskiplimit|lineskip|parskip|parindent|baselineskip)(?![a-zA-Z])\*?/.exec(v.slice(j,j+24));if(!m)return null;
+    let e=j+m[0].length;const n=LAY_ARG[m[1]]||0;
+    for(let q=0;q<n;q++){while(v[e]===' ')e++;if(v[e]==='{'){const z=rxBrace(v,e);if(z<0||z>=to)return null;e=z+1;}else if(m[1]!=='fontsize'&&q===0&&v[e]==='\\'){const z=/^\\[a-zA-Z]+/.exec(v.slice(e,e+40));if(!z)return null;e+=z[0].length;}else return null;}
+    if(/skip|parindent/.test(m[1])&&!/^(?:small|med|big)skip$/.test(m[1])){const z=/^\s*=?\s*-?[\d.]+(?:pt|cm|mm|em|ex)/.exec(v.slice(e,e+30));if(!z)return null;e+=z[0].length;}
+    return e>to?null:{n:m[1],e};
+  };
+  const a=one(i);if(!a)return null;
+  const raw=v.slice(i,a.e);
+  if(a.n==='newpage'||a.n==='clearpage'||a.n==='pagebreak')return {k:'np',e:a.e};
+  if(a.n==='vspace'){if(/^\\vspace\*?\{\s*-?[\d.]+\s*(?:cm|mm|pt|em|ex)\s*\}$/.test(raw))return {k:'vs',e:a.e};if(fracCmd(raw))return {k:'fr',e:a.e};}
+  if(a.n==='par'||a.n==='noindent')return {k:'sm',e:a.e};
+  let e=a.e;
+  for(let j=e;;){while(j<to&&(v[j]===' '||(v[j]==='\n'&&v[j+1]!=='\n')))j++;const b=v[j]==='\\'&&one(j);if(!b||/^(?:newpage|clearpage|pagebreak|vspace|par|noindent)$/.test(b.n))break;e=j=b.e;}
+  return {k:'ot',e};
+}
+const vsParts=raw=>/^(\\vspace\*?\{\s*)(-?[\d.]+)(\s*(cm|mm|pt|em|ex)\s*\})$/.exec(raw);
+const VS_UNIT={cm:'公分',mm:'公釐',pt:'點',em:'字',ex:'ex'};
+function layChip(k,raw){
+  const mk=(t,cls)=>h('span',{class:'rtm atom laychip '+(cls||''),contenteditable:'false','data-raw':raw,'data-ok':'1','data-lay':k,title:'點一下修改。指令：'+raw.slice(0,200)},t);
+  if(k==='cm')return mk('註解：'+raw.slice(1).trim().slice(0,30),'dim');
+  if(k==='np')return mk('── 換頁 ──');
+  if(k==='vs'){const m=vsParts(raw);return mk((+m[2]<0?'↕ 往上收 ':'↕ 空 ')+Math.abs(+m[2])+' '+VS_UNIT[m[4]]);}
+  if(k==='fr')return mk('⚙ 分數行距');
+  if(k==='sm')return mk(raw==='\\par'?'¶':'⇤','dim');
+  if(k==='big'){const b=bigText(raw),e=mk(titleNodes(b.text,200),'big');e.style.fontSize={large:1.15,Large:1.35,LARGE:1.6,huge:1.9,Huge:2.2}[b.size]+'em';if(!/bfseries|textbf/.test(b.pre))e.style.fontWeight='400';return e;}
+  return mk('⚙ 排版指令');
+}
+function openChip(atom){
+  const rv=atom.closest('.rtv'),ta=rv&&rv._rteTa;if(!ta||document.getElementById('listDlg'))return;
+  const at=rxOff(rv,atom.parentNode,[...atom.parentNode.childNodes].indexOf(atom)),raw=atom.dataset.raw,k=atom.dataset.lay,b=blockById(+ta.closest('[data-fb]').dataset.fb);
+  const close=()=>ov.remove(),put=x=>{
+    const v=ta.value;if(v.slice(at,at+raw.length)!==raw){close();rxNote('內容已變動，請再點一次。');return;}
+    /* 整行只有這個指令時，拿掉後不留空行 */
+    let z=at+raw.length;if(!x&&(at===0||v[at-1]==='\n')&&v[z]==='\n')z++;
+    ta.value=v.slice(0,at)+x+v.slice(z);rxChanged(ta);rxBuild(ta);close();
+  };
+  const name={cm:'註解',np:'換頁',vs:'上下間距',fr:'分數行距',sm:raw==='\\par'?'分段':'這一段不縮排',big:'放大的文字',ot:'排版指令'}[k],box=[],btn=(t,f,p)=>h('button',{type:'button',class:'btn small'+(p?' primary':''),onclick:f},t),acts=[];
+  const src=()=>{const x=h('textarea',{rows:4,class:'code',spellcheck:'false','aria-label':'原始碼'});x.value=raw;return x;};
+  let first=null;
+  if(k==='vs'){
+    const m=vsParts(raw);first=h('input',{type:'number',step:m[4]==='pt'?'1':'0.1',value:m[2]});
+    box.push(h('label',{},'空多少（'+VS_UNIT[m[4]]+'；填負數是往上收）',first));acts.push(btn('套用',()=>put(isFinite(parseFloat(first.value))?m[1]+parseFloat(first.value)+m[3]:raw),1));
+  }else if(k==='big'){
+    const g=bigText(raw),sz=h('select',{},...BIG_SZ.map(([v,n])=>h('option',{value:v},n)));sz.value=g.size;first=h('input',{type:'text',value:g.text});
+    box.push(h('label',{},'文字',first),h('label',{},'大小',sz));
+    acts.push(btn('套用',()=>{const x=first.value;put(!x?raw:rxBrace('{'+x+'}',0)!==x.length+1?raw:g.pre.replace(new RegExp('\\\\'+g.size+'(?![a-zA-Z])'),'\\'+sz.value)+x+g.post);},1));
+    if(b.kind==='raw'&&bigAlone(b.body)){box.push(h('div',{class:'hint'},'改成「標題」區塊後會跟著下一題換頁，但上下間距和大小會和現在不同。'));acts.push(btn('改成「標題」區塊',()=>{close();toHead(b);}));}
+  }else if(k==='fr'){
+    const v=fracCmd(raw),wide=v.normallineskiplimit===4&&v.normallineskip===7&&v.lineskiplimit===4&&v.lineskip===7,top=state.blocks[0]===b&&!plainTitle(ta.value.slice(0,at),10);
+    box.push(h('div',{},'從這裡開始，上下兩行有分數時至少留 '+(v.normallineskip??v.lineskip??'?')+' 點。'));
+    if(wide&&top){box.push(h('div',{class:'hint'},'這和「⚙ 講義設定」裡「分數多的地方，上下兩行的間距」選「寬鬆」相同，轉過去以後 PDF 不變。'));
+      acts.push(btn('轉成講義設定',()=>{const v0=ta.value,cm=/(?:^|\n)%[^\n]*\n$/.exec(v0.slice(0,at)),a=cm?at-cm[0].length+(cm[0][0]==='\n'?1:0):at;let z=at+raw.length;if(v0[z]==='\n')z++;ta.value=v0.slice(0,a)+v0.slice(z);state.cfg.fracGap='wide';$('#cFracGap').value='wide';rxChanged(ta);rxBuild(ta);close();rxNote('已轉成講義設定的「寬鬆」。按「上一步」可以復原。');},1));}
+    else box.push(h('div',{class:'hint'},wide?'不是放在講義最前面，轉成整份設定會影響前面的內容，所以保留原樣。':'數字和講義設定的選項不同，所以保留原樣。'));
+  }else if(k==='cm'){
+    box.push(h('div',{class:'hint'},'% 後面的字是註解，不會印出來。'));first=src();first.rows=2;box.push(first);
+    acts.push(btn('套用',()=>put(first.value.replace(/\n/g,' ').replace(/^(?!%)(?=.)/,'%')),1),btn('要印出百分號',()=>put('\\'+raw)));
+  }else if(k==='np'||k==='sm')box.push(h('div',{class:'hint'},k==='np'?'從這裡換到新的一頁。也可以在「這題排版」選「從新的一頁開始」。':raw==='\\par'?'從這裡分成新的一段。':'這一段的第一行靠左，不往右縮。'));
+  else{box.push(h('div',{class:'hint'},'這段指令沒有對應的設定，保留原樣。看得懂 LaTeX 再改。'));first=src();box.push(first);acts.push(btn('套用',()=>put(first.value),1));}
+  if(!/^(?:ot|cm)$/.test(k))box.push(h('details',{},h('summary',{class:'hint'},'看原始碼'),h('code',{style:'white-space:pre-wrap;word-break:break-all;font-size:12px'},raw)));
+  const ov=h('div',{id:'listDlg',role:'dialog','aria-modal':'true','aria-label':name,onclick:e=>{if(e.target===ov)close();},onkeydown:e=>{if(e.key==='Escape'){e.stopPropagation();close();}}},
+    h('div',{class:'listbox'},h('b',{},name),...box,h('div',{class:'row'},...acts,btn('拿掉',()=>put('')),btn('取消',close))));
+  document.body.append(ov);if(first){first.focus();if(first.select&&k!=='ot')first.select();}else ov.querySelector('button').focus();
+}
+/* 整個自由區塊只有一段放大的文字（前後的間距、註解不算） */
+function bigAlone(t){
+  const L=rxParse(String(t||''),0,String(t||'').length).filter(g=>!(g.t==='text'&&!t.slice(g.s,g.e).trim())&&!(g.lay&&/^(?:cm|sm)$/.test(g.lay)));
+  return L.length===1&&L[0].lay==='big'?bigText(t.slice(L[0].s,L[0].e)):null;
+}
+function toHead(b){
+  const o=hdParse(b.body)||(g=>g&&{lv:/^(?:LARGE|huge|Huge|Large)$/.test(g.size)?'section':'subsection',mid:/\\centering/.test(g.pre),text:outMath(g.text,x=>x.replace(/\\([%&#_])/g,'$1'))})(bigAlone(b.body));if(!o)return;
+  b.hd=true;b.body=hdMake(o);save();renderBlocks();scheduleOutput();
+}
 function rxParse(v,from,to){
   const out=[];let i=from,last=from;
   const text=end=>{if(end>last)out.push({t:'text',s:last,e:end});};
@@ -3678,13 +3799,18 @@ function rxParse(v,from,to){
     if(c==='\\'||c==='{'){
       const em=c==='\\'&&/^\\begin\{(align\*?|equation\*?|gather\*?)\}/.exec(v.slice(i,i+20));
       if(em){const tag='\\end{'+em[1]+'}',k=v.indexOf(tag,i);if(k>=0&&k+tag.length<=to){const e=k+tag.length;push({t:'math',s:i,e,w:3,body:v.slice(i,e)},e);continue;}}
+      const big=c==='{'||v.startsWith('\\textbf{',i)?layAtom(v,i,to):null;
+      if(big){push({t:'atom',s:i,e:big.e,m:[v.slice(i,big.e)],lay:big.k},big.e);continue;}
       RX_FMT.lastIndex=i;const m=c==='\\'&&RX_FMT.exec(v);
       if(m){const cs=i+m[0].length,cl=rxBrace(v,cs-1);if(cl>=0&&cl<to){push({t:'fmt',cmd:m[1],o:i,cs,c:cl,kids:rxParse(v,cs,cl)},cl+1);continue;}}
       RX_ATOM.lastIndex=i;const a=RX_ATOM.exec(v);
       if(a&&a[2]&&a[2]!=='center'){const o=i+7+a[2].length+1,k=optEnd(v,o);if(k>=0){a[3]=v.slice(o,k+1);a[0]=v.slice(i,k+1);}}
       if(a&&i+a[0].length<=to){push({t:'atom',s:i,e:i+a[0].length,m:a},i+a[0].length);continue;}
+      const lay=c==='\\'?layAtom(v,i,to):null;
+      if(lay){push({t:'atom',s:i,e:lay.e,m:[v.slice(i,lay.e)],lay:lay.k},lay.e);continue;}
       i+=c==='\\'?2:1;continue;
     }
+    if(c==='%'){const x=layAtom(v,i,to);push({t:'atom',s:i,e:x.e,m:[v.slice(i,x.e)],lay:'cm'},x.e);continue;}
     if(c==='$'){
       const w=v[i+1]==='$'?2:1;let j=i+w,close=-1;
       while(j<to){if(v[j]==='\\'){j+=2;continue;}if(v[j]==='$'&&(w===1||v[j+1]==='$')){close=j;break;}j++;}
@@ -4018,6 +4144,7 @@ function tbMount(el){
   tbSize(el);tbPaint(el);
 }
 function rxAtom(g){
+  if(g.lay)return layChip(g.lay,g.m[0]);
   const a=g.m,raw=a[0],mk=(cls,...k)=>h('span',{class:'rtm atom '+cls,contenteditable:'false','data-raw':raw,'data-ok':'1'},...k);
   if(raw.includes('\\end{tabular}')&&/^\\begin\{(?:center|tabular)\}/.test(raw)){const el=mk('tbl');tbMount(el);return el;}
   if(raw.startsWith('{{ref:'))return mk('figc refc','↪ '+refText(raw.slice(6,-2)));
@@ -6305,7 +6432,7 @@ function openList(atom){
       h('div',{class:'row'},h('button',{type:'button',class:'btn primary small',onclick:()=>apply(false)},'套用'),h('button',{type:'button',class:'btn small',onclick:()=>apply(true)},'套用並加一項'),h('button',{type:'button',class:'btn small',onclick:close},'取消'))));
   document.body.append(ov);name.focus();name.select();
 }
-document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('.rtv .rtm.atom.listhead');if(a){e.preventDefault();openList(a);}});
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('.rtv .rtm.atom.listhead');if(a){e.preventDefault();openList(a);return;}const c=e.target.closest&&e.target.closest('.rtv .laychip');if(c){e.preventDefault();openChip(c);}});
 document.querySelectorAll('.rtv').forEach(decorate);
 initAddBar();renderBlocks();scheduleOutput();
 
@@ -6669,10 +6796,11 @@ document.addEventListener('DOMContentLoaded',()=>HIST.reset());
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-27 11:04:46';
-const HANDOUT_REV='54';
+const HANDOUT_BUILD='2026-12-27 11:13:48';
+const HANDOUT_REV='55';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '左邊欄位裡的排版指令改成看得懂的小標籤，例如「↕ 空 1 公分」「── 換頁 ──」「⚙ 分數行距」，點一下就能改或看原始碼；放大的文字直接顯示成大字。沒改內容時 PDF 不變。',
   '每個區塊新增「這題排版」：圖可以選置中、文字右邊、文字左邊、和上一張並排，填圖寬，再用上下左右按鈕微調。觀念和解答的圖也適用。',
   '「這題排版」可以選「從新的一頁開始」或「和下一個區塊放在同一頁」。',
   '新增「標題」區塊：只填文字、選大小。標題會跟著下一個區塊，不會單獨留在頁尾。',
