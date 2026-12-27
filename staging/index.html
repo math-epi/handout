@@ -210,7 +210,7 @@ pre.code{margin:0;flex:1;min-height:200px;overflow:auto;border:1px solid var(--l
 .pv-example .bd,.pv-practice .bd{padding:6px 14px}
 .pv-solution{border-left:3px solid var(--pe);background:var(--psb);padding:6px 14px 6px;margin:2px 0 14px}
 .pv-solution>.ttl{display:block;color:var(--pe);font:700 14px var(--font-ui)}
-.pv-psol{border-left:3px solid var(--pp);background:var(--ppsb);padding:6px 12px;margin:2px 0 14px;font-size:13.5px}
+.pv-psol{border-left:3px solid var(--pp);background:var(--ppsb);padding:6px 12px;margin:2px 0 14px;font-size:var(--sfs,13.5px)}
 .pv-psol>.ttl{color:var(--pp);font:700 13.5px var(--font-ui)}
 .pv-blank .bw{visibility:hidden}
 .noblank{margin-top:8px}.noblank .opts{display:flex;flex-wrap:wrap;gap:4px 14px;margin:4px 0}
@@ -227,7 +227,7 @@ pre.code{margin:0;flex:1;min-height:200px;overflow:auto;border:1px solid var(--l
 .pv-ans{float:right;max-width:75%;margin-left:12px;text-align:right}
 .pv-paper .pv-ans p{margin:0}
 .pv-hidden{font:12px var(--font-ui);color:#999;margin:2px 0 14px}
-.pv-note{border:1px solid var(--pn);border-left:4px solid var(--pn);background:var(--pnb);border-radius:5px;padding:4px 12px;margin:10px 0;font-size:13.5px}
+.pv-note{border:1px solid var(--pn);border-left:4px solid var(--pn);background:var(--pnb);border-radius:5px;padding:4px 12px;margin:10px 0;font-size:var(--sfs,13.5px)}
 .pv-note>.ttl{color:var(--pn);margin-right:4px;font-family:var(--font-ui)}
 .pv-item{display:flex;gap:6px;margin:5px 0}
 .pv-item>.lab{flex:none;min-width:1.6em}
@@ -235,6 +235,9 @@ pre.code{margin:0;flex:1;min-height:200px;overflow:auto;border:1px solid var(--l
 .pv-item>.ct{flex:1;min-width:0}
 .pv-center,.pv-fig{text-align:center}
 .pv-fig img{max-width:min(340px,100%);height:auto}
+.pv-side{display:flex;flex-wrap:wrap;gap:4px calc(var(--cm,34.4px)*.4);align-items:flex-start;justify-content:center}
+.pv-side>.tx{flex:1 1 34%;min-width:34%}.pv-side>.fg{max-width:100%}
+.pv-side .sf{width:var(--fw,auto);max-width:100%;margin:4px auto}.pv-side .sf[style] img{width:100%!important;max-width:100%}
 .pv-break{border-top:1px dashed #999;margin:14px 0;text-align:center;font:11px var(--font-ui);color:#999}
 .pv-missing{color:#B42318}
 .pv-sec{font:700 16px var(--font-ui);margin:10px 0 4px}
@@ -454,6 +457,7 @@ body.fx-open #floatAdd,body.fx-open #wTag,body.fx-open .wtag{display:none!import
 .att-body select{width:100%;padding:9px 12px;border-radius:10px;font-size:15px}
 .att-list{display:flex;flex-wrap:wrap;gap:8px}.att-list:empty{display:none}
 .att-card{display:flex;flex-direction:column;gap:3px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:8px;padding:5px;max-width:150px}
+.att-side{display:flex;flex-direction:column;gap:3px;align-items:center;font-size:12px}.att-side select{max-width:138px;font-size:12px;padding:3px}.att-w{display:flex;gap:4px;align-items:center;color:#586379}.att-w[hidden]{display:none}.att-w input{width:58px;padding:2px 4px;font-size:12px}
 .att-card img{max-width:130px;max-height:90px;object-fit:contain}.att-ph{font-size:12px;color:var(--muted);padding:12px}
 .att-nm{font-size:12px;color:var(--muted);text-align:center;word-break:break-all}
 .att-drop{border:1.5px dashed var(--f-drop-line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px;align-items:flex-start;background:var(--f-drop)}
@@ -573,11 +577,18 @@ a.btn{text-decoration:none}
       <select id="cMathFont"><option value="stix">STIX Two Math（和考卷相同）</option><option value="cm">傳統字型（LaTeX 原本的數學字型）</option></select>
       <div class="hint">預覽、編譯成 PDF 和 Overleaf 都會用這裡選的字型。兩種字型的算式寬度不同，換了以後換行和分頁可能改變。</div>
     </div>
+    <div class="grid2" style="margin-top:12px">
+      <div class="field"><label for="cSmallSize">簡答、重要提醒的字級</label>
+        <select id="cSmallSize"><option value="">11 號，比內文小一點（預設）</option><option value="body">和內文相同（12 號）</option></select></div>
+      <div class="field"><label for="cFracGap">分數多的地方，上下兩行的間距</label>
+        <select id="cFracGap"><option value="">標準（預設）</option><option value="wide">寬鬆</option></select></div>
+    </div>
+    <div class="hint">選「和內文相同」或「寬鬆」後講義會變長，頁數可能增加。行距只影響 PDF，右邊預覽看不出差別。</div>
     <label class="check" style="margin-top:12px"><input type="checkbox" id="cShowTitle">在第一頁顯示大標題與編著者（\maketitle）</label>
     <label class="check" style="margin-top:8px"><input type="checkbox" id="cKeepUnit">整題不分頁（例題、類題連同詳解或留白放在同一頁）</label>
     <div class="hint">打勾：教師版和留白版換頁位置一致，但頁尾空白較多、頁數增加。整題超過一頁仍會跨頁。只影響 PDF 編譯結果，右邊預覽看不出差別。</div>
-    <label class="check" style="margin-top:8px"><input type="checkbox" id="cKeepHead">留白版：題目和空白不分在兩頁</label>
-    <div class="hint">沒勾「整題不分頁」時才能勾。頁尾只放得下題目時，題目移到下一頁，和空白（或簡答）放在一起；長的空白仍可從中間換頁，比較省紙。教師版不受影響。</div>
+    <label class="check" style="margin-top:8px"><input type="checkbox" id="cKeepHead">題目不切開，也不和空白（或解答）分在兩頁</label>
+    <div class="hint">沒勾「整題不分頁」時才能勾。頁尾放不下整個題目和解答（或空白）的開頭時，整個題目移到下一頁；長的解答和空白仍可從中間換頁，比「整題不分頁」省紙。教師版和留白版都適用。</div>
     <div class="pagestrip" aria-label="頁首頁尾預覽">
       <div class="row"><span id="pvHL"></span><span></span><span id="pvHR"></span></div>
       <div class="rule"></div>
@@ -794,7 +805,7 @@ let state=null;
 try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&o.v===1&&o.cfg&&Array.isArray(o.blocks))state=o;}}catch(e){}
 function migrateState(o){
   o.figs=o.figs||[];
-  o.cfg=o.cfg||{};if(!['show','hide','blank'].includes(o.cfg.psolMode))o.cfg.psolMode=(o.cfg.showPsol===false?'hide':'show');o.cfg.showPsol=o.cfg.psolMode==='show';o.cfg.showAns=o.cfg.showAns===true;o.cfg.ansBlankOnly=o.cfg.ansBlankOnly===true;o.cfg.keepHead=o.cfg.keepHead===true;o.cfg.blankMax=o.cfg.blankMax||'';if(!/^#[0-9a-f]{6}$/i.test(o.cfg.keyColor||''))o.cfg.keyColor=KEY_DEF;
+  o.cfg=o.cfg||{};if(!['show','hide','blank'].includes(o.cfg.psolMode))o.cfg.psolMode=(o.cfg.showPsol===false?'hide':'show');o.cfg.showPsol=o.cfg.psolMode==='show';o.cfg.showAns=o.cfg.showAns===true;o.cfg.ansBlankOnly=o.cfg.ansBlankOnly===true;o.cfg.keepHead=o.cfg.keepHead===true;o.cfg.smallSize=o.cfg.smallSize==='body'?'body':'';o.cfg.fracGap=o.cfg.fracGap==='wide'?'wide':'';o.cfg.blankMax=o.cfg.blankMax||'';if(!/^#[0-9a-f]{6}$/i.test(o.cfg.keyColor||''))o.cfg.keyColor=KEY_DEF;
   /* v1.3.44 以前的講義沒有這一項：換成 STIX，並記下還沒告訴老師（fontNote），按過提示的按鈕才清掉 */
   if(o.cfg.mathFont!=='stix'&&o.cfg.mathFont!=='cm'){o.cfg.mathFont='stix';o.cfg.fontNote=true;}
   if(!o.cfg.noBlank||typeof o.cfg.noBlank!=='object'||Array.isArray(o.cfg.noBlank))o.cfg.noBlank={};if(!o.cfg.labels||typeof o.cfg.labels!=='object')o.cfg.labels={};if(!Array.isArray(o.cfg.notes))o.cfg.notes=NOTE_DEF.slice();
@@ -817,6 +828,27 @@ function trimNl(s){return String(s||'').replace(/^\s*\n/,'').replace(/\s+$/,'');
 function optArg(s){s=String(s||'').trim();if(!s)return '';return s.includes(']')?'[{'+s+'}]':'['+s+']';}
 function imgTex(f){return '\\begin{center}\n\\includegraphics[width='+(Math.max(5,Math.min(100,parseFloat(f.width)||60))/100)+'\\linewidth]{'+f.file+'}\n\\end{center}';}
 function figTex(f){if(f.kind==='image')return imgTex(f);return '\\begin{center}\n\\begin{tikzpicture}[scale='+(f.scale||1)+',>=Stealth,line cap=round,line join=round]\n'+trimNl(f.body)+'\n\\end{tikzpicture}\n\\end{center}';}
+const canSide=(b,k)=>k==='body'&&!!b&&(b.kind==='example'||b.kind==='practice');
+/* 題目裡設成「文字右邊」的圖：抽出來交給 \\figside，其餘照舊 */
+function splitSide(b,k,t){
+  const figs=[];
+  if(canSide(b,k))t=String(t||'').replace(/\n?\{\{fig:(\d+)\}\}/g,(m,id)=>{const f=findFig(id);if(!f||!f.side)return m;if(!figs.includes(f))figs.push(f);return '';});
+  return {text:t,figs};
+}
+const sideW=f=>numStr(f.sideW,1,12);
+function sideTex(f){
+  const w=sideW(f),x=figTex(f).replace(/^\\begin\{center\}\n|\n\\end\{center\}$/g,'');
+  return w?'\\resizebox{'+w+'cm}{!}{%\n'+x+'}':x;
+}
+const FIGSIDE_TEX=String.raw`\providecommand{\figside}[2]{\par\begingroup
+  \sbox0{\begin{tabular}[t]{@{}c@{}}#1\end{tabular}}%
+  \ifdim\wd0>.65\linewidth
+    #2\par\vspace{6pt}{\centering\usebox0\par}%
+  \else
+    \noindent\begin{minipage}[t]{\dimexpr\linewidth-\wd0-4mm\relax}#2\par\end{minipage}\hfill
+    \raisebox{\dimexpr\ht\strutbox-\height\relax}{\usebox0}\par
+  \fi
+  \endgroup}`;
 function expandFigs(text,blk,used,warns){
   return trimNl(text).replace(/\{\{fig:(\d+)\}\}/g,(m,id)=>{
     const f=findFig(id);
@@ -898,7 +930,11 @@ function blocksTex(){
   for(const b of state.blocks){
     /* 掛載題庫來的題目：太寬的表格自動縮到版面寬度 */
     const fit=t=>b.bank?t.replace(/\\begin\{tabular\}[\s\S]*?\\end\{tabular\}/g,m=>'\\fitwidth{'+m+'}'):t;
-    const X=(t,k)=>wrapFmt(b,k,fit(expandFigs(t,b,used,warns)));
+    const X=(t,k)=>{
+      const sp=splitSide(b,k,t),x=fit(expandFigs(sp.text,b,used,warns));
+      sp.figs.forEach(f=>used.add(f.id));
+      return wrapFmt(b,k,sp.figs.length?'\\figside{'+sp.figs.map(sideTex).join('\\\\[6pt]\n')+'}{%\n'+x+'\n}':x);
+    };
     const below=ansBelow(b);
     const nb=t=>Number(blankH(b))>0?'\\setlength{\\blankset}{'+blankH(b)+'cm}\n'+nb1(t)+'\n\\setlength{\\blankset}{0cm}':nb1(t);
     const nb1=t=>noBlank(b)?'\\noblanktrue\n'+t+'\n\\noblankfalse':below?'\\ansbelowtrue\n'+t+'\n\\ansbelowfalse':t;
@@ -932,6 +968,7 @@ function blocksTex(){
   const defs=[['hlarge','large'],['hLarge','Large'],['hsmall','small']].filter(([n])=>tex.includes('\\'+n+'{')).map(([n,z])=>'\\providecommand{\\'+n+'}[1]{{\\'+z+' #1}}');
   if(tex.includes('\\zhnum*'))defs.push('\\makeatletter\n\\providecommand{\\zhnumber}[1]{\\ifcase#1\\or 一\\or 二\\or 三\\or 四\\or 五\\or 六\\or 七\\or 八\\or 九\\or 十\\or 十一\\or 十二\\fi}\n\\providecommand{\\zhnum}[1]{\\expandafter\\zhnumber\\csname c@#1\\endcsname}\n\\AddEnumerateCounter{\\zhnum}{\\zhnumber}{十二}\n\\makeatother');
   if(tex.includes('\\fitwidth{'))defs.push('\\providecommand{\\fitwidth}[1]{\\sbox0{#1}\\ifdim\\wd0>\\linewidth\\resizebox{\\linewidth}{!}{\\usebox0}\\else\\usebox0\\fi}');
+  if(tex.includes('\\figside{'))defs.push('% \\figside{圖}{文字}：圖放在文字右邊；圖寬超過六成五時改放在文字下面置中\n'+FIGSIDE_TEX);
   if(defs.length)tex='% 字級放大縮小、表格縮放\n'+defs.join('\n')+'\n\n'+tex;
   return {tex,warns,hasFig,hasImg:imgs.length>0};
 }
@@ -1168,8 +1205,8 @@ function mainTex(){
 \newif\ifshowans
 \showans${c.showAns?'true':'false'}
 
-% 【題目和空白不分開】（只在 \blankmodetrue 且 \keepunitfalse 時有作用）
-% 設為 \keepheadtrue  -> 頁尾只放得下題目、放不下空白（或簡答）的開頭時，題目一起移到下一頁；空白夠長時仍可從中間換頁
+% 【題目不切開，也不和解答或空白分開】（只在 \keepunitfalse 時有作用）
+% 設為 \keepheadtrue  -> 頁尾放不下整個題目和解答（或空白、簡答）的開頭時，整個題目移到下一頁；解答和空白夠長時仍可從中間換頁
 % 設為 \keepheadfalse -> 照一般方式換頁
 \newif\ifkeephead
 \keephead${c.keepHead?'true':'false'}
@@ -1193,6 +1230,9 @@ function mainTex(){
 \newif\ifstixmath
 \stixmath${c.mathFont==='cm'?'false':'true'}
 
+% 【簡答、重要提醒的字級】\fontsize{11pt}{16pt}\selectfont -> 11 號；改成 \normalsize -> 和內文相同
+\newcommand{\smallblockfont}{${c.smallSize==='body'?'\\normalsize':'\\fontsize{11pt}{16pt}\\selectfont'}}
+
 % 【重點文字的顏色】（內文用 \key{文字} 標重點：粗體加這個顏色），改這裡的色碼就會全部換色
 \newcommand{\keyColorCode}{${keyHex().slice(1)}}
 
@@ -1215,8 +1255,8 @@ ${c.inlineTheme?themeSelectTex():'\\input{theme-select}'}
 \usepackage[top=${marVal(c,'mTop')}cm, bottom=${marVal(c,'mBottom')}cm, left=${marVal(c,'mLeft')}cm, right=${marVal(c,'mRight')}cm, headheight=16pt]{geometry}
 \linespread{1.4}
 % 上下兩行有分數、根號等較高的算式時，至少留一點間距
-\setlength{\normallineskiplimit}{2pt}\setlength{\lineskiplimit}{2pt}
-\setlength{\normallineskip}{4pt}\setlength{\lineskip}{4pt}
+\setlength{\normallineskiplimit}{${c.fracGap==='wide'?4:2}pt}\setlength{\lineskiplimit}{${c.fracGap==='wide'?4:2}pt}
+\setlength{\normallineskip}{${c.fracGap==='wide'?7:4}pt}\setlength{\lineskip}{${c.fracGap==='wide'?7:4}pt}
 
 % =====================================================================
 % 2. 頁首與頁尾設定（fancyhdr + lastpage）
@@ -1432,7 +1472,7 @@ ${KEY_TEX}
   arc=1.5mm,
   top=8pt, bottom=8pt, left=12pt, right=12pt,
   before skip=10pt, after skip=10pt,
-  fontupper=\fontsize{11pt}{16pt}\selectfont,
+  fontupper=\smallblockfont,
   before upper={\noindent\textcolor{noteColor}{\sffamily\bfseries ★ #1：}}
 }
 
@@ -1466,7 +1506,7 @@ ${KEY_TEX}
   arc=1mm,
   top=7pt, bottom=8pt, left=12pt, right=12pt,
   before skip=2pt, after skip=14pt,
-  fontupper=\fontsize{11pt}{16pt}\selectfont
+  fontupper=\smallblockfont
 }}
 \NewEnviron{psolution}{%
   \ifshowpsol
@@ -1493,7 +1533,7 @@ ${KEY_TEX}
       \else
       \begin{tcolorbox}[psolbox]
       \settowidth{\anshead}{\sffamily\bfseries▸ \labPsol{}：}%
-      \blankLines{\fontsize{11pt}{16pt}\selectfont}{\noindent\textcolor{practiceColor}{\sffamily\bfseries▸ \labPsol{}：}}{\BODY}
+      \blankLines{\smallblockfont}{\noindent\textcolor{practiceColor}{\sffamily\bfseries▸ \labPsol{}：}}{\BODY}
       \end{tcolorbox}
       \fi
       \fi
@@ -1510,7 +1550,7 @@ ${KEY_TEX}
 \newsavebox{\qunitbox}
 \newlength{\qheadht}
 \newlength{\qunitneed}
-% 量「只有題目」和「整題」的高度；頁尾放得下題目、放不下空白的開頭，就先換頁
+% 量「只有題目」和「整題」的高度；頁尾放不下整個題目和解答（或空白）的開頭，就先換頁
 \newcommand{\bindhead}[1]{%
   \qunitSave
   \global\ansfirst=\z@
@@ -1521,16 +1561,17 @@ ${KEY_TEX}
     \RenewEnviron{solution}{}\RenewEnviron{psolution}{}#1\par\kern\z@}%
   \qheadht=\ht\qunitbox
   \qunitRestore
-  % 空白（或簡答）至少要放得下的高度：整塊，或標題＋簡答＋約三行
+  % 題目後面至少要放得下的高度：整塊；或空白的標題＋簡答＋約三行、詳解的標題＋約六行
   \advance\qunitneed by -\qheadht
-  \ifdim\qunitneed>15pt
-    \ifdim\qunitneed>\dimexpr100pt+\ansfirst\relax \qunitneed=\dimexpr100pt+\ansfirst\relax\relax \fi
-    \advance\qunitneed by \qheadht
-    \ifdim\qunitneed<\textheight \ifdim\pagetotal>\z@
-      \dimen@=\dimexpr\pagegoal-\pagetotal-\lastskip\relax\relax
-      \ifdim\dimen@<\qunitneed \ifdim\dimen@>\dimexpr\qheadht-20pt\relax \newpage \fi\fi
-    \fi\fi
-  \fi
+  \dimen@=\ifblankmode 100pt\else 160pt\fi
+  \advance\dimen@ by \ansfirst
+  \ifdim\qunitneed>\dimen@ \qunitneed=\dimen@ \fi
+  \ifdim\qunitneed<15pt \qunitneed=\z@ \fi % 後面只有間距，沒有解答
+  \advance\qunitneed by \qheadht
+  \ifdim\qunitneed<\textheight \ifdim\pagetotal>\z@
+    \dimen@=\dimexpr\pagegoal-\pagetotal-\lastskip\relax\relax
+    \ifdim\dimen@<\qunitneed \newpage \fi
+  \fi\fi
 }
 % 記下目前所有計數器（例題、類題、自訂題型、方程式…），整題要重排時全部還原，題號才不會跳號
 \newcommand{\qunitSave}{%
@@ -1552,7 +1593,7 @@ ${KEY_TEX}
     \noindent\usebox{\qunitbox}\par
   \fi
   \else
-    \ifblankmode\ifkeephead \bindhead{#1}\fi\fi
+    \ifkeephead \bindhead{#1}\fi
     #1\par
   \fi
 }{}
@@ -1769,7 +1810,7 @@ function longField(b,key,label,o,refreshCard){
     const rs=h('button',{type:'button',class:'btn small',onclick:()=>{delete b.fmt[key];sync();changed();}},'恢復預設');
     fmtBox.append(mk('字體大小',sz),mk('行距（倍數）',ls),mk('段落間距（pt）',ps),mk('表格列高（倍數）',as),
       h('div',{class:'field',style:'justify-content:flex-end'},rs),
-      h('div',{class:'hint',style:'grid-column:1/-1'},'只影響這個欄位的內容，沒填的項目沿用講義預設（行距 1.4）。重點小區塊內的字級固定為 11 pt，不受影響。表格列高只作用在表格與陣列，預覽不顯示。'));
+      h('div',{class:'hint',style:'grid-column:1/-1'},'只影響這個欄位的內容，沒填的項目沿用講義預設（行距 1.4）。重點小區塊內的字級由「⚙ 講義設定」決定（預設 11 pt），不受影響。表格列高只作用在表格與陣列，預覽不顯示。'));
     fb.onclick=()=>{fmtBox.hidden=!fmtBox.hidden;fb.setAttribute('aria-expanded',!fmtBox.hidden);};
     sync();tools.append(fb);
   }
@@ -2198,6 +2239,7 @@ function initLayoutPanel(){
   const st=$('#cShowTitle');st.onchange=()=>{state.cfg.showTitle=st.checked;changed();};
   const ku=$('#cKeepUnit');ku.onchange=()=>{state.cfg.keepUnit=ku.checked;syncKeep();changed();};
   const kh=$('#cKeepHead');kh.onchange=()=>{state.cfg.keepHead=kh.checked;changed();};
+  for(const [id,k] of [['#cSmallSize','smallSize'],['#cFracGap','fracGap']]){const el=$(id);el.onchange=()=>{state.cfg[k]=el.value;changed();};}
   const mf=$('#cMathFont');mf.onchange=()=>setMathFont(mf.value);
   $('#fontNoteOk').onclick=()=>setMathFont('stix');
   $('#fontNoteOld').onclick=()=>{setMathFont('cm');rxNote('已換回傳統字型。之後可以到「⚙ 講義設定」的「數學字型」再切換。');};
@@ -2469,7 +2511,7 @@ function texToHtml(src,blk){
 function pvVars(){
   const c=getColors(state.cfg.theme),v=k=>'#'+c[k];
   const pp=hexToRgb(c.practice);
-  return '--pkey:'+keyHex()+';--pc:'+v('concept')+';--pcb:'+v('conceptBg')+';--pe:'+v('example')+';--peb:'+v('exampleBg')+';--psb:'+v('solutionBg')+';--pn:'+v('note')+';--pnb:'+v('noteBg')+';--pp:'+v('practice')+';--ppb:'+v('practiceBg')+';--ppsb:'+v('psolBg')+';--pph:#'+tint('#'+c.practice,12);
+  return (state.cfg.smallSize==='body'?'--sfs:14.5px;':'')+'--pkey:'+keyHex()+';--pc:'+v('concept')+';--pcb:'+v('conceptBg')+';--pe:'+v('example')+';--peb:'+v('exampleBg')+';--psb:'+v('solutionBg')+';--pn:'+v('note')+';--pnb:'+v('noteBg')+';--pp:'+v('practice')+';--ppb:'+v('practiceBg')+';--ppsb:'+v('psolBg')+';--pph:#'+tint('#'+c.practice,12);
 }
 const pvAttr=(b,k)=>' data-pb="'+b.id+'" data-pf="'+k+'"';
 function pvBlock(b,num){
@@ -2477,7 +2519,12 @@ function pvBlock(b,num){
   const ansPv=k=>ansSrc?'<div class="pv-ans"'+pvAttr(b,k)+'>'+pvWrap(b,k,texToHtml(ansSrc,b))+'</div>':'',ansCls=ansSrc?' has-ans':'',gap=state.cfg.psolMode==='blank'&&noBlank(b),
     bwH=blankH(b)||capOf(),bwOpen='<div class="bw"'+(bwH?' style="'+(blankH(b)?'height':'max-height')+':'+'calc(var(--cm,34.4px)*'+bwH+');overflow:hidden"':'')+'>',
     gapZ='<div class="gapz" data-gap="'+b.id+'" title="上下拖曳調整這題的留白高度（連按兩下還原）"><span class="gapz-l">'+(blankH(b)?(noBlank(b)?'⇕ 不留空白':'⇕ '+blankH(b)+' 公分'):'⇕ 拖曳調整留白')+'</span></div>';
-  const X=(t,k)=>pvWrap(b,k,texToHtml(t,b)),opt=s=>s&&s.trim()?' '+escHtml(s.trim()):'';
+  const X=(t,k)=>{
+    const sp=splitSide(b,k,t),x=texToHtml(sp.text,b);
+    if(!sp.figs.length)return pvWrap(b,k,x);
+    const fg=sp.figs.map(f=>'<div class="sf"'+(sideW(f)?' style="--fw:calc(var(--cm,34.4px)*'+sideW(f)+')"':'')+'>'+texToHtml('{{fig:'+f.id+'}}',b)+'</div>').join('');
+    return pvWrap(b,k,'<div class="pv-side"><div class="tx">'+x+'</div><div class="fg">'+fg+'</div></div>');
+  },opt=s=>s&&s.trim()?' '+escHtml(s.trim()):'';
   if(b.kind==='concept')return '<div class="pv-concept"'+pvAttr(b,'body')+'><span class="pv-tab">'+escHtml(L('concept'))+'｜'+escHtml(b.title||'')+'</span>'+X(b.body,'body')+'</div>';
   if(b.kind==='example'){
     let h2='<div class="pv-example"'+pvAttr(b,'body')+'><div class="hd">'+escHtml(L('example'))+' '+num+opt(b.title)+'</div><div class="bd">'+X(b.body,'body')+'</div></div>';
@@ -2965,8 +3012,8 @@ function openSave(){
   const ver=h('select',{id:'saveVer'},...Object.entries(PSOL_TXT).map(([v,n])=>h('option',{value:v},n)));ver.value=state.cfg.psolMode;
   const keep=h('input',{type:'checkbox',id:'saveKeep'});keep.checked=state.cfg.keepUnit!==false;
   keep.addEventListener('change',()=>{state.cfg.keepUnit=keep.checked;syncKeep();headSync();changed();});
-  const head=h('input',{type:'checkbox',id:'saveKeepHead'}),headSync=()=>{head.checked=!!state.cfg.keepHead;head.disabled=keep.checked||ver.value!=='blank';};
-  head.addEventListener('change',()=>{state.cfg.keepHead=head.checked;syncKeep();changed();});ver.addEventListener('change',headSync);headSync();
+  const head=h('input',{type:'checkbox',id:'saveKeepHead'}),headSync=()=>{head.checked=!!state.cfg.keepHead;head.disabled=keep.checked;};
+  head.addEventListener('change',()=>{state.cfg.keepHead=head.checked;syncKeep();changed();});headSync();
   const ans=h('input',{type:'checkbox',id:'saveAns'});ans.checked=!!state.cfg.showAns;ans.disabled=ver.value!=='blank';
   ans.addEventListener('change',()=>{state.cfg.showAns=ans.checked;$('#cShowAns').checked=ans.checked;changed();});
   ver.addEventListener('change',()=>{ans.disabled=ver.value!=='blank';});
@@ -2993,7 +3040,7 @@ function openSave(){
     h('div',{class:'savever'},h('label',{for:'saveVer'},h('b',{},'輸出版本（類題解析）')),ver,h('div',{class:'hint'},'用在 PDF、列印、zip、main.tex。')),
     h('div',{},h('label',{class:'check'},ans,'顯示簡答（印在作答空白右上角）'),h('div',{class:'hint'},'版本選「留白（課堂筆記版）」才能勾。不勾是全空白；類題只印答案，不印「提示」。'),nbBox),
     h('div',{},h('label',{class:'check'},keep,'整題不分頁'),h('div',{class:'hint'},'例題、類題連同詳解（或留白）放在同一頁；取消打勾比較省紙。用在 PDF、zip、main.tex。'),
-      h('label',{class:'check',style:'margin-top:6px'},head,'題目和空白不分在兩頁'),h('div',{class:'hint'},'留白版、沒勾「整題不分頁」時才能勾。頁尾只放得下題目時，題目移到下一頁；長的空白仍可從中間換頁。')),
+      h('label',{class:'check',style:'margin-top:6px'},head,'題目不切開，也不和空白（或解答）分在兩頁'),h('div',{class:'hint'},'沒勾「整題不分頁」時才能勾。頁尾放不下整個題目和解答（或空白）的開頭時，整個題目移到下一頁；長的解答和空白仍可從中間換頁。')),
     row(btn('下載 Overleaf 專案（.zip）',()=>put('_overleaf.zip',overleafZip(ver.value),'Overleaf：New Project → Upload Project，選這個 zip，編譯器選 XeLaTeX'),false,'saveZip'),'內含 main.tex、theme-select.tex、colorthemes.tex、附圖圖片與講義檔。整包上傳到 Overleaf 即可編譯；這個 zip 也能用「開啟舊檔」開回來改。'),
     row(btn('只下載 main.tex',()=>put('.tex',new Blob([singleTex(ver.value)],{type:'text/plain'})),false,'saveTex'),'單一檔案（配色已寫在裡面），不含圖片，不能開回本工具。'));
   const x=h('button',{type:'button',class:'btn',onclick:close,title:'關閉（Esc）'},'關閉 ✕');
@@ -3018,7 +3065,7 @@ function fullRender(){
   $('#cPageFmt').value=c.pageFmt;$('#cShowTitle').checked=c.showTitle;syncKeep();showFontNote();$('#cInline').checked=!!c.inlineTheme;
   $('#psolOn').setAttribute('aria-pressed',c.psolMode==='show');$('#psolOff').setAttribute('aria-pressed',c.psolMode==='hide');$('#psolBlank').setAttribute('aria-pressed',c.psolMode==='blank');
   $('#cShowAns').checked=!!c.showAns;$('#cShowAns').disabled=c.psolMode!=='blank';if(window.drawNoBlank)drawNoBlank();
-  $('#cuConcept').value=c.custom.concept;$('#cuExample').value=c.custom.example;$('#cuNote').value=c.custom.note;$('#cuPractice').value=c.custom.practice;$('#cKeyColor').value=keyHex();
+  $('#cuConcept').value=c.custom.concept;$('#cuExample').value=c.custom.example;$('#cuNote').value=c.custom.note;$('#cuPractice').value=c.custom.practice;$('#cKeyColor').value=keyHex();$('#cSmallSize').value=c.smallSize||'';$('#cFracGap').value=c.fracGap||'';
   renderStrip();renderThemes();applyThemeVars();renderLabels();initAddBar();renderLib();renderBlocks();renderOutput();
 }
 
@@ -4498,6 +4545,16 @@ function figEnsureSvg(f){
   };
   const detach=(ta,id)=>setVal(ta,ta.value.replace(new RegExp('\\n?\\{\\{fig:'+id+'\\}\\}','g'),'').replace(/^\n+/,''));
   const thumb=f=>f.kind==='image'?(/^data:image/.test(f.data)?f.data:''):(f.svg?svgUrl(f.svg):'');
+  /* 圖的位置：置中，或放在題目文字右邊（可填寬度）。設定跟著圖走 */
+  function sidePick(f){
+    const pos=h('select',{'aria-label':'圖 '+f.id+' 的位置'},h('option',{value:''},'文字下方置中'),h('option',{value:'r'},'文字右邊'));pos.value=f.side?'r':'';
+    const w=h('input',{type:'number',min:'1',max:'12',step:'0.5',placeholder:'原寬','aria-label':'圖寬（公分）',value:f.sideW||''}),box=h('label',{class:'att-w'},'寬',w,'公分');
+    box.hidden=!f.side;
+    const upd=()=>{rows.forEach(r=>r._ref&&r.isConnected&&r!==pos.closest('.att-row')&&r._ref());changed();};
+    pos.onchange=()=>{if(pos.value){f.side=true;if(f.kind==='image'&&!f.sideW)f.sideW=w.value='5';}else delete f.side;box.hidden=!f.side;upd();};
+    w.oninput=()=>{if(w.value)f.sideW=w.value;else delete f.sideW;changed();};
+    return h('span',{class:'att-side'},pos,box);
+  }
   window.__attachRow=function(b,key,ta){
     const list=h('div',{class:'att-list'});
     const msg=h('div',{class:'hint'});
@@ -4540,6 +4597,7 @@ function figEnsureSvg(f){
         return h('span',{class:'att-card'},
           src?h('img',{src,alt:'圖 '+id}):h('span',{class:'att-ph'},f?'無預覽':'找不到'),
           h('span',{class:'att-nm'},'圖 '+id+(f&&f.name?'｜'+f.name:'')),
+          f&&canSide(b,key)?sidePick(f):null,
           h('button',{type:'button',class:'btn small',title:'從這個欄位移除（圖仍留在圖庫）',onclick:()=>detach(ta,id)},'移除'));
       }));
       const open=state.figs.filter(f=>!ids.includes(String(f.id)));
@@ -4787,7 +4845,7 @@ const HIST=(()=>{
     if(snap().c!==cur.c)draw();else commit();
   }
   /* 重畫全部題目很慢（六十題約一秒）：只動到題目內文或頁首、邊界這類設定時，沒變的卡片照留，只換有變的那幾張 */
-  const TEXT=new Set(['body','ans','sol','psol','blankH']),LIGHT=new Set(['hdrLeft','hdrRight','ftrLeft','ftrRight','pageFmt','showTitle','keepUnit','keepHead','inlineTheme','boxes','blankMax','mTop','mBottom','mLeft','mRight','mShow','fontNote','keyColor']);
+  const TEXT=new Set(['body','ans','sol','psol','blankH']),LIGHT=new Set(['hdrLeft','hdrRight','ftrLeft','ftrRight','pageFmt','showTitle','keepUnit','keepHead','inlineTheme','boxes','blankMax','mTop','mBottom','mLeft','mRight','mShow','fontNote','keyColor','smallSize','fracGap']);
   function reuse(old){
     const no=(o,set)=>core(Object.fromEntries(Object.entries(o).filter(([k])=>!set.has(k)).sort(([a],[b])=>a<b?-1:1)));
     if(old.blocks.length!==state.blocks.length||core(old.figs)!==core(state.figs)||no(old.cfg,LIGHT)!==no(state.cfg,LIGHT))return null;
@@ -5084,7 +5142,7 @@ function boxOpts(kind,titleTex){
   else if(frame==='none')L.push('frame hidden','boxrule=0pt');
   else{L.push('boxrule='+w+'pt');if(kind==='note'&&!frame)L.push('borderline west={'+Math.max(3,w*3)+'pt}{0pt}{'+C+'}');}
   if(kind==='note'){
-    L.push('top=8pt, bottom=8pt, left=12pt, right=12pt','before skip=10pt, after skip=10pt','fontupper=\\fontsize{11pt}{16pt}\\selectfont',
+    L.push('top=8pt, bottom=8pt, left=12pt, right=12pt','before skip=10pt, after skip=10pt','fontupper=\\smallblockfont',
       'before upper={\\noindent\\textcolor{'+C+'}{\\sffamily\\bfseries ★ #1：}}');
     return L;
   }
@@ -5619,7 +5677,7 @@ function toEntry(b){
   for(const id of used){const f=findFig(id);if(f)e.figs.push(JSON.parse(JSON.stringify(f)));}
   return e;
 }
-const sameFig=(a,b)=>['kind','data','body','svg','width','scale'].every(k=>a[k]===b[k]);
+const sameFig=(a,b)=>['kind','data','body','svg','width','scale','side','sideW'].every(k=>a[k]===b[k]);
 function fromEntry(e){
   let kind=e.kind;
   if(e.type){
@@ -5906,10 +5964,13 @@ HIST.reset();
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-27 09:12:23';
-const HANDOUT_REV='50';
+const HANDOUT_BUILD='2026-12-27 09:18:10';
+const HANDOUT_REV='51';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '例題、類題的圖可以放在題目文字右邊：在題目欄位的「附圖／表格」裡，每張圖選「文字右邊」，可以填寬度。圖太寬時會自動改回文字下方置中。預設和原本一樣置中。',
+  '「題目和空白不分在兩頁」改成「題目不切開，也不和空白（或解答）分在兩頁」：題目框不會被切成兩頁，教師版也適用。同樣要先取消「整題不分頁」才能勾，預設不勾。',
+  '「⚙ 講義設定」新增兩個選項：簡答、重要提醒的字級可以改成和內文相同；分數多的地方，上下兩行的間距可以改成寬鬆。預設都和原本一樣。',
   '新增「重點」按鈕：選取文字後按一下，左邊欄位、預覽、PDF 和 Overleaf 都會變成粗體加重點色。顏色在「⚙ 講義設定」的「區塊配色」裡調整。',
   '內文用 \\textcolor 設的顏色，左邊欄位和預覽現在會直接顯示顏色，不再是一串指令或變成黑色。',
   '修正：預覽裡 (1)、1. 這類短編號離文字太遠；自由 LaTeX 欄位下方多出一個「null」。',
