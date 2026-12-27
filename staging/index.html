@@ -2462,8 +2462,9 @@ function plainTitle(t,max,rich){
   t=t.replace(/\\end\{[a-zA-Z*]+\}/g,' ');
   for(let m,g=0;g<60&&(m=/\\begin\{[a-zA-Z*]+\}\s*/.exec(t));g++){let e=m.index+m[0].length;if(t[e]==='['){let d=0;for(;e<t.length;e++){if(t[e]==='\\')e++;else if(t[e]==='{')d++;else if(t[e]==='}')d--;else if(t[e]===']'&&!d){e++;break;}}}t=t.slice(0,m.index)+' '+t.slice(e);}
   for(let w='',g=0;w!==t&&g<8;g++){w=t;t=t.replace(/\\(?:[vh]space\*?|setlength|addtolength|renewcommand|fontsize|linespread|label|textcolor(?:\[[^\]]*\])?|color(?:\[[^\]]*\])?|bgc|fsz|ind)\s*(?:\{[^{}]*\})/g,m=>/^\\(?:setlength|addtolength|renewcommand|fontsize)/.test(m)?'\\ptdrop':'').replace(/\\ptdrop\s*(?:\{[^{}]*\})?/g,'');}
+  t=t.replace(/\\(?:(?:normal)?lineskip(?:limit)?|parskip|parindent|baselineskip)(?![a-zA-Z])\s*=?\s*-?[\d.]+\s*(?:pt|cm|mm|em|ex)/g,'');
   t=t.replace(/\\\\(?:\[[^\]]*\])?/g,' ').replace(/\\(?:item)(?![a-zA-Z])(?:\[[^\]]*\])?/g,' ').replace(/\\[a-zA-Z]+\*?/g,'').replace(/\\([%&#_{}])/g,'\u0005$1').replace(/\\./g,' ').replace(/(?<!\u0005)[{}]/g,'').replace(/\u0005/g,'').replace(/~/g,' ').replace(/\u0004/g,'$');
-  t=t.replace(/\u0002(\d+)\u0003/g,(m,k)=>M[k]).replace(/向量\s*\u0001/g,'向量').replace(/\u0001/g,'向量').replace(/\s+/g,' ').trim();
+  t=t.replace(/\u0002(\d+)\u0003/g,(m,k)=>M[k]).replace(/向量\s*\u0001/g,'向量').replace(/\u0001/g,'向量').replace(/\s+/g,x=>/^\u3000+$/.test(x)?x:' ').trim();
   const c=[...t];return max&&c.length>max?c.slice(0,max).join('')+'…':t;
 }
 /* 標題列用：次方、下標用真的上下標 */
@@ -2539,7 +2540,7 @@ function blockCard(b,num){
   const idx=state.blocks.indexOf(b);
   const pos=h('input',{type:'number',class:'pos ord-only',min:'1',max:String(state.blocks.length),value:idx+1,'aria-label':'移到第幾個'});
   pos.onchange=()=>moveTo(b,(parseInt(pos.value,10)||idx+1)-1);
-  const T=[titleNodes(b.title||'',80),titleNodes(b.body,80)].find(x=>x.length),label=T||(/\{\{fig:/.test(b.body||'')?'（只有圖）':/\\(?:newpage|clearpage)/.test(b.body||'')?'換頁':'');
+  const T=[titleNodes(b.title||'',80),titleNodes(b.body,80)].find(x=>x.length),label=T||(/\{\{fig:/.test(b.body||'')?'（只有圖）':/\\(?:newpage|clearpage)/.test(b.body||'')?'換頁':b.kind==='raw'&&!b.hd&&(b.body||'').trim()?'排版指令':'');
   const head=h('div',{class:'blk-h'},
     grip,
     h('span',{class:'chip'},K.label+(num?' '+num:'')),
@@ -6795,7 +6796,7 @@ document.addEventListener('DOMContentLoaded',()=>HIST.reset());
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-27 11:10:24';
+const HANDOUT_BUILD='2026-12-27 11:13:48';
 const HANDOUT_REV='55';
 (function(){
 const LOG=[{v:'1.3',items:[
