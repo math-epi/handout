@@ -862,14 +862,19 @@ function shortAnsSrc(b){
   const a=ok?cut:all;
   return a.replace(/\\textbf\{\s*(?:Ans|提示)\s*[：:]?\s*\}|\\\\|\s/g,'')?a:'';
 }
+/* 類題同時有簡答和詳解：簡答改印在詳解空白的右上角，不另外占一列 */
+const ansBelow=b=>b.kind==='practice'&&!!state.cfg.showAns&&!noBlank(b)&&!!trimNl(b.psol).trim()&&!!trimNl(b.sol).trim();
+/* 離開「類題簡答」框後，答案前面要有字樣；自己寫了 Ans、答案、簡答就不加 */
+const ansLabeled=t=>!t||/^[\s{]*(?:\\[a-zA-Z]+\{?\s*)*(?:Ans|答|簡答)/i.test(t)?t:'\\textbf{簡答：}'+t;
 function blocksTex(){
   const out=[],warns=[],used=new Set();let ex=0,pr=0,hasFig=false;
   for(const b of state.blocks){
     /* 掛載題庫來的題目：太寬的表格自動縮到版面寬度 */
     const fit=t=>b.bank?t.replace(/\\begin\{tabular\}[\s\S]*?\\end\{tabular\}/g,m=>'\\fitwidth{'+m+'}'):t;
     const X=(t,k)=>wrapFmt(b,k,fit(expandFigs(t,b,used,warns)));
-    const nb=t=>noBlank(b)?'\\noblanktrue\n'+t+'\n\\noblankfalse':t;
-    const sa=k=>{const t=state.cfg.showAns?shortAnsSrc(b):'';return t?'\\shortans{'+wrapFmt(b,k,fit(expandFigs(t,b,used,[])))+'\n}%\n':'';};
+    const below=ansBelow(b);
+    const nb=t=>noBlank(b)?'\\noblanktrue\n'+t+'\n\\noblankfalse':below?'\\ansbelowtrue\n'+t+'\n\\ansbelowfalse':t;
+    const sa=k=>{const t=state.cfg.showAns?(below?ansLabeled(shortAnsSrc(b)):shortAnsSrc(b)):'';return t?'\\shortans{'+wrapFmt(b,k,fit(expandFigs(t,b,used,[])))+'\n}%\n':'';};
     if(b.kind==='concept'){
       out.push('% --- 觀念講解 ---\n\\begin{concept}{'+(b.title||L('concept'))+'}\n'+X(b.body,'body')+'\n\\end{concept}');
     }else if(b.kind==='example'){
@@ -881,9 +886,9 @@ function blocksTex(){
     }else if(b.kind==='practice'){
       pr++;
       let s='% --- 類題演練 '+pr+' ---\n\\begin{practice}'+optArg(b.title)+'\n'+X(b.body,'body')+'\n\\end{practice}';
-      if(trimNl(b.psol))s+='\n\n\\begin{psolution}\n'+sa('psol')+X(b.psol,'psol')+'\n\\end{psolution}';
+      if(trimNl(b.psol))s+='\n\n\\begin{psolution}\n'+(below?'':sa('psol'))+X(b.psol,'psol')+'\n\\end{psolution}';
       /* 學生版不顯示類題詳解；留白版留空行 */
-      if(trimNl(b.sol))s+='\n\n'+(noBlank(b)?'\\ifshowpsol':'\\ifnum0\\ifshowpsol1\\fi\\ifblankmode1\\fi>0')+'\n\\begin{solution}\n'+X(b.sol,'sol')+'\n\\end{solution}\n\\fi';
+      if(trimNl(b.sol))s+='\n\n'+(noBlank(b)?'\\ifshowpsol':'\\ifnum0\\ifshowpsol1\\fi\\ifblankmode1\\fi>0')+'\n\\begin{solution}\n'+(below?sa('psol'):'')+X(b.sol,'sol')+'\n\\end{solution}\n\\fi';
       out.push(nb(unit(s)));
     }else if(b.kind==='note'){
       out.push('% --- 重點小區塊 ---\n\\begin{note}'+optArg(b.title)+'\n'+X(b.body,'body')+'\n\\end{note}');
@@ -1051,6 +1056,7 @@ function bodyOnly(){
   if(r.tex.includes('\\arraybackslash'))head+='% 本段表格有設定欄寬，導言區需有：\\usepackage{array}\n';
   head+='% 類題簡答由導言區的 \\showpsoltrue / \\showpsolfalse 控制；課堂筆記版（留白）另需 \\blankmodetrue（目前設定：'+PSOL_TXT[state.cfg.psolMode]+'）\n% 留白版需要導言區有 \\blankLines 與新版的 solution、psolution 環境，請直接使用 main.tex 的定義\n\n';
   if(r.tex.includes('\\shortans{'))head+='% 「顯示簡答」要用 main.tex 的導言區（另需 \\showanstrue）；舊導言區沒有 \\shortans 時，下面這行讓它照常編譯，但不會印出簡答\n\\providecommand{\\shortans}[1]{}\n';
+  if(r.tex.includes('\\ansbelowtrue'))head+='% 舊導言區沒有 \\ansbelowtrue 時，下面這行讓它照常編譯\n\\expandafter\\ifx\\csname ansbelowtrue\\endcsname\\relax\\expandafter\\newif\\csname ifansbelow\\endcsname\\fi\n';
   if(r.tex.includes('\\noblanktrue'))head+='% 「不留作答空白」要用 main.tex 的導言區；舊導言區沒有 \\noblanktrue 時，下面這行讓它照常編譯，但仍會留空白\n\\expandafter\\ifx\\csname noblanktrue\\endcsname\\relax\\expandafter\\newif\\csname ifnoblank\\endcsname\\fi\n';
   if(r.tex.includes('\\begin{qunit}'))head+='% 「整題不分頁」要用 main.tex 的導言區；舊導言區沒有 qunit 時，下面這行讓它照常編譯\n\\ifdefined\\qunit\\else\\newenvironment{qunit}{}{}\\fi\n';
   return {tex:head+r.tex+'\n',warns:r.warns};
@@ -1301,6 +1307,10 @@ ${c.inlineTheme?themesTex():'\\input{colorthemes}'}
 % 不留作答空白的題目：題目前面寫 \noblanktrue，後面寫 \noblankfalse
 % \blankmodetrue 時，這些題目只印 \shortans 的簡答；沒有簡答或 \showansfalse 就什麼都不印
 \newif\ifnoblank
+% 類題同時有簡答和詳解時，把簡答印在詳解空白的右上角：題目前面寫 \ansbelowtrue，後面寫 \ansbelowfalse，
+% \shortans 改寫在 solution 的第一行。\blankmodetrue 且 \showanstrue 時，簡答框不印，它的高度併入詳解的空白，換頁位置不變
+\newif\ifansbelow
+\newlength{\extrablank}
 \newcommand{\getans}[1]{% 從解答內容裡取出 \shortans（存在 \anstext），其餘不印
   \global\setbox\ansbox\box\voidb@x
   \setbox\blankbox\vbox{\hsize=\linewidth #1\par}%
@@ -1325,6 +1335,7 @@ ${c.inlineTheme?themesTex():'\\input{colorthemes}'}
   \global\blankrest=\dimexpr\ht\blankbox-\ht\blankheadbox\relax
   \relax % 少了這個，上一行會提早展開下面的 \ifdim，拿到舊的 \blankrest
   \ifdim\ansneed>\blankrest \global\blankrest=\ansneed \fi % 簡答比空白還高時，空白加高到放得下
+  \global\advance\blankrest by \extrablank \global\extrablank=\z@
   \putans#2\par
   % 分成一行一行的空白，跨頁時才能從中間斷開
   \@whiledim\blankrest>\baselineskip\do{\nointerlineskip\vbox to\baselineskip{\hbox to\linewidth{}\vss}%
@@ -1433,10 +1444,19 @@ ${c.inlineTheme?themesTex():'\\input{colorthemes}'}
           \end{tcolorbox}
         \fi
       \else
+      \ifnum0\ifansbelow\ifshowans1\fi\fi>0
+        \setbox\blankbox\vbox{\hsize=\linewidth \tcbset{breakable/.style={}}%
+          \begin{tcolorbox}[psolbox, before skip=0pt, after skip=0pt]
+          \noindent\textcolor{practiceColor}{\sffamily\bfseries▸ \labPsol{}：}\BODY
+          \end{tcolorbox}}%
+        \global\extrablank=\dimexpr\ht\blankbox+\dp\blankbox+14pt\relax
+        \relax
+      \else
       \begin{tcolorbox}[psolbox]
       \settowidth{\anshead}{\sffamily\bfseries▸ \labPsol{}：}%
       \blankLines{\fontsize{11pt}{16pt}\selectfont}{\noindent\textcolor{practiceColor}{\sffamily\bfseries▸ \labPsol{}：}}{\BODY}
       \end{tcolorbox}
+      \fi
       \fi
     \else
       \vspace{14pt}
@@ -2369,7 +2389,7 @@ function pvVars(){
 }
 const pvAttr=(b,k)=>' data-pb="'+b.id+'" data-pf="'+k+'"';
 function pvBlock(b,num){
-  const ansSrc=state.cfg.psolMode==='blank'&&state.cfg.showAns?shortAnsSrc(b):'';
+  const below=state.cfg.psolMode==='blank'&&ansBelow(b),ansSrc=state.cfg.psolMode==='blank'&&state.cfg.showAns?(below?ansLabeled(shortAnsSrc(b)):shortAnsSrc(b)):'';
   const ansPv=k=>ansSrc?'<div class="pv-ans"'+pvAttr(b,k)+'>'+pvWrap(b,k,texToHtml(ansSrc,b))+'</div>':'',ansCls=ansSrc?' has-ans':'',gap=state.cfg.psolMode==='blank'&&noBlank(b);
   const X=(t,k)=>pvWrap(b,k,texToHtml(t,b)),opt=s=>s&&s.trim()?' '+escHtml(s.trim()):'';
   if(b.kind==='concept')return '<div class="pv-concept"'+pvAttr(b,'body')+'><span class="pv-tab">'+escHtml(L('concept'))+'｜'+escHtml(b.title||'')+'</span>'+X(b.body,'body')+'</div>';
@@ -2386,7 +2406,7 @@ function pvBlock(b,num){
   if(b.kind==='practice'){
     let h2='<div class="pv-practice"'+pvAttr(b,'body')+'><div class="hd">'+escHtml(L('practice'))+' '+num+opt(b.title)+'</div><div class="bd">'+X(b.body,'body')+'</div></div>';
     if(gap)return h2+(ansSrc?'<div class="pv-psol"'+pvAttr(b,'psol')+'><span class="ttl">▸ '+escHtml(L('psol'))+'：</span>'+pvWrap(b,'psol',texToHtml(ansSrc,b))+'</div>':'<div class="pv-gap"></div>');
-    if((b.psol||'').trim()){
+    if((b.psol||'').trim()&&!below){
       const pm=state.cfg.psolMode;
       if(pm==='show')h2+='<div class="pv-psol"'+pvAttr(b,'psol')+'><span class="ttl">▸ '+escHtml(L('psol'))+'：</span>'+X(b.psol,'psol')+'</div>';
       else if(pm==='blank')h2+='<div class="pv-psol pv-blank'+ansCls+'"'+pvAttr(b,'psol')+'>'+ansPv('psol')+'<span class="ttl">▸ '+escHtml(L('psol'))+'：</span><div class="bw">'+X(b.psol,'psol')+'</div></div>';
@@ -2394,7 +2414,7 @@ function pvBlock(b,num){
     }
     if((b.sol||'').trim()&&state.cfg.psolMode!=='hide'){
       const bl=state.cfg.psolMode==='blank';
-      h2+='<div class="pv-solution'+(bl?' pv-blank':'')+'"'+pvAttr(b,'sol')+'><span class="ttl">【'+escHtml(L('solution'))+'】</span>'+(bl?'<div class="bw">'+X(b.sol,'sol')+'</div>':X(b.sol,'sol'))+'</div>';
+      h2+='<div class="pv-solution'+(bl?' pv-blank'+(below?ansCls:''):'')+'"'+pvAttr(b,'sol')+'>'+(below?ansPv('psol'):'')+'<span class="ttl">【'+escHtml(L('solution'))+'】</span>'+(bl?'<div class="bw">'+X(b.sol,'sol')+'</div>':X(b.sol,'sol'))+'</div>';
     }
     return h2;
   }
@@ -5621,10 +5641,11 @@ applyWords();refresh();renderLabels();refreshNoteSelects();initAddBar();renderBl
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-27 08:05:00';
-const HANDOUT_REV='44';
+const HANDOUT_BUILD='2026-12-27 08:25:00';
+const HANDOUT_REV='45';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '修正：留白版勾「顯示簡答」時，同時有簡答和詳解的類題，簡答會另外印成一列；現在印在詳解空白的右上角，換頁位置不變。',
   '數學字型換成和考卷排版工作台相同的 STIX Two Math，預覽、編譯成 PDF 和 Overleaf 都一樣。打開舊講義時會提示字型已更換；想用原本的字型，到「⚙ 講義設定」的「數學字型」選「傳統字型」。',
   '修正：寫在數學式裡的 ①②、中文等，在編譯出的 PDF 裡會消失，現在會正常印出。',
   '留白（課堂筆記版）可以選哪些題型要留作答空白：例題、類題、習題等各自打勾（「講義設定」和「列印 / 存檔」裡都有）；不留空白的題型只印簡答，沒勾「顯示簡答」就只印題目。預設全部留白，和原本一樣。',
