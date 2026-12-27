@@ -2210,7 +2210,7 @@ function renderThemes(){
   const grid=$('#themeGrid');grid.replaceChildren();
   const all=THEMES.map(t=>({id:t.id,name:t.name,desc:t.desc,c:t.c})).concat({id:'custom',name:'自訂',desc:'自選四個主色',c:customColors(state.cfg.custom)});
   for(const t of all){
-    const b=h('button',{type:'button',class:'tc','aria-pressed':state.cfg.theme===t.id},h('b',{},t.name),h('small',{},t.desc),paperPreview(t.c));
+    const b=h('button',{type:'button',class:'tc','aria-pressed':String(state.cfg.theme===t.id)},h('b',{},t.name),h('small',{},t.desc),paperPreview(t.c));
     b.onclick=()=>{state.cfg.theme=t.id;save();renderThemes();applyThemeVars();renderBlocks();scheduleOutput();};
     grid.append(b);
   }
@@ -4967,7 +4967,7 @@ const HIST=(()=>{
       if(!list.some(b=>b.id===cur))cur=list.length?list[0].id:null;
       const nums=counters(),b=state.blocks.find(x=>x.id===cur);
       tabs.replaceChildren(...TABS().filter(k=>k!=='other'||tab==='other'||state.blocks.some(x=>tabOf(x)==='other')).map(k=>h('button',{type:'button',role:'tab','aria-selected':String(k===tab),onclick:()=>{tab=k;const l=inTab();cur=l.length?l[0].id:null;lastFocusB=cur;show();edit.scrollTop=0;}},tabName(k)+' '+state.blocks.filter(x=>tabOf(x)===k).length)));
-      chips.replaceChildren(...list.map(x=>h('button',{type:'button',class:'btn small','aria-pressed':x.id===cur,style:'--kc:var('+KIND[x.kind].color+')',onclick:()=>go(x.id)},name(x)+(nums[x.id]?' '+nums[x.id]:''))));
+      chips.replaceChildren(...list.map(x=>h('button',{type:'button',class:'btn small','aria-pressed':String(x.id===cur),style:'--kc:var('+KIND[x.kind].color+')',onclick:()=>go(x.id)},name(x)+(nums[x.id]?' '+nums[x.id]:''))));
       if(!list.length)chips.append(h('span',{class:'hint'},'還沒有'+tabName(tab)+'，按上面的「＋」新增。'));
       addBtn.textContent='＋ 新增'+(tab==='other'?L('note'):tabName(tab));
       addBtn.style.setProperty('--kc','var('+kindColor(tab==='other'?'note':tab)+')');
@@ -5964,10 +5964,11 @@ HIST.reset();
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-27 09:18:10';
-const HANDOUT_REV='51';
+const HANDOUT_BUILD='2026-12-27 09:27:09';
+const HANDOUT_REV='52';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '修正：「區塊配色」選中的配色沒有外框、「專注寫講義」上方目前這一題的按鈕沒有變色。',
   '例題、類題的圖可以放在題目文字右邊：在題目欄位的「附圖／表格」裡，每張圖選「文字右邊」，可以填寬度。圖太寬時會自動改回文字下方置中。預設和原本一樣置中。',
   '「題目和空白不分在兩頁」改成「題目不切開，也不和空白（或解答）分在兩頁」：題目框不會被切成兩頁，教師版也適用。同樣要先取消「整題不分頁」才能勾，預設不勾。',
   '「⚙ 講義設定」新增兩個選項：簡答、重要提醒的字級可以改成和內文相同；分數多的地方，上下兩行的間距可以改成寬鬆。預設都和原本一樣。',
