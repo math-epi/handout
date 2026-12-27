@@ -7884,10 +7884,11 @@ document.addEventListener('DOMContentLoaded',()=>HIST.reset());
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-27 15:49:28';
-const HANDOUT_REV='67';
+const HANDOUT_BUILD='2026-12-27 16:00:50';
+const HANDOUT_REV='68';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '從題庫加入的聯立方程式，兩行的間距加寬到和數學式編輯器對齊後的一樣；分段函數、矩陣不變。已經在講義裡的題目，要從題庫重新加入才會變。',
   '新增「尋找取代」：在「整理順序」那一排，或按 Ctrl+H。只找看得到的文字，不會動到排版指令；可以一次全部取代，也能按「上一步」還原。',
   '文字工具新增「格式刷」和「首行縮排」。格式刷按兩下可以連續刷，按 Esc 結束。',
   '新增「建議題目順序」：在「⚙ 講義設定」按「找比較省頁的順序」，會先列出要搬哪幾題、可以省幾頁，按「套用」才會改。類題跟著例題，不同觀念的題目不會混在一起。',
@@ -8091,7 +8092,7 @@ bootDone();
 })();
 </script>
 <!-- 掛載題庫：bank-picker.js 由 math-epi/exam-layout 的 tools/build-bank.js 產生，不要直接改 -->
-<script src="bank/bank-picker.js?v=2.6.95"></script>
+<script src="bank/bank-picker.js?v=2.8.10"></script>
 <script src="bank/handout-bank.js?v=1.3.38"></script>
 </body>
 </html>
