@@ -589,6 +589,8 @@ a.btn{text-decoration:none}
     <label class="check" style="margin-top:12px"><input type="checkbox" id="cShowTitle">在第一頁顯示大標題與編著者（\maketitle）</label>
     <label class="check" style="margin-top:8px"><input type="checkbox" id="cKeepUnit">整題不分頁（例題、類題連同詳解或留白放在同一頁）</label>
     <div class="hint">打勾：教師版和留白版換頁位置一致，但頁尾空白較多、頁數增加。整題超過一頁仍會跨頁。只影響 PDF 編譯結果，右邊預覽看不出差別。</div>
+    <label class="check" style="margin-top:8px"><input type="checkbox" id="cKeepHead">留白版：題目和空白不分在兩頁</label>
+    <div class="hint">沒勾「整題不分頁」時才能勾。頁尾只放得下題目時，題目移到下一頁，和空白（或簡答）放在一起；長的空白仍可從中間換頁，比較省紙。教師版不受影響。</div>
     <div class="pagestrip" aria-label="頁首頁尾預覽">
       <div class="row"><span id="pvHL"></span><span></span><span id="pvHR"></span></div>
       <div class="rule"></div>
@@ -783,7 +785,7 @@ let state=null;
 try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&o.v===1&&o.cfg&&Array.isArray(o.blocks))state=o;}}catch(e){}
 function migrateState(o){
   o.figs=o.figs||[];
-  o.cfg=o.cfg||{};if(!['show','hide','blank'].includes(o.cfg.psolMode))o.cfg.psolMode=(o.cfg.showPsol===false?'hide':'show');o.cfg.showPsol=o.cfg.psolMode==='show';o.cfg.showAns=o.cfg.showAns===true;o.cfg.ansBlankOnly=o.cfg.ansBlankOnly===true;o.cfg.blankMax=o.cfg.blankMax||'';
+  o.cfg=o.cfg||{};if(!['show','hide','blank'].includes(o.cfg.psolMode))o.cfg.psolMode=(o.cfg.showPsol===false?'hide':'show');o.cfg.showPsol=o.cfg.psolMode==='show';o.cfg.showAns=o.cfg.showAns===true;o.cfg.ansBlankOnly=o.cfg.ansBlankOnly===true;o.cfg.keepHead=o.cfg.keepHead===true;o.cfg.blankMax=o.cfg.blankMax||'';
   /* v1.3.44 以前的講義沒有這一項：換成 STIX，並記下還沒告訴老師（fontNote），按過提示的按鈕才清掉 */
   if(o.cfg.mathFont!=='stix'&&o.cfg.mathFont!=='cm'){o.cfg.mathFont='stix';o.cfg.fontNote=true;}
   if(!o.cfg.noBlank||typeof o.cfg.noBlank!=='object'||Array.isArray(o.cfg.noBlank))o.cfg.noBlank={};if(!o.cfg.labels||typeof o.cfg.labels!=='object')o.cfg.labels={};if(!Array.isArray(o.cfg.notes))o.cfg.notes=NOTE_DEF.slice();
@@ -1171,6 +1173,12 @@ function mainTex(){
 \newif\ifshowans
 \showans${c.showAns?'true':'false'}
 
+% 【題目和空白不分開】（只在 \blankmodetrue 且 \keepunitfalse 時有作用）
+% 設為 \keepheadtrue  -> 頁尾只放得下題目、放不下空白（或簡答）的開頭時，題目一起移到下一頁；空白夠長時仍可從中間換頁
+% 設為 \keepheadfalse -> 照一般方式換頁
+\newif\ifkeephead
+\keephead${c.keepHead?'true':'false'}
+
 % 【留白高度上限】
 % 0cm -> 不設上限，空白和詳解一樣高；例如 5cm -> 每題最多留 5 公分
 % 單獨一題要指定高度：題目前面寫 \setlength{\blankset}{8cm}，後面寫 \setlength{\blankset}{0cm}（不受上限限制）
@@ -1351,6 +1359,7 @@ ${c.inlineTheme?themesTex():'\\input{colorthemes}'}
 % 先量「標題＋內容」和「只有標題」的高度，兩者的差就是要空下來的高度
 \newsavebox{\blankheadbox}
 \newlength{\blankrest}
+\newlength{\ansfirst} % 這題簡答需要的高度，給「題目和空白不分開」用
 \newcommand{\blankLines}[3]{%
   \begingroup
   #1%
@@ -1364,6 +1373,7 @@ ${c.inlineTheme?themesTex():'\\input{colorthemes}'}
   \ifdim\blankset>\z@ \global\blankrest=\blankset
   \else \ifdim\blankcap>\z@ \ifdim\blankrest>\blankcap \global\blankrest=\blankcap \fi\fi\fi
   \ifdim\ansneed>\blankrest \global\blankrest=\ansneed \fi % 指定的高度也要放得下簡答
+  \global\ansfirst=\ansneed
   \putans#2\par
   % 分成一行一行的空白，跨頁時才能從中間斷開
   \@whiledim\blankrest>\baselineskip\do{\nointerlineskip\vbox to\baselineskip{\hbox to\linewidth{}\vss}%
@@ -1497,14 +1507,41 @@ ${c.inlineTheme?themesTex():'\\input{colorthemes}'}
 \usepackage{xparse} % 舊版 LaTeX 需要；新版已內建
 \makeatletter
 \newsavebox{\qunitbox}
-\NewDocumentEnvironment{qunit}{+b}{%
-  \par
-  \ifkeepunit
-  % 記下目前所有計數器（例題、類題、自訂題型、方程式…），整題要重排時全部還原，題號才不會跳號
+\newlength{\qheadht}
+\newlength{\qunitneed}
+% 量「只有題目」和「整題」的高度；頁尾放得下題目、放不下空白的開頭，就先換頁
+\newcommand{\bindhead}[1]{%
+  \qunitSave
+  \global\ansfirst=\z@
+  \setbox\qunitbox\vbox{\hsize=\textwidth \linewidth=\textwidth \tcbset{breakable/.style={}}#1\par\kern\z@}%
+  \qunitneed=\ht\qunitbox
+  \qunitRestore
+  \setbox\qunitbox\vbox{\hsize=\textwidth \linewidth=\textwidth \tcbset{breakable/.style={}}%
+    \RenewEnviron{solution}{}\RenewEnviron{psolution}{}#1\par\kern\z@}%
+  \qheadht=\ht\qunitbox
+  \qunitRestore
+  % 空白（或簡答）至少要放得下的高度：整塊，或標題＋簡答＋約三行
+  \advance\qunitneed by -\qheadht
+  \ifdim\qunitneed>15pt
+    \ifdim\qunitneed>\dimexpr100pt+\ansfirst\relax \qunitneed=\dimexpr100pt+\ansfirst\relax\relax \fi
+    \advance\qunitneed by \qheadht
+    \ifdim\qunitneed<\textheight \ifdim\pagetotal>\z@
+      \dimen@=\dimexpr\pagegoal-\pagetotal-\lastskip\relax\relax
+      \ifdim\dimen@<\qunitneed \ifdim\dimen@>\dimexpr\qheadht-20pt\relax \newpage \fi\fi
+    \fi\fi
+  \fi
+}
+% 記下目前所有計數器（例題、類題、自訂題型、方程式…），整題要重排時全部還原，題號才不會跳號
+\newcommand{\qunitSave}{%
   \begingroup
   \def\@elt##1{\global\noexpand\csname c@##1\endcsname=\the\csname c@##1\endcsname\relax}%
   \xdef\qunitRestore{\cl@@ckpt}%
   \endgroup
+}
+\NewDocumentEnvironment{qunit}{+b}{%
+  \par
+  \ifkeepunit
+  \qunitSave
   % 先整塊排進盒子（盒子裡的框一律不分頁），量高度
   \setbox\qunitbox\vbox{\hsize=\textwidth \linewidth=\textwidth \tcbset{breakable/.style={}}#1\par\kern\z@}%
   \ifdim\ht\qunitbox>\dimexpr\textheight-\topskip\relax
@@ -1514,6 +1551,7 @@ ${c.inlineTheme?themesTex():'\\input{colorthemes}'}
     \noindent\usebox{\qunitbox}\par
   \fi
   \else
+    \ifblankmode\ifkeephead \bindhead{#1}\fi\fi
     #1\par
   \fi
 }{}
@@ -2156,7 +2194,8 @@ function initLayoutPanel(){
   ps.onchange=()=>{state.cfg.pageFmt=ps.value;renderStrip();changed();};
   mgInit();
   const st=$('#cShowTitle');st.onchange=()=>{state.cfg.showTitle=st.checked;changed();};
-  const ku=$('#cKeepUnit');ku.onchange=()=>{state.cfg.keepUnit=ku.checked;changed();};
+  const ku=$('#cKeepUnit');ku.onchange=()=>{state.cfg.keepUnit=ku.checked;syncKeep();changed();};
+  const kh=$('#cKeepHead');kh.onchange=()=>{state.cfg.keepHead=kh.checked;changed();};
   const mf=$('#cMathFont');mf.onchange=()=>setMathFont(mf.value);
   $('#fontNoteOk').onclick=()=>setMathFont('stix');
   $('#fontNoteOld').onclick=()=>{setMathFont('cm');rxNote('已換回傳統字型。之後可以到「⚙ 講義設定」的「數學字型」再切換。');};
@@ -2908,7 +2947,9 @@ function openSave(){
   name.addEventListener('change',()=>{name.value=fileBase();});
   const ver=h('select',{id:'saveVer'},...Object.entries(PSOL_TXT).map(([v,n])=>h('option',{value:v},n)));ver.value=state.cfg.psolMode;
   const keep=h('input',{type:'checkbox',id:'saveKeep'});keep.checked=state.cfg.keepUnit!==false;
-  keep.addEventListener('change',()=>{state.cfg.keepUnit=keep.checked;$('#cKeepUnit').checked=keep.checked;changed();});
+  keep.addEventListener('change',()=>{state.cfg.keepUnit=keep.checked;syncKeep();headSync();changed();});
+  const head=h('input',{type:'checkbox',id:'saveKeepHead'}),headSync=()=>{head.checked=!!state.cfg.keepHead;head.disabled=keep.checked||ver.value!=='blank';};
+  head.addEventListener('change',()=>{state.cfg.keepHead=head.checked;syncKeep();changed();});ver.addEventListener('change',headSync);headSync();
   const ans=h('input',{type:'checkbox',id:'saveAns'});ans.checked=!!state.cfg.showAns;ans.disabled=ver.value!=='blank';
   ans.addEventListener('change',()=>{state.cfg.showAns=ans.checked;$('#cShowAns').checked=ans.checked;changed();});
   ver.addEventListener('change',()=>{ans.disabled=ver.value!=='blank';});
@@ -2934,7 +2975,8 @@ function openSave(){
     GD_ON?row(btn('存到 Google 雲端硬碟',()=>{close();openDrive('save');},false,'saveDrive'),'把講義檔（.json）直接存到你的 Google 雲端硬碟，可選資料夾；之後按「開啟舊檔」選「Google 雲端硬碟」接著改，開過或存過的檔可以直接更新原檔。'):'',
     h('div',{class:'savever'},h('label',{for:'saveVer'},h('b',{},'輸出版本（類題解析）')),ver,h('div',{class:'hint'},'用在 PDF、列印、zip、main.tex。')),
     h('div',{},h('label',{class:'check'},ans,'顯示簡答（印在作答空白右上角）'),h('div',{class:'hint'},'版本選「留白（課堂筆記版）」才能勾。不勾是全空白；類題只印答案，不印「提示」。'),nbBox),
-    h('div',{},h('label',{class:'check'},keep,'整題不分頁'),h('div',{class:'hint'},'例題、類題連同詳解（或留白）放在同一頁；取消打勾比較省紙。用在 PDF、zip、main.tex。')),
+    h('div',{},h('label',{class:'check'},keep,'整題不分頁'),h('div',{class:'hint'},'例題、類題連同詳解（或留白）放在同一頁；取消打勾比較省紙。用在 PDF、zip、main.tex。'),
+      h('label',{class:'check',style:'margin-top:6px'},head,'題目和空白不分在兩頁'),h('div',{class:'hint'},'留白版、沒勾「整題不分頁」時才能勾。頁尾只放得下題目時，題目移到下一頁；長的空白仍可從中間換頁。')),
     row(btn('下載 Overleaf 專案（.zip）',()=>put('_overleaf.zip',overleafZip(ver.value),'Overleaf：New Project → Upload Project，選這個 zip，編譯器選 XeLaTeX'),false,'saveZip'),'內含 main.tex、theme-select.tex、colorthemes.tex、附圖圖片與講義檔。整包上傳到 Overleaf 即可編譯；這個 zip 也能用「開啟舊檔」開回來改。'),
     row(btn('只下載 main.tex',()=>put('.tex',new Blob([singleTex(ver.value)],{type:'text/plain'})),false,'saveTex'),'單一檔案（配色已寫在裡面），不含圖片，不能開回本工具。'));
   const x=h('button',{type:'button',class:'btn',onclick:close,title:'關閉（Esc）'},'關閉 ✕');
@@ -2951,11 +2993,12 @@ function initProject(){
   $('#btnNew').onclick=startNew;
   twoClick($('#btnReset'),()=>{state=defaultState();save();fullRender();});
 }
+function syncKeep(){const c=state.cfg,k=c.keepUnit!==false;$('#cKeepUnit').checked=k;$('#cKeepHead').checked=!!c.keepHead;$('#cKeepHead').disabled=k;}
 function fullRender(){
   const c=state.cfg;
   $('#cHdrLeft').value=c.hdrLeft;$('#cHdrRight').value=c.hdrRight;$('#cFtrLeft').value=c.ftrLeft;$('#cFtrRight').value=c.ftrRight;
   mgSyncUi();
-  $('#cPageFmt').value=c.pageFmt;$('#cShowTitle').checked=c.showTitle;$('#cKeepUnit').checked=c.keepUnit!==false;showFontNote();$('#cInline').checked=!!c.inlineTheme;
+  $('#cPageFmt').value=c.pageFmt;$('#cShowTitle').checked=c.showTitle;syncKeep();showFontNote();$('#cInline').checked=!!c.inlineTheme;
   $('#psolOn').setAttribute('aria-pressed',c.psolMode==='show');$('#psolOff').setAttribute('aria-pressed',c.psolMode==='hide');$('#psolBlank').setAttribute('aria-pressed',c.psolMode==='blank');
   $('#cShowAns').checked=!!c.showAns;$('#cShowAns').disabled=c.psolMode!=='blank';if(window.drawNoBlank)drawNoBlank();
   $('#cuConcept').value=c.custom.concept;$('#cuExample').value=c.custom.example;$('#cuNote').value=c.custom.note;$('#cuPractice').value=c.custom.practice;
@@ -5713,10 +5756,11 @@ applyWords();refresh();renderLabels();refreshNoteSelects();initAddBar();renderBl
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-27 08:40:00';
-const HANDOUT_REV='46';
+const HANDOUT_BUILD='2026-12-27 09:00:00';
+const HANDOUT_REV='47';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '新增「題目和空白不分在兩頁」（在「整題不分頁」下面，預設不勾）：留白版沒勾「整題不分頁」時，題目不會單獨留在頁尾、空白或簡答跑到下一頁。',
   '留白版可以設定「留白上限（公分）」，每題也能自己填「留白高度」（填 0 就不留空白），或在預覽直接拖曳留白的下緣，連按兩下還原；沒填就和詳解一樣高，和原本相同。',
   '新增「例題簡答只印在留白版」開關：打勾後，教師版有詳解的例題不再多印一行「簡答：」。預設不勾。',
   '簡答整欄只寫「見詳解」「略」這類字時，留白版不印。',
