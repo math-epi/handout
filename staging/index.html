@@ -3310,7 +3310,7 @@ function renderOutput(){
   lastOut=r.tex;
   const isPv=curTab==='preview';
   $('#outPre').hidden=isPv;$('#pvHost').hidden=!isPv;const mb=document.getElementById('mgBar');if(mb)mb.hidden=!isPv;const mbt=document.getElementById('btnMg');if(mbt)mbt.hidden=!isPv;document.getElementById('pvZoomBox').hidden=!isPv;const tip=document.querySelector('.out-card .tip');if(tip)tip.hidden=isPv;$('#btnCopy').hidden=isPv;
-  if(isPv){try{renderPreviewMain();}catch(e){$('#pvHost').textContent='預覽失敗：'+e.message;}$('#outInfo').textContent='';}
+  if(isPv){try{pvStay(renderPreviewMain);}catch(e){$('#pvHost').textContent='預覽失敗：'+e.message;}$('#outInfo').textContent='';}
   else{$('#outPre').textContent=r.tex;$('#outInfo').textContent=t.file+'・'+r.tex.split('\n').length+' 行';}
   refreshBlockPreviews();
   const w=$('#warns');
@@ -3728,26 +3728,40 @@ function syncPsol(){
   document.querySelectorAll('[data-psol]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.psol===m));
   $('#cShowAns').checked=!!state.cfg.showAns;$('#cShowAns').disabled=m!=='blank';if(window.drawNoBlank)drawNoBlank();
 }
-/* 重畫預覽後，畫面停在原本正在看的那一題。算式是一段一段排的，高度會再變，所以排完前持續對齊；老師自己捲動就停 */
-let pvStayN=0;
+/* 重畫預覽後，畫面停在原本正在看的地方：選了圖就跟著圖（微調的位移不算），否則跟著最上面看得到的那一題。
+   算式是一段一段排的，高度會再變，所以排完前持續對齊；老師自己捲動，或預覽要捲到別題時就停。
+   瀏覽器自己的捲動對齊會跟到重畫中的內容而跑掉，這段時間先關掉。top 是希望圖停在的位置（拖放用） */
+let pvStayN=0,pvStayTop=null;
 function pvStay(draw){
-  const host=$('#pvHost'),n=++pvStayN,y=()=>host.getBoundingClientRect().top;
-  const el=host.hidden?null:[...host.querySelectorAll('[data-pb]')].find(e=>e.getBoundingClientRect().bottom>y()+40);
-  if(!el){draw();return;}
-  const find=()=>{const l=[...host.querySelectorAll('[data-pb]')].filter(e=>e.dataset.pb===el.dataset.pb);return l.find(e=>e.dataset.pf===el.dataset.pf)||l[0];};
-  const at=find().getBoundingClientRect().top-y(),end=Date.now()+8000;let set;
-  const fix=()=>{const e=find();if(!e)return false;const d=e.getBoundingClientRect().top-y()-at;if(Math.abs(d)>=1)host.scrollTop+=d;set=host.scrollTop;return true;};
-  draw();fix();
+  const host=$('#pvHost'),n=++pvStayN,y=()=>host.getBoundingClientRect().top,want=pvStayTop;pvStayTop=null;
+  const figEl=()=>PG.sel?host.querySelector('.pv-fig[data-fm="'+PG.sel+'"]'):null;
+  const figTop=e=>{const t=getComputedStyle(e).transform;return e.getBoundingClientRect().top-(t&&t!=='none'?new DOMMatrixReadOnly(t).m42*pvZoom:0);};
+  let get=null;
+  if(!host.hidden){
+    const f=figEl(),r=f&&f.getBoundingClientRect(),v=host.getBoundingClientRect();
+    if(r&&(want!==null||r.bottom>v.top&&r.top<v.bottom))get=()=>{const e=figEl();return e?figTop(e):null;};
+    else{
+      const el=[...host.querySelectorAll('[data-pb]')].find(e=>e.getBoundingClientRect().bottom>y()+40);
+      if(el)get=()=>{const l=[...host.querySelectorAll('[data-pb]')].filter(e=>e.dataset.pb===el.dataset.pb),e=l.find(e=>e.dataset.pf===el.dataset.pf)||l[0];return e?e.getBoundingClientRect().top:null;};
+    }
+  }
+  if(!get){draw();return;}
+  const at=(want===null||!figEl()?get():want)-y(),end=Date.now()+8000;let set;
+  const fix=()=>{const t=get();if(t===null)return false;const d=t-y()-at;if(Math.abs(d)>=1)host.scrollTop+=d;set=host.scrollTop;return true;};
+  const off=()=>{if(n===pvStayN)host.style.overflowAnchor='';};
+  host.style.overflowAnchor='none';draw();if(n!==pvStayN){host.style.overflowAnchor='';return;}
+  fix();
   const tick=()=>{
-    if(n!==pvStayN||host.hidden||Math.abs(host.scrollTop-set)>1||!fix())return;
-    if(Date.now()<end&&pvParts.some(p=>p.todo))requestAnimationFrame(tick);
+    if(n!==pvStayN)return;
+    if(host.hidden||Math.abs(host.scrollTop-set)>1||!fix()){off();return;}
+    if(Date.now()<end&&pvParts.some(p=>p.todo))requestAnimationFrame(tick);else off();
   };
   requestAnimationFrame(tick);
 }
 function setPsol(m){
   if(state.cfg.psolMode===m)return;
   state.cfg.psolMode=m;state.cfg.showPsol=m==='show';syncPsol();save();
-  pvStay(()=>{clearTimeout(outT);renderOutput();});
+  clearTimeout(outT);renderOutput();
   document.querySelectorAll('.blk .hint').forEach(el=>{if(el.textContent.startsWith('目前整份講義的類題解析'))el.textContent=psolHint();});
 }
 function syncKeep(){const c=state.cfg,k=c.keepUnit!==false;$('#cKeepUnit').checked=k;$('#cKeepHead').checked=!!c.keepHead;$('#cKeepHead').disabled=k;}
@@ -4611,7 +4625,7 @@ function updateTag(cur){
 /* 右邊預覽：標出目前區塊，必要時捲到可見處 */
 function pvScrollTo(el,host,center){
   const er=el.getBoundingClientRect(),hr=host.getBoundingClientRect();
-  if(center||er.top<hr.top+8||er.bottom>hr.bottom-8)host.scrollTo({top:host.scrollTop+(er.top-hr.top)-hr.height*0.3,behavior:'smooth'});
+  if(center||er.top<hr.top+8||er.bottom>hr.bottom-8){pvStayN++;host.style.overflowAnchor='';host.scrollTo({top:host.scrollTop+(er.top-hr.top)-hr.height*0.3,behavior:'smooth'});}
 }
 function markPv(cur){
   const host=document.getElementById('pvHost');
@@ -4623,7 +4637,7 @@ function markPv(cur){
   const f=els.filter(e=>e.dataset.pf===cur.field);if(f.length)els=f;
   els.forEach(e=>e.classList.add('pcur'));
   const key=cur.id+':'+cur.field;
-  if(key!==lastPvKey&&els.length){lastPvKey=key;pvScrollTo(els[0],host,false);}
+  if(key!==lastPvKey&&els.length){lastPvKey=key;if(!PG.sel)pvScrollTo(els[0],host,false);} // 正在預覽調圖時，不跟著左邊捲走
 }
 /* 左邊點一個公式 → 右邊預覽捲到同一個公式並閃一下（兩邊公式數量相同時才精準對應） */
 function pvFollowMath(ta,m){
@@ -4973,7 +4987,7 @@ function pgEnd(ok){
     pgKeep(i);
     for(const [n,v,m] of [['dx',d.nx,NDX],['dy',d.ny,NDY]]){const z=pgR(pgClamp((parseFloat(i.f[n])||0)+(v||0),-m,m));if(z)i.f[n]=z;else delete i.f[n];}
   }else if(d.t){
-    const t=d.t;pgKeep(i);
+    const t=d.t;pgKeep(i);if(i.el.closest('#pvHost'))pvStayTop=t.r.top;
     if(t.v==='p')pgPos(i,'p',t.on);
     else{
       if(t.v!==i.pos)pgPos(i,t.v);else{delete i.f.dx;delete i.f.dy;}
@@ -6159,7 +6173,11 @@ const HIST=(()=>{
     const TABS=()=>['concept','example','practice',...typeList().map(t=>'cat:'+t.id),'other'];
     const tabName=k=>k==='other'?'其他':kindName(k);
     const inTab=()=>state.blocks.filter(b=>tabOf(b)===tab);
-    const preview=()=>{clearTimeout(pvT);pvT=setTimeout(()=>{if(!ov)return;const b=state.blocks.find(x=>x.id===cur);if(!b){pv.textContent='';return;}renderBlockPv(b,counters()[b.id],pv);},200);};
+    const preview=()=>{clearTimeout(pvT);pvT=setTimeout(()=>{if(!ov)return;const b=state.blocks.find(x=>x.id===cur);if(!b){pv.textContent='';return;}
+      /* 同一塊重畫時停在原處；算式排完、高度恢復後再對一次，中間老師自己捲過就不動 */
+      const el=pv,at=pv._bid===cur?pv.scrollTop:0;pv._bid=cur;pv.style.overflowAnchor='none';
+      renderBlockPv(b,counters()[b.id],pv);pv.scrollTop=at;const now=pv.scrollTop;
+      mjQ.then(()=>{if(el.isConnected&&el._bid===b.id&&Math.abs(el.scrollTop-now)<=1)el.scrollTop=at;});},200);};
     const show=()=>{
       if(!ov)return;
       const c=state.blocks.find(x=>x.id===cur);
@@ -6263,6 +6281,8 @@ const HIST=(()=>{
 
   /* 編譯頁網址；空字串代表還沒上架，按鈕不顯示 */
   const COMPILE_URL=window.HANDOUT_COMPILE_URL||'https://math-epi.github.io/handout/wasm/handout.html';
+  /* 可以換版本的編譯頁，目前只有測試站有。發布時要把 staging/compile.html 複製到正式站，並改這個網址和那一頁裡的 ../wasm/ */
+  const COMPILE_VER_URL=window.HANDOUT_COMPILE_URL||'https://math-epi.github.io/handout/staging/compile.html';
   if(!COMPILE_URL)return;
   const bytes=u=>{const m=u.match(/^data:[^,]*;base64,(.*)$/);if(!m)return null;const b=atob(m[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a;};
   let lastOn=null,pdf=null;
@@ -6304,16 +6324,17 @@ const HIST=(()=>{
     },700);
   });
   function compile(opt){
-    const tex=singleTex((opt&&opt.mode)||state.cfg.psolMode),fname=fileBase();
-    const imgs=imgsOf(tex);
-    const origin=new URL(COMPILE_URL,location.href).origin;
-    const w=window.open(COMPILE_URL,'_blank');
+    const cur=(opt&&opt.mode)||state.cfg.psolMode,fname=fileBase(),texs={};
+    for(const m in PSOL_TXT)texs[m]=singleTex(m);
+    const tex=texs[cur],imgs=imgsOf(Object.values(texs).join('\n'));
+    const origin=new URL(COMPILE_VER_URL,location.href).origin;
+    const w=window.open(COMPILE_VER_URL,'_blank');
     if(!w){rxNote('瀏覽器擋住了新分頁，請允許彈出視窗後再按一次。');return false;}
     if(lastOn)removeEventListener('message',lastOn);
     const on=lastOn=e=>{
       if(e.source!==w||e.origin!==origin||!e.data)return;
       if(e.data.type==='handout-pdf')gotPdf(e.data);
-      if(e.data.type==='handout-compile-ready')w.postMessage({type:'handout-tex',tex,imgs,name:fname},origin);
+      if(e.data.type==='handout-compile-ready')w.postMessage({type:'handout-tex',tex,texs,cur,imgs,name:fname},origin);
     };
     addEventListener('message',on);
     return true;
@@ -7405,11 +7426,13 @@ document.addEventListener('DOMContentLoaded',()=>HIST.reset());
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-27 14:36:57';
-const HANDOUT_REV='62';
+const HANDOUT_BUILD='2026-12-27 14:51:27';
+const HANDOUT_REV='64';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '修正：在預覽微調、放大或移動圖時，整頁會一直往上跳。現在圖會停在原來的位置。',
   '留白「自動填滿」改成先用最小高度多放幾題，再把剩下的空間分回去；整頁只有一題時可以填到頁尾。最大高度的預設改成 4.5 公分。',
+  '編譯成 PDF 的頁面也可以換版本：按「教師版」「學生版」「留白版」就重新編譯，不用回工作台。下載的檔名會加上版本名稱（學生版不加）。',
   '在預覽把圖拖出題目框、會被下面的解答或區塊蓋住時，圖旁邊的工具列會提醒。',
   '教師版、學生版、留白版的切換放到預覽上方，按一下就換；「編譯成 PDF」和「列印 / 存檔」用同一個版本。',
   '留白版可以「自動填滿一頁」：在「⚙ 講義設定」填最小、最大公分再按「自動填滿」，頁尾剩下的空間會平均加給那一頁的題目。高度填在每題的「留白高度」，可以再改；自己填過的題目不動。',
