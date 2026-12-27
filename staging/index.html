@@ -214,7 +214,7 @@ pre.code{margin:0;flex:1;min-height:200px;overflow:auto;border:1px solid var(--l
 .pv-psol{border-left:3px solid var(--pp);background:var(--ppsb);padding:6px 12px;margin:2px 0 14px;font-size:var(--sfs,13.5px)}
 .pv-psol>.ttl{color:var(--pp);font:700 13.5px var(--font-ui)}
 .pv-blank .bw{visibility:hidden}
-.noblank{margin-top:8px}.noblank .opts{display:flex;flex-wrap:wrap;gap:4px 14px;margin:4px 0}
+.fillpg{margin-top:12px}.fillrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:4px 0}.fillmsg{font-size:.9em;color:var(--ink,inherit)}.noblank{margin-top:8px}.noblank .opts{display:flex;flex-wrap:wrap;gap:4px 14px;margin:4px 0}
 .pv-gap{min-height:14px}
 .pv-blank,.pv-gap,.pv-solution,.pv-psol{position:relative}
 /* 留白下緣的把手（做法比照考卷工作台的空白把手） */
@@ -1134,6 +1134,9 @@ function pvWrap(b,key,html){
 }
 /* 例題、類題連同詳解包成一塊，不從中間分頁（第一行註解留在環境外面） */
 const unit=s=>s.replace(/\n/,'\n\\begin{qunit}\n')+'\n\\end{qunit}';
+/* 「留白自動填滿」量高度時才有值；平常是 null，輸出不變。adj 是這次要量的題目編號 */
+let FILL=null;
+const fillTag=(m,b)=>FILL?'\\'+m+'{'+b.id+'}%\n':'';
 /* 各題型留不留作答空白：cfg.noBlank 記不留的題型（example、practice、cat:編號），只在留白版有作用 */
 const noBlank=b=>(b.kind==='example'||b.kind==='practice')&&(blankH(b)?Number(blankH(b))===0:state.cfg.noBlank[b.cat?'cat:'+b.cat:b.kind]===true);
 /* 留白高度（公分，空字串＝沒設）：每題自己填的優先，0＝這題不留空白；沒填才看整份的上限 */
@@ -1233,24 +1236,24 @@ function blocksTex(){
     const fit=t=>b.bank?t.replace(/\\begin\{tabular\}[\s\S]*?\\end\{tabular\}/g,m=>'\\fitwidth{'+m+'}'):t;
     const X=(t,k)=>wrapFmt(b,k,hdTex(fit(expandFigs(tidyLines(pushDown(layFigs(b,k,t))),b,used,warns)),used));
     const below=ansBelow(b);
-    const nb=t=>Number(blankH(b))>0?'\\setlength{\\blankset}{'+blankH(b)+'cm}\n'+nb1(t)+'\n\\setlength{\\blankset}{0cm}':nb1(t);
+    const nb=t=>Number(blankH(b))>0&&FILL&&FILL.adj.has(b.id)?'\\setlength{\\blankset}{'+blankH(b)+'cm}\\filladjtrue\n'+nb1(t)+'\n\\filladjfalse\\setlength{\\blankset}{0cm}':Number(blankH(b))>0?'\\setlength{\\blankset}{'+blankH(b)+'cm}\n'+nb1(t)+'\n\\setlength{\\blankset}{0cm}':nb1(t);
     const nb1=t=>noBlank(b)?'\\noblanktrue\n'+t+'\n\\noblankfalse':below?'\\ansbelowtrue\n'+t+'\n\\ansbelowfalse':t;
     const sa=k=>{const t=state.cfg.showAns?(below?ansLabeled(shortAnsSrc(b)):shortAnsSrc(b)):'';return t?'\\shortans{'+wrapFmt(b,k,fit(expandFigs(tidyLines(pushDown(t)),b,used,[])))+'\n}%\n':'';};
     if(b.kind==='concept'){
-      out.push('% --- 觀念講解 ---\n\\begin{concept}{'+(b.title||L('concept'))+'}\n'+X(b.body,'body')+'\n\\end{concept}');
+      out.push('% --- 觀念講解 ---\n\\begin{concept}{'+(b.title||L('concept'))+'}\n'+fillTag('fillc',b)+X(b.body,'body')+(FILL?'\\par'+fillTag('filld',b):'\n')+'\\end{concept}');
     }else if(b.kind==='example'){
       ex++;
-      let s='% --- 精選例題 '+ex+' ---\n\\begin{example}'+optArg(b.title)+'\n'+X(b.body,'body')+'\n\\end{example}';
+      let s='% --- 精選例題 '+ex+' ---\n\\begin{example}'+optArg(b.title)+'\n'+fillTag('filla',b)+X(b.body,'body')+'\n\\end{example}';
       const an=trimNl(b.ans),so=trimNl(b.sol);
       if(an||so)s+='\n\n\\begin{solution}\n'+sa('ans')+[an&&!(so&&state.cfg.ansBlankOnly)?'\\textbf{簡答：}'+X(b.ans,'ans'):'',so?X(b.sol,'sol'):''].filter(Boolean).join('\n\\par\\vspace{6pt}\n')+'\n\\end{solution}';
-      out.push(nb(unit(s)));
+      out.push(nb(unit(FILL?s+'\n'+fillTag('fillb',b):s)));
     }else if(b.kind==='practice'){
       pr++;
-      let s='% --- 類題演練 '+pr+' ---\n\\begin{practice}'+optArg(b.title)+'\n'+X(b.body,'body')+'\n\\end{practice}';
+      let s='% --- 類題演練 '+pr+' ---\n\\begin{practice}'+optArg(b.title)+'\n'+fillTag('filla',b)+X(b.body,'body')+'\n\\end{practice}';
       if(trimNl(b.psol))s+='\n\n\\begin{psolution}\n'+(below?'':sa('psol'))+X(b.psol,'psol')+'\n\\end{psolution}';
       /* 學生版不顯示類題詳解；留白版留空行 */
       if(trimNl(b.sol))s+='\n\n'+(noBlank(b)?'\\ifshowpsol':'\\ifnum0\\ifshowpsol1\\fi\\ifblankmode1\\fi>0')+'\n\\begin{solution}\n'+(below?sa('psol'):'')+X(b.sol,'sol')+'\n\\end{solution}\n\\fi';
-      out.push(nb(unit(s)));
+      out.push(nb(unit(FILL?s+'\n'+fillTag('fillb',b):s)));
     }else if(b.kind==='note'){
       out.push('% --- 重點小區塊 ---\n\\begin{note}'+optArg(b.title)+'\n'+X(b.body,'body')+'\n\\end{note}');
     }else{
@@ -6004,7 +6007,7 @@ const HIST=(()=>{
     if(snap().c!==cur.c)draw();else commit();
   }
   /* 重畫全部題目很慢（六十題約一秒）：只動到題目內文或頁首、邊界這類設定時，沒變的卡片照留，只換有變的那幾張 */
-  const TEXT=new Set(['body','ans','sol','psol','blankH']),LIGHT=new Set(['hdrLeft','hdrRight','ftrLeft','ftrRight','pageFmt','showTitle','keepUnit','keepHead','inlineTheme','boxes','bgs','headColor','blankMax','mTop','mBottom','mLeft','mRight','mShow','fontNote','keyColor','smallSize','fracGap','ls','ps','is']);
+  const TEXT=new Set(['body','ans','sol','psol','blankH','blankFill']),LIGHT=new Set(['hdrLeft','hdrRight','ftrLeft','ftrRight','pageFmt','showTitle','keepUnit','keepHead','inlineTheme','boxes','bgs','headColor','blankMax','fillMin','fillMax','mTop','mBottom','mLeft','mRight','mShow','fontNote','keyColor','smallSize','fracGap','ls','ps','is']);
   function reuse(old){
     const no=(o,set)=>core(Object.fromEntries(Object.entries(o).filter(([k])=>!set.has(k)).sort(([a],[b])=>a<b?-1:1)));
     if(old.blocks.length!==state.blocks.length||core(old.figs)!==core(state.figs)||no(old.cfg,LIGHT)!==no(state.cfg,LIGHT))return null;
@@ -6233,9 +6236,37 @@ const HIST=(()=>{
     const r=await pickSave(pdf.name,pdf.data);
     if(r.ok)b.textContent=r.picked?'已存檔':'已下載';else if(r.why!=='cancel')b.textContent='無法下載，請在編譯分頁下載';
   }
+  const imgsOf=tex=>state.figs.filter(f=>f.kind==='image'&&tex.includes('{'+f.file+'}')).map(f=>({path:f.file,content:bytes(f.data)})).filter(f=>f.content);
+  /* 在背景編一次，傳回 PDF 的位元組（量留白高度用）。tab 是老師按按鈕時開好的分頁；沒給就用看不見的框 */
+  window.handoutCompileBg=(tex,{tab,signal,say})=>new Promise((ok,no)=>{
+    const origin=new URL(COMPILE_URL,location.href).origin,imgs=imgsOf(tex);let fr=null,w=tab||null,sent=false,poll=0,late=0;
+    const end=(fn,v)=>{clearInterval(poll);clearTimeout(late);removeEventListener('message',on);signal.removeEventListener('abort',stop);if(fr)fr.remove();fn(v);};
+    const fail=(code,msg)=>end(no,Object.assign(new Error(msg||code),{code})),stop=()=>fail('cancel');
+    const on=e=>{
+      if(!w||e.source!==w||e.origin!==origin||!e.data)return;
+      if(e.data.type==='handout-compile-ready'&&!sent){sent=true;clearTimeout(late);late=setTimeout(()=>fail('slow'),420000);w.postMessage({type:'handout-tex',tex,imgs,name:'量留白高度'},origin);}
+      if(e.data.type==='handout-pdf')end(ok,new Uint8Array(e.data.pdf));
+    };
+    addEventListener('message',on);signal.addEventListener('abort',stop);
+    late=setTimeout(()=>fail('blocked'),20000);
+    if(tab)tab.location.href=COMPILE_URL;
+    else{
+      const name='hoFill'+Date.now();
+      fr=h('iframe',{name,title:'量留白高度','aria-hidden':'true',tabindex:'-1',style:'position:fixed;left:-2000px;top:0;width:800px;height:600px;border:0;visibility:hidden'});document.body.append(fr);
+      /* 用名字開啟，編譯頁才認得是工作台叫它編的 */
+      try{w=window.open(COMPILE_URL,name);}catch(e){w=null;}
+      if(!w)return fail('blocked');
+    }
+    /* 編譯頁和工作台同一個網站時，看得到它的進度和失敗訊息 */
+    poll=setInterval(()=>{
+      if(tab&&tab.closed)return fail('cancel');
+      let t='';try{const d=w.document;t=d.getElementById('stat').textContent;if(/編譯失敗|出錯了/.test(t))return fail('tex',d.getElementById('errSum')?d.getElementById('errSum').textContent:t);}catch(e){return;}
+      if(sent&&t)say(t);
+    },700);
+  });
   function compile(opt){
     const tex=singleTex((opt&&opt.mode)||state.cfg.psolMode),fname=fileBase();
-    const imgs=state.figs.filter(f=>f.kind==='image'&&tex.includes('{'+f.file+'}')).map(f=>({path:f.file,content:bytes(f.data)})).filter(f=>f.content);
+    const imgs=imgsOf(tex);
     const origin=new URL(COMPILE_URL,location.href).origin;
     const w=window.open(COMPILE_URL,'_blank');
     if(!w){rxNote('瀏覽器擋住了新分頁，請允許彈出視窗後再按一次。');return false;}
@@ -6743,7 +6774,141 @@ function blankCm(attrs,label,on){
   e.addEventListener('change',()=>{const v=numStr(e.value,0,25);e.value=v;on(v);});
   return h('label',{class:'blankcm'},label,e,'公分');
 }
-window.drawNoBlank=()=>noBlankUi(document.getElementById('cNoBlank'),state.cfg.psolMode==='blank');
+window.drawNoBlank=()=>{const on=state.cfg.psolMode==='blank',host=document.getElementById('cNoBlank');noBlankUi(host,on);host.append(fillUi(on));};
+/* ---- 留白自動填滿一頁 ----
+   在背景編一次量出每題的留白和每頁剩下的空間，平均加給那一頁的題目，再編一次確認換頁沒變，才把高度填進各題的「留白高度」。
+   b.blankFill 記下自動填的數字；和 b.blankH 不同，就是老師自己改過，不再動它 */
+const FILL_DEF={fillMin:'2.4',fillMax:'6.9'};
+const fillVal=k=>numStr(state.cfg[k],0.5,25)||FILL_DEF[k];
+const isAuto=b=>!!blankH(b)&&blankH(b)===numStr(b.blankFill,0,25);
+const canFill=b=>(b.kind==='example'||b.kind==='practice')&&!!(trimNl(b.sol).trim()||trimNl(b.kind==='example'?b.ans:b.psol).trim())&&(isAuto(b)||!blankH(b)&&!noBlank(b));
+const FILL_TEX=String.raw`\makeatletter
+\newwrite\fillout \immediate\openout\fillout=\jobname.fil
+\newcount\fillpage \newcount\fillu \newif\iffilladj
+\newcommand{\fillput}[2]{\begingroup\edef\x{\endgroup\write\fillout{#1#2,\noexpand\the\fillpage,\the\fillu;}}\x}
+\newcommand{\filla}[1]{\global\fillu=\z@\fillput{a}{#1}}
+\newcommand{\fillb}[1]{\fillput{b}{#1}}
+\newcommand{\fillc}[1]{\global\fillu=\z@\fillput{a}{#1}}
+\newcommand{\filld}[1]{\fillput{c}{#1}}
+\newcommand{\fillpick}{%
+  \iffilladj
+    \ifdim\blankcap>\z@ \ifdim\blankrest>\blankcap \global\blankrest=\blankcap \fi\fi
+    \ifdim\blankrest<@MIN@cm \global\blankrest=@MIN@cm \fi
+    \ifdim\blankrest>@MAX@cm \global\blankrest=@MAX@cm \fi
+    \count@=\blankrest \advance\count@ by 2000 \divide\count@ by 186468
+    \global\fillu=\count@ \global\blankrest=\dimexpr\count@ cm/10\relax
+  \else \global\blankrest=\blankset \global\fillu=\@ne \fi}
+\AtBeginDocument{\let\fill@makecol\@makecol
+  \def\@makecol{\global\advance\fillpage\@ne
+    \begingroup\vbadness\@M\vfuzz\maxdimen\setbox\z@\vbox{\unvcopy\@cclv}%
+    \immediate\write\fillout{p\the\fillpage,\number\dimexpr\@colht-\ht\z@\relax;}\endgroup
+    \fill@makecol}}
+\def\pageref#1{1}
+\newread\fillin
+\AtEndDocument{\clearpage\immediate\closeout\fillout
+  \begingroup\endlinechar\m@ne\def\fillall{}\openin\fillin=\jobname.fil
+  \loop\unless\ifeof\fillin \readline\fillin to\filll \xdef\fillall{\fillall\filll}\repeat\closein\fillin
+  \null\special{pdf:docinfo << /HoFill (HOFILL[\fillall]) >>}\endgroup\clearpage}
+\makeatother
+`;
+/* heights：題目編號 → 公分；measure 時改用最小值並量原本該留多少。暫時改設定、產生內容後馬上還原 */
+function fillTex(ids,heights){
+  const c=state.cfg,keep=c.keepUnit,was=ids.map(b=>[b,b.blankH]);let t;
+  try{
+    c.keepUnit=true;FILL={adj:new Set(heights?[]:ids.map(b=>b.id))};
+    for(const b of ids)b.blankH=heights?heights[b.id]:fillVal('fillMin');
+    t=singleTex('blank');
+  }finally{FILL=null;c.keepUnit=keep;for(const [b,v] of was){if(v===undefined)delete b.blankH;else b.blankH=v;}}
+  const a='\\global\\blankrest=\\blankset',B='\\begin{document}';
+  if(!t.includes(a)||!t.includes(B))throw Object.assign(new Error('fill'),{code:'tex'});
+  return t.replace(a,()=>'\\fillpick').replace(B,()=>FILL_TEX.replace(/@MIN@/g,fillVal('fillMin')).replace(/@MAX@/g,String(Math.max(fillVal('fillMin'),fillVal('fillMax'))))+B);
+}
+/* 量到的數字放在 PDF 的文件資訊裡，那一段是壓縮過的，先解開再找 */
+async function fillRead(pdf){
+  const str=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return s;};
+  const find=t=>/HOFILL\[([^\]]*)\]/.exec(t.replace(/\\\r?\n/g,'')),raw=str(pdf),re=/\/ObjStm\b[\s\S]{0,400}?stream\r?\n/g;
+  let m=find(raw),o;
+  while(!m&&(o=re.exec(raw))){
+    const a=re.lastIndex,rd=new Blob([pdf.subarray(a,raw.indexOf('endstream',a))]).stream().pipeThrough(new DecompressionStream('deflate')).getReader();let t='';
+    try{for(let c;!(c=await rd.read()).done;)t+=str(c.value);}catch(e){} // 結尾多一個換行會報錯，前面的內容已經讀到
+    m=find(t);
+  }
+  if(!m)throw Object.assign(new Error('nodata'),{code:'tex'});
+  const pages=[],on={},from={},u={};
+  for(const x of m[1].split(';')){
+    const k=x.trim()[0],v=x.trim().slice(1).split(',').map(Number);
+    if(k==='p')pages[v[0]]=v[1]/1864680;
+    else if(k==='a')from[v[0]]=Math.min(from[v[0]]||1e9,v[1]);
+    else if(k==='b'||k==='c'){on[v[0]]=Math.max(on[v[0]]||0,v[1]);if(k==='b')u[v[0]]=v[2];}
+  }
+  return {pages,on,from,u};
+}
+/* 每頁剩下的空間一次加 0.1 公分，輪流加給那一頁的題目；內容接到下一頁的頁和最後一頁不加 */
+function fillPlan(m,ids,spare){
+  const last=m.pages.length-1,run=new Set(),out={},max=Math.round(Math.max(fillVal('fillMin'),fillVal('fillMax'))*10);
+  for(const k in m.from)for(let p=m.from[k];p<m.on[k];p++)run.add(p);
+  for(const b of ids)if(m.u[b.id]>0)out[b.id]=m.u[b.id];
+  for(let p=1;p<last;p++){
+    const on=ids.filter(b=>out[b.id]&&m.on[b.id]===p);if(!on.length||run.has(p))continue;
+    /* 「和下一個區塊同一頁」的一組要多留 20pt，否則整組會被判定成放不下 */
+    const tied=on.some(b=>b.pg==='next'||(state.blocks[state.blocks.indexOf(b)-1]||{}).pg==='next');
+    let left=Math.floor((m.pages[p]-(spare[p]||0)-(tied?0.8:on.length===1?0.45:0.05))*10);
+    for(let more=true;more&&left>0;){more=false;for(const b of on)if(left>0&&out[b.id]<max){out[b.id]++;left--;more=true;}}
+  }
+  for(const k in out)out[k]=String(out[k]/10);
+  return out;
+}
+const fillSame=(a,b)=>{ // 傳回第一個換頁不同的頁，0＝都一樣
+  let p=a.pages.length===b.pages.length?0:Math.min(a.pages.length,b.pages.length)-1;
+  for(const k in a.on)if(a.on[k]!==b.on[k]||a.from[k]!==b.from[k]){const q=Math.min(a.on[k],b.on[k]||1e9,a.from[k],b.from[k]||1e9);p=p?Math.min(p,q):q;}
+  return p;
+};
+const FST={busy:null,msg:'',tab:false};
+async function fillRun(useTab){
+  if(FST.busy){FST.busy.abort();return;}
+  const ids=state.blocks.filter(canFill);
+  const show=m=>{FST.msg=m;document.querySelectorAll('.fillmsg').forEach(e=>{e.textContent=m;});};
+  if(!ids.length){show('沒有可以自動填的題目：每題都自己填過高度，或設成不留空白。');return;}
+  const tab=useTab?window.open('about:blank','_blank'):null;
+  if(useTab&&!tab){show('瀏覽器擋住了新分頁，請允許彈出視窗後再按一次。');return;}
+  const st=state,sig=()=>{const c=state.cfg,k=c.keepUnit;try{c.keepUnit=true;return singleTex('blank');}finally{c.keepUnit=k;}},was=sig(),ctl=FST.busy=new AbortController(),t0=Date.now();
+  const go=(tex,label)=>handoutCompileBg(tex,{tab,signal:ctl.signal,say:t=>show(label+'　'+t+'　已經 '+Math.round((Date.now()-t0)/1000)+' 秒')}).then(fillRead);
+  FST.tab=false;drawNoBlank();show('第 1 步：量每題的高度…');
+  try{
+    const m=await go(fillTex(ids),'第 1 步：量每題的高度。');
+    const spare={};let H=fillPlan(m,ids,spare),bad=0;const use=ids.filter(b=>H[b.id]);
+    for(let i=0;i<5;i++){
+      show('第 2 步：確認換頁沒有變…');
+      bad=fillSame(m,await go(fillTex(use,H),'第 2 步：確認換頁沒有變。'));
+      if(!bad)break;
+      /* 換頁變了：那一頁少填一點，還是不行就不填 */
+      for(const p of [bad-1,bad])spare[p]=spare[p]?1e3:1;
+      if(i===3)for(let p=1;p<m.pages.length;p++)spare[p]=1e3;
+      H=fillPlan(m,ids,spare);
+    }
+    if(state!==st||sig()!==was)throw Object.assign(new Error('edited'),{code:'edited'});
+    for(const b of use){setBlankH(b,H[b.id]);b.blankFill=H[b.id];}
+    const ku=state.cfg.keepUnit===false;state.cfg.keepUnit=true;syncKeep();
+    const v=use.map(b=>Number(H[b.id]));
+    FST.msg=bad?'已填好 '+use.length+' 題，但這份講義加高後換頁會變，請編譯 PDF 看一下。':'已填好 '+use.length+' 題，每題 '+Math.min(...v)+'～'+Math.max(...v)+' 公分，共 '+(m.pages.length-1)+' 頁。'+(ku?'已一起打開「整題不分頁」。':'')+'不滿意可以按「上一步」。';
+    changed();
+  }catch(e){
+    const c=e&&e.code;FST.tab=c==='blocked'&&!useTab;
+    FST.msg=c==='cancel'?'已取消，沒有改任何高度。':c==='edited'?'量的時候講義改過了，請再按一次「自動填滿」。':c==='blocked'?(useTab?'編譯頁沒有回應，請稍後再試。':'這個環境不能在背景編譯，請按「開新分頁來量」。'):c==='slow'?'等太久沒有結果，沒有改任何高度。':'編譯失敗，沒有改任何高度。請先按「編譯成 PDF」看是哪裡有問題。';
+    if(!c||c==='tex')console.error(e);
+  }finally{FST.busy=null;if(tab)try{tab.close();}catch(e){}drawNoBlank();}
+}
+function fillUi(on){
+  const n=state.blocks.filter(isAuto).length,go=!!window.handoutCompileBg;
+  const cm=(k,l)=>blankCm({value:fillVal(k),min:'0.5',disabled:!on,class:k},l,v=>{if(numStr(v,0.5,25))state.cfg[k]=v;else delete state.cfg[k];drawNoBlank();changed();});
+  return h('div',{class:'fillpg'},h('span',{class:'lbl'},'留白自動填滿一頁'),
+    h('div',{class:'fillrow'},cm('fillMin','最小'),cm('fillMax','最大'),
+      h('button',{type:'button',class:'btn small fillgo',disabled:!FST.busy&&(!on||!go),onclick:()=>fillRun(false)},FST.busy?'取消':'自動填滿'),
+      FST.tab&&!FST.busy?h('button',{type:'button',class:'btn small filltab',disabled:!on,onclick:()=>fillRun(true)},'開新分頁來量'):null,
+      n&&!FST.busy?h('button',{type:'button',class:'btn small fillclr',onclick:()=>{for(const b of state.blocks)if(isAuto(b)){setBlankH(b,'');delete b.blankFill;}FST.msg='已清掉 '+n+' 題自動填的高度。';drawNoBlank();changed();}},'清掉自動填的高度'):null),
+    h('div',{class:'fillmsg',role:'status'},FST.msg),
+    h('div',{class:'hint'},'頁尾剩下的空間，平均加給那一頁的題目。高度會填進每題的「留白高度」，看得到也能改；自己填過的題目不動。會用到「整題不分頁」，沒開的會一起打開（教師版的換頁也會跟著改）。改了題目之後要再按一次。'));
+}
 /* ---- 設定：題型與排列方式 ---- */
 function typeSettings(){
   const host=h('div',{class:'typeset'});
@@ -7190,10 +7355,11 @@ document.addEventListener('DOMContentLoaded',()=>HIST.reset());
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-27 13:57:46';
-const HANDOUT_REV='58';
+const HANDOUT_BUILD='2026-12-27 14:07:46';
+const HANDOUT_REV='59';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '留白版可以「自動填滿一頁」：在「⚙ 講義設定」填最小、最大公分再按「自動填滿」，頁尾剩下的空間會平均加給那一頁的題目。高度填在每題的「留白高度」，可以再改；自己填過的題目不動。',
   '修正：題目開頭有排版指令時，右邊預覽會多出一個「}」。',
   '「標題」區塊可以選顏色：黑色、跟著觀念的主色、自選顏色。整份的預設在「⚙ 講義設定」的「區塊配色」，單一標題也能另外選；沒設定就照舊是黑色。',
   '「⚙ 講義設定」新增「區塊底色」：觀念、例題、解析、小區塊、類題、簡答各自可以選白底、跟主色走（用滑桿調深淺）或自選顏色，預覽和 PDF 一致。字和底色太接近時會提醒。',
