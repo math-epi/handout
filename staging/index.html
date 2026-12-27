@@ -555,6 +555,8 @@ a.btn{text-decoration:none}
 #outTabs button{white-space:nowrap;border-bottom:0;background:var(--soft)}
 #outTabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink)}
 .out-bar{margin:0;padding:6px 0}
+.pvver{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;color:var(--muted)}
+.pvver button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
 .pvzoom{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;color:var(--muted)}
 #pvZoomLbl{min-width:4em;justify-content:center}
 #pvHost{background:var(--soft);border-radius:6px;padding:8px 12px 12px}
@@ -605,7 +607,7 @@ a.btn{text-decoration:none}
       <div class="field"><label for="cPageFmt">頁尾中間：頁碼格式</label><select id="cPageFmt"></select></div>
       <div class="field"><span class="lbl">類題解析（簡答）</span>
         <div class="seg" role="group" aria-label="類題解析顯示">
-          <button type="button" id="psolOn">顯示（教師版）</button><button type="button" id="psolOff">隱藏（學生版）</button><button type="button" id="psolBlank">留白（課堂筆記版）</button>
+          <button type="button" id="psolOn" data-psol="show">顯示（教師版）</button><button type="button" id="psolOff" data-psol="hide">隱藏（學生版）</button><button type="button" id="psolBlank" data-psol="blank">留白（課堂筆記版）</button>
         </div>
         <label class="check" style="margin-top:8px"><input type="checkbox" id="cShowAns">顯示簡答（印在作答空白右上角）</label>
         <div class="hint">選「留白（課堂筆記版）」才能勾。不勾是全空白；類題只印答案，不印「提示」。</div>
@@ -716,6 +718,7 @@ a.btn{text-decoration:none}
   <div class="card out-card">
         <div class="tabs" role="tablist" id="outTabs"></div>
     <div class="out-bar">
+      <span class="pvver" role="group" aria-label="講義版本" title="預覽、編譯成 PDF、列印和存檔都用這裡選的版本">版本：<button type="button" class="btn small" data-psol="show" title="顯示詳解和簡答">教師版</button><button type="button" class="btn small" data-psol="hide" title="不印類題的詳解和簡答">學生版</button><button type="button" class="btn small" data-psol="blank" title="課堂筆記版：詳解的位置留空白，讓學生作答">留白版</button></span>
       <button class="btn primary small" id="btnCopy" type="button">複製</button>
       <button class="btn small" id="btnSave" type="button" hidden>列印 / 存檔</button>
       <button class="btn small" id="btnMg" type="button" aria-expanded="false" aria-controls="mgBar" title="開啟邊界設定的浮動小面板">邊界設定</button>
@@ -2560,7 +2563,7 @@ function blockCard(b,num){
     body.append(textInput(b,'title',L('practice')+'標題（出處標籤；括號請自己加）','例如：（經典變式題）'),
       longField(b,'body','類題內容',{what:'類題題目',figs:true,rows:5},refresh),
       longField(b,'psol','類題簡答',{what:'類題簡答（答案與提示）',psol:true,figs:true,rows:4,
-        hint:'目前整份講義的類題解析：'+PSOL_TXT[state.cfg.psolMode]+'（在「版面與配色」切換）。'},refresh),
+        hint:psolHint()},refresh),
       longField(b,'sol','類題詳解',{what:'類題詳細解答',steps:true,figs:true,rows:8},refresh));
   }else if(b.kind==='note'){
     body.append(textInput(b,'title','小區塊標題','例如：觀念澄清','notePresets'),
@@ -2781,10 +2784,7 @@ function initLayoutPanel(){
   $('#fontNoteOld').onclick=()=>{setMathFont('cm');rxNote('已換回傳統字型。之後可以到「⚙ 講義設定」的「數學字型」再切換。');};
   const sa=$('#cShowAns');sa.onchange=()=>{state.cfg.showAns=sa.checked;changed();};
   const inl=$('#cInline');inl.onchange=()=>{state.cfg.inlineTheme=inl.checked;changed();};
-  const setPsol=m=>{state.cfg.psolMode=m;state.cfg.showPsol=m==='show';
-    $('#psolOn').setAttribute('aria-pressed',m==='show');$('#psolOff').setAttribute('aria-pressed',m==='hide');$('#psolBlank').setAttribute('aria-pressed',m==='blank');$('#cShowAns').disabled=m!=='blank';drawNoBlank();changed();
-    document.querySelectorAll('.blk .hint').forEach(el=>{if(el.textContent.startsWith('目前整份講義的類題解析'))el.textContent='目前整份講義的類題解析：'+PSOL_TXT[m]+'（在「版面與配色」切換）。';});};
-  $('#psolOn').onclick=()=>setPsol('show');$('#psolOff').onclick=()=>setPsol('hide');$('#psolBlank').onclick=()=>setPsol('blank');
+  document.querySelectorAll('[data-psol]').forEach(b=>{b.onclick=()=>setPsol(b.dataset.psol);});
   const cu={concept:'#cuConcept',example:'#cuExample',note:'#cuNote',practice:'#cuPractice'};
   for(const k in cu){const el=$(cu[k]);el.oninput=()=>{state.cfg.custom[k]=el.value;renderThemes();applyThemeVars();changed();};}
   const kc=$('#cKeyColor');kc.oninput=()=>{state.cfg.keyColor=kc.value;applyThemeVars();changed();};
@@ -3677,7 +3677,7 @@ function openSave(){
   head.addEventListener('change',()=>{state.cfg.keepHead=head.checked;syncKeep();changed();});headSync();
   const ans=h('input',{type:'checkbox',id:'saveAns'});ans.checked=!!state.cfg.showAns;ans.disabled=ver.value!=='blank';
   ans.addEventListener('change',()=>{state.cfg.showAns=ans.checked;$('#cShowAns').checked=ans.checked;changed();});
-  ver.addEventListener('change',()=>{ans.disabled=ver.value!=='blank';});
+  ver.addEventListener('change',()=>{setPsol(ver.value);ans.disabled=ver.value!=='blank';});
   const nbBox=h('div',{class:'noblank'}),drawNb=()=>noBlankUi(nbBox,ver.value==='blank');drawNb();
   ver.addEventListener('change',drawNb);
   const close=()=>{ov.remove();document.removeEventListener('keydown',onKey);};
@@ -3698,7 +3698,7 @@ function openSave(){
     row(btn('列印 / 另存 PDF（備用）',()=>{const m=ver.value;close();printPreview(m);},false,'savePrint'),'用瀏覽器列印右邊的預覽。字型、分頁和 LaTeX 編譯結果不同，其他方式不能用時再使用。'),
     row(btn('存成講義檔（.json）',()=>put('.json',new Blob([projectText()],{type:'application/json'})),true,'saveJson'),h('b',{},'存整份講義'),'：內容、圖庫與所有設定。下次按「開啟舊檔」接著改。'),
     GD_ON?row(btn('存到 Google 雲端硬碟',()=>{close();openDrive('save');},false,'saveDrive'),'把講義檔（.json）直接存到你的 Google 雲端硬碟，可選資料夾；之後按「開啟舊檔」選「Google 雲端硬碟」接著改，開過或存過的檔可以直接更新原檔。'):'',
-    h('div',{class:'savever'},h('label',{for:'saveVer'},h('b',{},'輸出版本（類題解析）')),ver,h('div',{class:'hint'},'用在 PDF、列印、zip、main.tex。')),
+    h('div',{class:'savever'},h('label',{for:'saveVer'},h('b',{},'輸出版本（類題解析）')),ver,h('div',{class:'hint'},'用在 PDF、列印、zip、main.tex。和預覽上方的「版本」是同一個設定，在這裡改，預覽也會跟著換。')),
     h('div',{},h('label',{class:'check'},ans,'顯示簡答（印在作答空白右上角）'),h('div',{class:'hint'},'版本選「留白（課堂筆記版）」才能勾。不勾是全空白；類題只印答案，不印「提示」。'),nbBox),
     h('div',{},h('label',{class:'check'},keep,'整題不分頁'),h('div',{class:'hint'},'例題、類題連同詳解（或留白）放在同一頁；取消打勾比較省紙。用在 PDF、zip、main.tex。'),
       h('label',{class:'check',style:'margin-top:6px'},head,'題目不切開，也不和空白（或解答）分在兩頁'),h('div',{class:'hint'},'沒勾「整題不分頁」時才能勾。頁尾放不下整個題目和解答（或空白）的開頭時，整個題目移到下一頁；長的解答和空白仍可從中間換頁。')),
@@ -3718,14 +3718,42 @@ function initProject(){
   $('#btnNew').onclick=startNew;
   twoClick($('#btnReset'),()=>HIST.replace(()=>{state=migrateState(defaultState());save();fullRender();}));
 }
+/* 教師版／學生版／留白版：預覽上方、講義設定、列印 / 存檔共用同一個設定 */
+const psolHint=()=>'目前整份講義的類題解析：'+PSOL_TXT[state.cfg.psolMode]+'（在預覽上方切換）。';
+function syncPsol(){
+  const m=state.cfg.psolMode;
+  document.querySelectorAll('[data-psol]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.psol===m));
+  $('#cShowAns').checked=!!state.cfg.showAns;$('#cShowAns').disabled=m!=='blank';if(window.drawNoBlank)drawNoBlank();
+}
+/* 重畫預覽後，畫面停在原本正在看的那一題。算式是一段一段排的，高度會再變，所以排完前持續對齊；老師自己捲動就停 */
+let pvStayN=0;
+function pvStay(draw){
+  const host=$('#pvHost'),n=++pvStayN,y=()=>host.getBoundingClientRect().top;
+  const el=host.hidden?null:[...host.querySelectorAll('[data-pb]')].find(e=>e.getBoundingClientRect().bottom>y()+40);
+  if(!el){draw();return;}
+  const find=()=>{const l=[...host.querySelectorAll('[data-pb]')].filter(e=>e.dataset.pb===el.dataset.pb);return l.find(e=>e.dataset.pf===el.dataset.pf)||l[0];};
+  const at=find().getBoundingClientRect().top-y(),end=Date.now()+8000;let set;
+  const fix=()=>{const e=find();if(!e)return false;const d=e.getBoundingClientRect().top-y()-at;if(Math.abs(d)>=1)host.scrollTop+=d;set=host.scrollTop;return true;};
+  draw();fix();
+  const tick=()=>{
+    if(n!==pvStayN||host.hidden||Math.abs(host.scrollTop-set)>1||!fix())return;
+    if(Date.now()<end&&pvParts.some(p=>p.todo))requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+function setPsol(m){
+  if(state.cfg.psolMode===m)return;
+  state.cfg.psolMode=m;state.cfg.showPsol=m==='show';syncPsol();save();
+  pvStay(()=>{clearTimeout(outT);renderOutput();});
+  document.querySelectorAll('.blk .hint').forEach(el=>{if(el.textContent.startsWith('目前整份講義的類題解析'))el.textContent=psolHint();});
+}
 function syncKeep(){const c=state.cfg,k=c.keepUnit!==false;$('#cKeepUnit').checked=k;$('#cKeepHead').checked=!!c.keepHead;$('#cKeepHead').disabled=k;}
 function fullRender(){
   const c=state.cfg;
   $('#cHdrLeft').value=c.hdrLeft;$('#cHdrRight').value=c.hdrRight;$('#cFtrLeft').value=c.ftrLeft;$('#cFtrRight').value=c.ftrRight;
   mgSyncUi();
   $('#cPageFmt').value=c.pageFmt;$('#cShowTitle').checked=c.showTitle;syncKeep();showFontNote();$('#cInline').checked=!!c.inlineTheme;
-  $('#psolOn').setAttribute('aria-pressed',c.psolMode==='show');$('#psolOff').setAttribute('aria-pressed',c.psolMode==='hide');$('#psolBlank').setAttribute('aria-pressed',c.psolMode==='blank');
-  $('#cShowAns').checked=!!c.showAns;$('#cShowAns').disabled=c.psolMode!=='blank';if(window.drawNoBlank)drawNoBlank();
+  syncPsol();
   $('#cuConcept').value=c.custom.concept;$('#cuExample').value=c.custom.example;$('#cuNote').value=c.custom.note;$('#cuPractice').value=c.custom.practice;$('#cKeyColor').value=keyHex();$('#headColorRow').sync();$('#cSmallSize').value=c.smallSize||'';$('#cFracGap').value=c.fracGap||'';$('#cLs').value=c.ls||'';$('#cPs').value=c.ps||'';$('#cIs').value=c.is||'';
   renderStrip();renderThemes();applyThemeVars();renderLabels();initAddBar();renderLib();renderBlocks();renderOutput();
 }
@@ -7190,10 +7218,11 @@ document.addEventListener('DOMContentLoaded',()=>HIST.reset());
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-27 13:57:46';
-const HANDOUT_REV='58';
+const HANDOUT_BUILD='2026-12-27 14:11:46';
+const HANDOUT_REV='60';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '教師版、學生版、留白版的切換放到預覽上方，按一下就換；「編譯成 PDF」和「列印 / 存檔」用同一個版本。',
   '修正：題目開頭有排版指令時，右邊預覽會多出一個「}」。',
   '「標題」區塊可以選顏色：黑色、跟著觀念的主色、自選顏色。整份的預設在「⚙ 講義設定」的「區塊配色」，單一標題也能另外選；沒設定就照舊是黑色。',
   '「⚙ 講義設定」新增「區塊底色」：觀念、例題、解析、小區塊、類題、簡答各自可以選白底、跟主色走（用滑桿調深淺）或自選顏色，預覽和 PDF 一致。字和底色太接近時會提醒。',
