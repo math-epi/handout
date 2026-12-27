@@ -3004,18 +3004,31 @@ function bigHtml(s){
   const VS=/((?:^|<br>)\s*)\\vspace\*?\{\s*([\d.]+)\s*(cm|mm|pt)\s*\}|\\vspace\*?\{\s*([\d.]+)\s*(cm|mm|pt)\s*\}(\s*$)/g;
   return s.replace(VS,(m,p,a,u,b,w)=>(p||'')+'<span class="pv-al" style="height:calc(var(--cm,34.4px)*'+((+(a||b))*{cm:1,mm:.1,pt:.0353}[u||w]).toFixed(3)+')"></span>');
 }
+/* 間距這類排版指令在預覽不顯示，連同大括號裡的內容整個拿掉。裡面可能還有一層大括號（例如 \vspace{0pt\def\x{5cm}}），要逐字找結尾 */
+function dropLay(s){
+  const re=/\\(vspace|hspace|setlength|addtolength|linespread|fontsize|renewcommand)(?![a-zA-Z])\*?/g;
+  for(let m;(m=re.exec(s));){
+    let e=re.lastIndex;
+    for(let q=0;q<LAY_ARG[m[1]];q++){
+      const o=e+/^\s*/.exec(s.slice(e))[0].length,k=q===0&&LAY_ARG[m[1]]===2&&/^\\[a-zA-Z]+/.exec(s.slice(o,o+40)),z=s[o]==='{'?rxBrace(s,o):-1;
+      if(k)e=o+k[0].length;else if(z>=0)e=z+1;else{e=-1;break;}
+    }
+    if(e<0)continue; // 還沒打完，照原樣顯示
+    s=s.slice(0,m.index)+s.slice(e);re.lastIndex=m.index;
+  }
+  return s;
+}
 function inl(s){
   s=escHtml(s);
   s=s.replace(/\\\\(\[[^\]]*\])?/g,'<br>');
   s=argHtml(colorHtml(bigHtml(s)));
-  s=s.replace(/\\(?:setlength|addtolength)\s*(?:\{[^{}]*\}|\\[a-zA-Z]+)\s*\{[^{}]*\}|\\linespread\{[^{}]*\}|\\fontsize\{[^{}]*\}\{[^{}]*\}|\\selectfont(?![a-zA-Z])/g,'');
+  s=dropLay(s).replace(/\\selectfont(?![a-zA-Z])/g,'');
   for(const [n,w] of PV_INL)s=cmdRep(s,n,w);
-  s=s.replace(/\\renewcommand\{\\arraystretch\}\{[^}]*\}/g,'');
-  s=s.replace(/\\[vh]space\*?\{[^}]*\}/g,'').replace(/\\(noindent|newpage|clearpage|par|medskip|bigskip|smallskip|centering)\b/g,'');
+  s=s.replace(/\\(noindent|newpage|clearpage|par|medskip|bigskip|smallskip|centering)\b/g,'');
   s=s.replace(/\\&amp;/g,'&amp;').replace(/\\([%#_{}])/g,'$1').replace(/\\[ ,;]/g,' ').replace(/~/g,'&nbsp;');
   return s.replace(/\n/g,' ');
 }
-function paras(s){return s.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean).map(x=>'<p>'+inl(x)+'</p>').join('');}
+function paras(s){return s.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean).map(inl).filter(x=>x.trim()).map(x=>'<p>'+x+'</p>').join('');}
 function findEnd(t,name,from){
   let depth=1;const rb=new RegExp('\\\\(begin|end)\\{'+name+'\\}','g');rb.lastIndex=from;let m;
   while((m=rb.exec(t))){depth+=m[1]==='begin'?1:-1;if(!depth)return m.index;}
@@ -7177,10 +7190,11 @@ document.addEventListener('DOMContentLoaded',()=>HIST.reset());
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-27 11:39:47';
-const HANDOUT_REV='57';
+const HANDOUT_BUILD='2026-12-27 13:57:46';
+const HANDOUT_REV='58';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '修正：題目開頭有排版指令時，右邊預覽會多出一個「}」。',
   '「標題」區塊可以選顏色：黑色、跟著觀念的主色、自選顏色。整份的預設在「⚙ 講義設定」的「區塊配色」，單一標題也能另外選；沒設定就照舊是黑色。',
   '「⚙ 講義設定」新增「區塊底色」：觀念、例題、解析、小區塊、類題、簡答各自可以選白底、跟主色走（用滑桿調深淺）或自選顏色，預覽和 PDF 一致。字和底色太接近時會提醒。',
   '圖可以直接在右邊預覽調：點一下圖，拉四個角改大小，拖著圖改位置，旁邊的工具列可選置中、文字右邊、文字左邊、和上一張並排，也能微調和「回到原來」。左邊「這題排版」會跟著變。',
