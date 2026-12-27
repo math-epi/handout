@@ -1170,6 +1170,21 @@ function headLine(t){
   return m&&!x.includes('\n')&&rxBrace(x,m[0].length)===x.length-1?x:'';
 }
 const isHeadLine=t=>!!headLine(t);
+/* 沒用 \section、只是放大加粗的標題，或 \section 後面接一兩句說明：也要和後面的區塊留在同一頁 */
+function titleLike(t){
+  const x=String(t||'').replace(/(^|[^\\])%.*$/gm,'$1').trim(),u=x.replace(/\\(?:begin|end)\{center\}/g,'');
+  if(!x||isHeadLine(x)||/\{\{fig:|\$\$|\\\[|\\(?:begin|end|newpage|clearpage|pagebreak|vfill|input|include|includegraphics|def|let|new\w*|renew\w*|set\w*|figside|item)(?![a-zA-Z])/.test(u))return false;
+  if(!/\\(?:(?:sub){0,2}section|textbf|bfseries|large|Large|LARGE|huge|Huge|hlarge|hLarge|fsz|colorbox|fbox)(?![a-zA-Z])/.test(u))return false;
+  const n=u.replace(/\\(?:vspace|hspace)\*?\{[^{}]*\}|\\(?:textcolor|colorbox|color|fsz|bgc|label)(?:\[[^\]]*\])?\{[^{}]*\}|\\[a-zA-Z]+\*?|\\.|[{}$\s~]/g,'').length;
+  return n>0&&n<=(/section/.test(u)?80:36);
+}
+/* 標題後面不換頁；標題自己寫的間距放到「不換頁」後面。後面的框會自己換頁時（觀念，或沒勾「整題不分頁」的題目），改成先看放不放得下標題和框的開頭 */
+function titleKeep(t,nx){
+  const m=/(?:\s|\\par(?![a-zA-Z])|\\(?:small|med|big)skip(?![a-zA-Z])|\\vspace\*?\{[^{}]*\})*$/.exec(t),cm=/(^|[^\\])%[^\n]*$/.test(t.slice(0,m.index));
+  const q=nx.kind==='example'||nx.kind==='practice',unit=q&&state.cfg.keepUnit!==false;
+  const x='\\begingroup\\csname @endparpenalty\\endcsname=10000\\relax\n'+t.slice(0,m.index)+(cm?'\n':'')+'\\par\\endgroup\\nobreak'+(m[0].trim()?'\n'+m[0].replace(/\\par(?![a-zA-Z])/g,'').trim():'');
+  return q||nx.kind==='concept'?'\\headroom{'+x+'}{\\rule{0pt}{'+(unit?40:60)+'pt}}':x;
+}
 /* 「標題」區塊：存成自由 LaTeX 加上 hd 記號，舊版本開也看得懂 */
 const HD_LV=[['section','大標題'],['subsection','中標題'],['subsubsection','小標題']];
 const outMath=(t,fn)=>t.split(/(\$[^$]*\$)/).map((x,i)=>i%2?x:fn(x)).join('');
@@ -1220,9 +1235,9 @@ const HEADROOM_TEX=String.raw`\makeatletter
 \makeatother`;
 function blocksTex(){
   const out=[],warns=[],used=new Set();let ex=0,pr=0,hasFig=false;
-  const B=state.blocks,isHd=b=>b.kind==='raw'&&isHeadLine(b.body),brk=new Set();
+  const B=state.blocks,hm=state.cfg.keepHead&&state.cfg.keepUnit===false,isT=b=>b.kind==='raw'&&(isHeadLine(b.body)||titleLike(b.body)),isHd=b=>b.kind==='raw'&&(isHeadLine(b.body)||hm&&titleLike(b.body)),brk=new Set();
   /* 從新的一頁開始：前面緊接著標題時，連標題一起換頁 */
-  B.forEach((b,i)=>{if(b.pg!=='new')return;while(i>0&&isHd(B[i-1])&&B[i-1].pg!=='new')i--;if(i>0)brk.add(B[i]);});
+  B.forEach((b,i)=>{if(b.pg!=='new')return;while(i>0&&isT(B[i-1])&&B[i-1].pg!=='new')i--;if(i>0)brk.add(B[i]);});
   /* 換頁和「和下一個區塊同一頁」加在這個區塊的前後 */
   let heads=[],open=false;
   const mark=b=>{
@@ -1261,7 +1276,7 @@ function blocksTex(){
       out.push('% --- 重點小區塊 ---\n\\begin{note}'+optArg(b.title)+'\n'+X(b.body,'body')+'\n\\end{note}');
     }else{
       const t=X(hdBody(b),'body');let nx=B[B.indexOf(b)+1];
-      if(isHeadLine(t)){
+      if(isHd(b)){
         /* 標題跟著下一個區塊：「題目不切開」時交給題目那邊一起換頁；接觀念而觀念開頭是整段算式時，先量放不放得下 */
         const more=nx&&isHd(nx)&&!brk.has(nx);let z=nx;while(z&&isHd(z)&&!brk.has(z))z=B[B.indexOf(z)+1];
         if(z&&brk.has(z))z=null;
@@ -1270,8 +1285,8 @@ function blocksTex(){
           heads.push(t.trim());if(more){out.push('');mark(b);continue;}
           const all=heads.join('\\par\n');heads=[];
           out.push(q?'\\holdhead{'+all+'}':'\\headroom{'+all+'}{%\n'+p+'\n}');
-        }else out.push(t);
-      }else out.push(t);
+        }else out.push(nx&&!brk.has(nx)&&titleLike(b.body)?titleKeep(t,nx):t);
+      }else out.push(nx&&!brk.has(nx)&&titleLike(b.body)?titleKeep(t,nx):t);
     }
     mark(b);
   }
@@ -1930,11 +1945,13 @@ ${KEY_TEX}
   \par
   \ifkeepunit
   \putheld
+  \def\qunitnb{\@nobreakfalse}\if@nobreak \def\qunitnb{\@nobreaktrue}\fi % 前面是標題時記著，整題比一頁高要跨頁時，標題才不會單獨留在頁尾
   \qunitSave
   % 先整塊排進盒子（盒子裡的框一律不分頁），量高度
   \setbox\qunitbox\vbox{\hsize=\textwidth \linewidth=\textwidth \tcbset{breakable/.style={}}#1\par\kern\z@}%
   \ifdim\ht\qunitbox>\dimexpr\textheight-\topskip\relax
     \qunitRestore
+    \qunitnb
     #1\par
   \else
     \noindent\usebox{\qunitbox}\par
@@ -6958,8 +6975,9 @@ async function fillRun(useTab){
     if(state!==st||sig()!==was)throw Object.assign(new Error('edited'),{code:'edited'});
     for(const b of use){setBlankH(b,H[b.id]);b.blankFill=H[b.id];}
     const ku=state.cfg.keepUnit===false;state.cfg.keepUnit=true;syncKeep();
-    const v=use.map(b=>Number(H[b.id])),big=end.pages.slice(1,-1).filter(x=>x>=3).length;
-    FST.msg=bad?'已填好 '+use.length+' 題，但這份講義加高後換頁會變，請編譯 PDF 看一下。':'已填好 '+use.length+' 題，每題 '+Math.min(...v)+'～'+Math.max(...v)+' 公分，共 '+(m.pages.length-1)+' 頁'+(big?'，其中 '+big+' 頁的頁尾還剩 3 公分以上（那幾頁的題目已經到最大高度，或沒有可以自動加高的題目）':'')+'。'+(ku?'已一起打開「整題不分頁」。':'')+'不滿意可以按「上一步」。';
+    const v=use.map(b=>Number(H[b.id])),big=end.pages.slice(1,-1).filter(x=>x>=3).length,
+      tall=use.filter(b=>Number(H[b.id])>=10&&Number(H[b.id])>Number(fillVal('fillMax'))).map(b=>'第 '+m.on[b.id]+' 頁（'+Math.round(H[b.id])+' 公分）');
+    FST.msg=bad?'已填好 '+use.length+' 題，但這份講義加高後換頁會變，請編譯 PDF 看一下。':'已填好 '+use.length+' 題，每題 '+Math.min(...v)+'～'+Math.max(...v)+' 公分，共 '+(m.pages.length-1)+' 頁'+(big?'，其中 '+big+' 頁的頁尾還剩 3 公分以上（那幾頁的題目已經到最大高度，或沒有可以自動加高的題目）':'')+'。'+(tall.length?'整頁只有一題、留白特別高的有：'+tall.join('、')+'。可以在那裡調整題目順序，或改那一題的「留白高度」。':'')+(ku?'已一起打開「整題不分頁」。':'')+'不滿意可以按「上一步」。';
     changed();
   }catch(e){
     const c=e&&e.code;FST.tab=c==='blocked'&&!useTab;
@@ -7426,10 +7444,12 @@ document.addEventListener('DOMContentLoaded',()=>HIST.reset());
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-27 14:51:27';
-const HANDOUT_REV='64';
+const HANDOUT_BUILD='2026-12-27 15:21:14';
+const HANDOUT_REV='65';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '標題不會單獨留在頁尾：用放大加粗寫的標題、後面接一句說明的標題，現在也會和後面第一題放在同一頁。',
+  '留白「自動填滿」完成後，會列出整頁只有一題、留白特別高的是哪幾頁。',
   '修正：在預覽微調、放大或移動圖時，整頁會一直往上跳。現在圖會停在原來的位置。',
   '留白「自動填滿」改成先用最小高度多放幾題，再把剩下的空間分回去；整頁只有一題時可以填到頁尾。最大高度的預設改成 4.5 公分。',
   '編譯成 PDF 的頁面也可以換版本：按「教師版」「學生版」「留白版」就重新編譯，不用回工作台。下載的檔名會加上版本名稱（學生版不加）。',
