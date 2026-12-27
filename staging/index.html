@@ -213,7 +213,15 @@ pre.code{margin:0;flex:1;min-height:200px;overflow:auto;border:1px solid var(--l
 .pv-psol>.ttl{color:var(--pp);font:700 13.5px var(--font-ui)}
 .pv-blank .bw{visibility:hidden}
 .noblank{margin-top:8px}.noblank .opts{display:flex;flex-wrap:wrap;gap:4px 14px;margin:4px 0}
-.pv-gap{height:14px}
+.pv-gap{min-height:14px}
+.pv-blank,.pv-gap,.pv-solution,.pv-psol{position:relative}
+/* 留白下緣的把手（做法比照考卷工作台的空白把手） */
+.gapz{position:absolute;left:0;right:0;bottom:0;height:14px;cursor:ns-resize;z-index:3;opacity:0;display:flex;align-items:flex-end;justify-content:center;border-bottom:2px solid #2a6df4;touch-action:none}
+.pv-solution:hover>.gapz,.pv-psol:hover>.gapz,.pv-gap:hover>.gapz,.gapdrag>.gapz{opacity:1}
+.gapz-l{font:12px/1.2 var(--font-ui);color:#2a6df4;background:#fff;padding:0 .4em;border-radius:3px;margin-bottom:-.6em;white-space:nowrap;pointer-events:none}
+.gapdrag{background-image:repeating-linear-gradient(135deg,rgba(42,109,244,.10) 0 5px,transparent 5px 10px)!important;user-select:none}
+@media(hover:none){.gapz{opacity:.6;height:22px}}
+.blankcm{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:14px}.blankcm input{width:84px}
 .pv-blank.has-ans{display:flow-root}
 .pv-ans{float:right;max-width:75%;margin-left:12px;text-align:right}
 .pv-paper .pv-ans p{margin:0}
@@ -775,7 +783,7 @@ let state=null;
 try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&o.v===1&&o.cfg&&Array.isArray(o.blocks))state=o;}}catch(e){}
 function migrateState(o){
   o.figs=o.figs||[];
-  o.cfg=o.cfg||{};if(!['show','hide','blank'].includes(o.cfg.psolMode))o.cfg.psolMode=(o.cfg.showPsol===false?'hide':'show');o.cfg.showPsol=o.cfg.psolMode==='show';o.cfg.showAns=o.cfg.showAns===true;
+  o.cfg=o.cfg||{};if(!['show','hide','blank'].includes(o.cfg.psolMode))o.cfg.psolMode=(o.cfg.showPsol===false?'hide':'show');o.cfg.showPsol=o.cfg.psolMode==='show';o.cfg.showAns=o.cfg.showAns===true;o.cfg.ansBlankOnly=o.cfg.ansBlankOnly===true;o.cfg.blankMax=o.cfg.blankMax||'';
   /* v1.3.44 以前的講義沒有這一項：換成 STIX，並記下還沒告訴老師（fontNote），按過提示的按鈕才清掉 */
   if(o.cfg.mathFont!=='stix'&&o.cfg.mathFont!=='cm'){o.cfg.mathFont='stix';o.cfg.fontNote=true;}
   if(!o.cfg.noBlank||typeof o.cfg.noBlank!=='object'||Array.isArray(o.cfg.noBlank))o.cfg.noBlank={};if(!o.cfg.labels||typeof o.cfg.labels!=='object')o.cfg.labels={};if(!Array.isArray(o.cfg.notes))o.cfg.notes=NOTE_DEF.slice();
@@ -851,19 +859,27 @@ function pvWrap(b,key,html){
 /* 例題、類題連同詳解包成一塊，不從中間分頁（第一行註解留在環境外面） */
 const unit=s=>s.replace(/\n/,'\n\\begin{qunit}\n')+'\n\\end{qunit}';
 /* 各題型留不留作答空白：cfg.noBlank 記不留的題型（example、practice、cat:編號），只在留白版有作用 */
-const noBlank=b=>(b.kind==='example'||b.kind==='practice')&&state.cfg.noBlank[b.cat?'cat:'+b.cat:b.kind]===true;
+const noBlank=b=>(b.kind==='example'||b.kind==='practice')&&(blankH(b)?Number(blankH(b))===0:state.cfg.noBlank[b.cat?'cat:'+b.cat:b.kind]===true);
+/* 留白高度（公分，空字串＝沒設）：每題自己填的優先，0＝這題不留空白；沒填才看整份的上限 */
+const blankH=b=>numStr(b.blankH,0,25);
+const capOf=()=>{const n=numStr(state.cfg.blankMax,0,25);return Number(n)>0?n:'';};
+/* 簡答整欄只寫「見詳解」「略」這類字：留白版不印 */
+const ansIsRef=t=>{
+  const s=t.replace(/\\textbf\{\s*(?:Ans|簡答|答案?)\s*[：:]?\s*\}/g,'').replace(/^\s*(?:Ans|簡答|答案?)\s*[：:]/i,'').replace(/\\(?:textbf|textit|text|mbox|quad|qquad|par)(?![a-zA-Z])/g,'').replace(/[\s{}$\\()（）。．.，,、；;：:〔〕【】\[\]~]/g,'');
+  return /^(?:(?:請|詳|請詳)?(?:參見|參考|參閱|見|看|如)(?:上述|上面|下面|下方|以下|後面|後方)?的?(?:詳細)?(?:詳解|解析|解答|說明|證明|過程)|(?:證明|詳解|過程|解析|答案)?(?:從略|略))$/.test(s)||s==='見'+L('solution');
+};
 /* 「顯示簡答」印在作答空白右上角的內容。類題簡答欄同時有答案和提示，只取答案；拿掉提示後括號或環境不成對時，整欄照印 */
 function shortAnsSrc(b){
-  if(b.kind==='example'){const a=trimNl(b.ans);return a.trim()?'\\textbf{簡答：}'+a:'';}
+  if(b.kind==='example'){const a=trimNl(b.ans);return a.trim()&&!ansIsRef(a)?'\\textbf{簡答：}'+a:'';}
   const all=trimNl(b.psol).trim(),tail=/(?:\s|\\\\(?:\[[^\]]*\])?|\\par(?![a-zA-Z]))+$/;
   const cut=all.replace(/(?:^|\\\\(?:\[[^\]]*\])?|\n|\\par(?![a-zA-Z]))\s*(?:\\textbf\{\s*)?提示\s*[：:][\s\S]*?(?=\\textbf\{\s*Ans|$)/g,'\\\\\n').replace(tail,'').replace(/^(?:\s|\\\\)+/,'');
   const n=re=>(cut.match(re)||[]).length;
   const ok=n(/(?<!\\)(?:\\\\)*\{/g)===n(/(?<!\\)(?:\\\\)*\}/g)&&n(/\\begin\{/g)===n(/\\end\{/g);
   const a=ok?cut:all;
-  return a.replace(/\\textbf\{\s*(?:Ans|提示)\s*[：:]?\s*\}|\\\\|\s/g,'')?a:'';
+  return a.replace(/\\textbf\{\s*(?:Ans|提示)\s*[：:]?\s*\}|\\\\|\s/g,'')&&!ansIsRef(a)?a:'';
 }
-/* 類題同時有簡答和詳解：簡答改印在詳解空白的右上角，不另外占一列 */
-const ansBelow=b=>b.kind==='practice'&&!!state.cfg.showAns&&!noBlank(b)&&!!trimNl(b.psol).trim()&&!!trimNl(b.sol).trim();
+/* 類題同時有簡答和詳解：簡答改印在詳解空白的右上角，不另外占一列。有指定留白高度時也併成一個空白 */
+const ansBelow=b=>b.kind==='practice'&&!!(state.cfg.showAns||blankH(b)||capOf())&&!noBlank(b)&&!!trimNl(b.psol).trim()&&!!trimNl(b.sol).trim();
 /* 離開「類題簡答」框後，答案前面要有字樣；自己寫了 Ans、答案、簡答就不加 */
 const ansLabeled=t=>!t||/^[\s{]*(?:\\[a-zA-Z]+\{?\s*)*(?:Ans|答|簡答)/i.test(t)?t:'\\textbf{簡答：}'+t;
 function blocksTex(){
@@ -873,7 +889,8 @@ function blocksTex(){
     const fit=t=>b.bank?t.replace(/\\begin\{tabular\}[\s\S]*?\\end\{tabular\}/g,m=>'\\fitwidth{'+m+'}'):t;
     const X=(t,k)=>wrapFmt(b,k,fit(expandFigs(t,b,used,warns)));
     const below=ansBelow(b);
-    const nb=t=>noBlank(b)?'\\noblanktrue\n'+t+'\n\\noblankfalse':below?'\\ansbelowtrue\n'+t+'\n\\ansbelowfalse':t;
+    const nb=t=>Number(blankH(b))>0?'\\setlength{\\blankset}{'+blankH(b)+'cm}\n'+nb1(t)+'\n\\setlength{\\blankset}{0cm}':nb1(t);
+    const nb1=t=>noBlank(b)?'\\noblanktrue\n'+t+'\n\\noblankfalse':below?'\\ansbelowtrue\n'+t+'\n\\ansbelowfalse':t;
     const sa=k=>{const t=state.cfg.showAns?(below?ansLabeled(shortAnsSrc(b)):shortAnsSrc(b)):'';return t?'\\shortans{'+wrapFmt(b,k,fit(expandFigs(t,b,used,[])))+'\n}%\n':'';};
     if(b.kind==='concept'){
       out.push('% --- 觀念講解 ---\n\\begin{concept}{'+(b.title||L('concept'))+'}\n'+X(b.body,'body')+'\n\\end{concept}');
@@ -881,7 +898,7 @@ function blocksTex(){
       ex++;
       let s='% --- 精選例題 '+ex+' ---\n\\begin{example}'+optArg(b.title)+'\n'+X(b.body,'body')+'\n\\end{example}';
       const an=trimNl(b.ans),so=trimNl(b.sol);
-      if(an||so)s+='\n\n\\begin{solution}\n'+sa('ans')+[an?'\\textbf{簡答：}'+X(b.ans,'ans'):'',so?X(b.sol,'sol'):''].filter(Boolean).join('\n\\par\\vspace{6pt}\n')+'\n\\end{solution}';
+      if(an||so)s+='\n\n\\begin{solution}\n'+sa('ans')+[an&&!(so&&state.cfg.ansBlankOnly)?'\\textbf{簡答：}'+X(b.ans,'ans'):'',so?X(b.sol,'sol'):''].filter(Boolean).join('\n\\par\\vspace{6pt}\n')+'\n\\end{solution}';
       out.push(nb(unit(s)));
     }else if(b.kind==='practice'){
       pr++;
@@ -929,7 +946,7 @@ function mgPaper(){const host=document.getElementById('pvHost');return host&&!ho
 function mgDraw(){
   const paper=mgPaper();if(!paper)return;
   const W=paper.clientWidth;if(!W)return;
-  const v=mgGet(),ppc=W/21;
+  const v=mgGet(),ppc=W/21;paper.style.setProperty('--cm',ppc.toFixed(2)+'px');
   const pl=22+(v.mLeft-MAR_DEF.mLeft)*ppc,pr=22+(v.mRight-MAR_DEF.mRight)*ppc,pt=18+(v.mTop-MAR_DEF.mTop)*ppc;
   paper.style.paddingLeft=pl+'px';paper.style.paddingRight=pr+'px';paper.style.paddingTop=pt+'px';
   let ov=paper.querySelector(':scope>.mg-ov');
@@ -1056,6 +1073,7 @@ function bodyOnly(){
   if(r.tex.includes('\\arraybackslash'))head+='% 本段表格有設定欄寬，導言區需有：\\usepackage{array}\n';
   head+='% 類題簡答由導言區的 \\showpsoltrue / \\showpsolfalse 控制；課堂筆記版（留白）另需 \\blankmodetrue（目前設定：'+PSOL_TXT[state.cfg.psolMode]+'）\n% 留白版需要導言區有 \\blankLines 與新版的 solution、psolution 環境，請直接使用 main.tex 的定義\n\n';
   if(r.tex.includes('\\shortans{'))head+='% 「顯示簡答」要用 main.tex 的導言區（另需 \\showanstrue）；舊導言區沒有 \\shortans 時，下面這行讓它照常編譯，但不會印出簡答\n\\providecommand{\\shortans}[1]{}\n';
+  if(r.tex.includes('\\setlength{\\blankset}'))head+='% 「留白高度」要用 main.tex 的導言區；舊導言區沒有 \\blankset 時，下面這行讓它照常編譯\n\\ifdefined\\blankset\\else\\newlength{\\blankset}\\fi\n';
   if(r.tex.includes('\\ansbelowtrue'))head+='% 舊導言區沒有 \\ansbelowtrue 時，下面這行讓它照常編譯\n\\expandafter\\ifx\\csname ansbelowtrue\\endcsname\\relax\\expandafter\\newif\\csname ifansbelow\\endcsname\\fi\n';
   if(r.tex.includes('\\noblanktrue'))head+='% 「不留作答空白」要用 main.tex 的導言區；舊導言區沒有 \\noblanktrue 時，下面這行讓它照常編譯，但仍會留空白\n\\expandafter\\ifx\\csname noblanktrue\\endcsname\\relax\\expandafter\\newif\\csname ifnoblank\\endcsname\\fi\n';
   if(r.tex.includes('\\begin{qunit}'))head+='% 「整題不分頁」要用 main.tex 的導言區；舊導言區沒有 qunit 時，下面這行讓它照常編譯\n\\ifdefined\\qunit\\else\\newenvironment{qunit}{}{}\\fi\n';
@@ -1152,6 +1170,13 @@ function mainTex(){
 %（內文要有 \shortans 才印得出來；工作台勾選「顯示簡答」後輸出的檔案才會帶）
 \newif\ifshowans
 \showans${c.showAns?'true':'false'}
+
+% 【留白高度上限】
+% 0cm -> 不設上限，空白和詳解一樣高；例如 5cm -> 每題最多留 5 公分
+% 單獨一題要指定高度：題目前面寫 \setlength{\blankset}{8cm}，後面寫 \setlength{\blankset}{0cm}（不受上限限制）
+\newlength{\blankcap}
+\newlength{\blankset}
+\setlength{\blankcap}{${capOf()||'0'}cm}
 
 % 【整題不分頁開關】
 % 設為 \keepunittrue  -> 例題、類題連同詳解（或留白）放不下就整題移到下一頁（頁尾空白較多）
@@ -1308,7 +1333,7 @@ ${c.inlineTheme?themesTex():'\\input{colorthemes}'}
 % \blankmodetrue 時，這些題目只印 \shortans 的簡答；沒有簡答或 \showansfalse 就什麼都不印
 \newif\ifnoblank
 % 類題同時有簡答和詳解時，把簡答印在詳解空白的右上角：題目前面寫 \ansbelowtrue，後面寫 \ansbelowfalse，
-% \shortans 改寫在 solution 的第一行。\blankmodetrue 且 \showanstrue 時，簡答框不印，它的高度併入詳解的空白，換頁位置不變
+% \shortans 改寫在 solution 的第一行。\blankmodetrue 且 \showanstrue（或有指定留白高度）時，簡答框不印，它的高度併入詳解的空白，換頁位置不變
 \newif\ifansbelow
 \newlength{\extrablank}
 \newcommand{\getans}[1]{% 從解答內容裡取出 \shortans（存在 \anstext），其餘不印
@@ -1336,6 +1361,9 @@ ${c.inlineTheme?themesTex():'\\input{colorthemes}'}
   \relax % 少了這個，上一行會提早展開下面的 \ifdim，拿到舊的 \blankrest
   \ifdim\ansneed>\blankrest \global\blankrest=\ansneed \fi % 簡答比空白還高時，空白加高到放得下
   \global\advance\blankrest by \extrablank \global\extrablank=\z@
+  \ifdim\blankset>\z@ \global\blankrest=\blankset
+  \else \ifdim\blankcap>\z@ \ifdim\blankrest>\blankcap \global\blankrest=\blankcap \fi\fi\fi
+  \ifdim\ansneed>\blankrest \global\blankrest=\ansneed \fi % 指定的高度也要放得下簡答
   \putans#2\par
   % 分成一行一行的空白，跨頁時才能從中間斷開
   \@whiledim\blankrest>\baselineskip\do{\nointerlineskip\vbox to\baselineskip{\hbox to\linewidth{}\vss}%
@@ -1444,7 +1472,7 @@ ${c.inlineTheme?themesTex():'\\input{colorthemes}'}
           \end{tcolorbox}
         \fi
       \else
-      \ifnum0\ifansbelow\ifshowans1\fi\fi>0
+      \ifnum0\ifansbelow\ifshowans1\fi\ifdim\blankset>0pt 1\fi\ifdim\blankcap>0pt 1\fi\fi>0
         \setbox\blankbox\vbox{\hsize=\linewidth \tcbset{breakable/.style={}}%
           \begin{tcolorbox}[psolbox, before skip=0pt, after skip=0pt]
           \noindent\textcolor{practiceColor}{\sffamily\bfseries▸ \labPsol{}：}\BODY
@@ -2390,31 +2418,33 @@ function pvVars(){
 const pvAttr=(b,k)=>' data-pb="'+b.id+'" data-pf="'+k+'"';
 function pvBlock(b,num){
   const below=state.cfg.psolMode==='blank'&&ansBelow(b),ansSrc=state.cfg.psolMode==='blank'&&state.cfg.showAns?(below?ansLabeled(shortAnsSrc(b)):shortAnsSrc(b)):'';
-  const ansPv=k=>ansSrc?'<div class="pv-ans"'+pvAttr(b,k)+'>'+pvWrap(b,k,texToHtml(ansSrc,b))+'</div>':'',ansCls=ansSrc?' has-ans':'',gap=state.cfg.psolMode==='blank'&&noBlank(b);
+  const ansPv=k=>ansSrc?'<div class="pv-ans"'+pvAttr(b,k)+'>'+pvWrap(b,k,texToHtml(ansSrc,b))+'</div>':'',ansCls=ansSrc?' has-ans':'',gap=state.cfg.psolMode==='blank'&&noBlank(b),
+    bwH=blankH(b)||capOf(),bwOpen='<div class="bw"'+(bwH?' style="'+(blankH(b)?'height':'max-height')+':'+'calc(var(--cm,34.4px)*'+bwH+');overflow:hidden"':'')+'>',
+    gapZ='<div class="gapz" data-gap="'+b.id+'" title="上下拖曳調整這題的留白高度（連按兩下還原）"><span class="gapz-l">'+(blankH(b)?(noBlank(b)?'⇕ 不留空白':'⇕ '+blankH(b)+' 公分'):'⇕ 拖曳調整留白')+'</span></div>';
   const X=(t,k)=>pvWrap(b,k,texToHtml(t,b)),opt=s=>s&&s.trim()?' '+escHtml(s.trim()):'';
   if(b.kind==='concept')return '<div class="pv-concept"'+pvAttr(b,'body')+'><span class="pv-tab">'+escHtml(L('concept'))+'｜'+escHtml(b.title||'')+'</span>'+X(b.body,'body')+'</div>';
   if(b.kind==='example'){
     let h2='<div class="pv-example"'+pvAttr(b,'body')+'><div class="hd">'+escHtml(L('example'))+' '+num+opt(b.title)+'</div><div class="bd">'+X(b.body,'body')+'</div></div>';
-    if(gap)h2+=ansSrc?'<div class="pv-solution"'+pvAttr(b,'ans')+'>'+pvWrap(b,'ans',texToHtml(ansSrc,b))+'</div>':'<div class="pv-gap"></div>';
+    if(gap)h2+=ansSrc?'<div class="pv-solution"'+pvAttr(b,'ans')+'>'+pvWrap(b,'ans',texToHtml(ansSrc,b))+gapZ+'</div>':'<div class="pv-gap">'+gapZ+'</div>';
     else if((b.sol||'').trim()||(b.ans||'').trim()){
-      const an=(b.ans||'').trim()?'<div><b>簡答：</b>'+X(b.ans,'ans')+'</div>':'',inner=an+((b.sol||'').trim()?X(b.sol,'sol'):'');
+      const an=(b.ans||'').trim()&&!((b.sol||'').trim()&&state.cfg.ansBlankOnly)?'<div><b>簡答：</b>'+X(b.ans,'ans')+'</div>':'',inner=an+((b.sol||'').trim()?X(b.sol,'sol'):'');
       const bl=state.cfg.psolMode==='blank';
-      h2+='<div class="pv-solution'+(bl?' pv-blank'+ansCls:'')+'"'+pvAttr(b,'sol')+'>'+ansPv('ans')+'<span class="ttl">【'+escHtml(L('solution'))+'】</span>'+(bl?'<div class="bw">'+inner+'</div>':inner)+'</div>';
+      h2+='<div class="pv-solution'+(bl?' pv-blank'+ansCls:'')+'"'+pvAttr(b,'sol')+'>'+ansPv('ans')+'<span class="ttl">【'+escHtml(L('solution'))+'】</span>'+(bl?bwOpen+inner+'</div>'+gapZ:inner)+'</div>';
     }
     return h2;
   }
   if(b.kind==='practice'){
     let h2='<div class="pv-practice"'+pvAttr(b,'body')+'><div class="hd">'+escHtml(L('practice'))+' '+num+opt(b.title)+'</div><div class="bd">'+X(b.body,'body')+'</div></div>';
-    if(gap)return h2+(ansSrc?'<div class="pv-psol"'+pvAttr(b,'psol')+'><span class="ttl">▸ '+escHtml(L('psol'))+'：</span>'+pvWrap(b,'psol',texToHtml(ansSrc,b))+'</div>':'<div class="pv-gap"></div>');
+    if(gap)return h2+(ansSrc?'<div class="pv-psol"'+pvAttr(b,'psol')+'><span class="ttl">▸ '+escHtml(L('psol'))+'：</span>'+pvWrap(b,'psol',texToHtml(ansSrc,b))+gapZ+'</div>':'<div class="pv-gap">'+gapZ+'</div>');
     if((b.psol||'').trim()&&!below){
       const pm=state.cfg.psolMode;
       if(pm==='show')h2+='<div class="pv-psol"'+pvAttr(b,'psol')+'><span class="ttl">▸ '+escHtml(L('psol'))+'：</span>'+X(b.psol,'psol')+'</div>';
-      else if(pm==='blank')h2+='<div class="pv-psol pv-blank'+ansCls+'"'+pvAttr(b,'psol')+'>'+ansPv('psol')+'<span class="ttl">▸ '+escHtml(L('psol'))+'：</span><div class="bw">'+X(b.psol,'psol')+'</div></div>';
+      else if(pm==='blank')h2+='<div class="pv-psol pv-blank'+ansCls+'"'+pvAttr(b,'psol')+'>'+ansPv('psol')+'<span class="ttl">▸ '+escHtml(L('psol'))+'：</span>'+bwOpen+X(b.psol,'psol')+'</div>'+((b.sol||'').trim()?'':gapZ)+'</div>';
       else h2+='<div class="pv-hidden">（類題簡答已設為隱藏）</div>';
     }
     if((b.sol||'').trim()&&state.cfg.psolMode!=='hide'){
       const bl=state.cfg.psolMode==='blank';
-      h2+='<div class="pv-solution'+(bl?' pv-blank'+(below?ansCls:''):'')+'"'+pvAttr(b,'sol')+'>'+(below?ansPv('psol'):'')+'<span class="ttl">【'+escHtml(L('solution'))+'】</span>'+(bl?'<div class="bw">'+X(b.sol,'sol')+'</div>':X(b.sol,'sol'))+'</div>';
+      h2+='<div class="pv-solution'+(bl?' pv-blank'+(below?ansCls:''):'')+'"'+pvAttr(b,'sol')+'>'+(below?ansPv('psol'):'')+'<span class="ttl">【'+escHtml(L('solution'))+'】</span>'+(bl?bwOpen+X(b.sol,'sol')+'</div>'+gapZ:X(b.sol,'sol'))+'</div>';
     }
     return h2;
   }
@@ -2691,7 +2721,7 @@ async function printPreview(mode){
   try{
     renderTabs();renderOutput();await mjQ;
     box=h('div',{id:'printRoot'});box.append($('#pvHost .pv-paper').cloneNode(true));
-    box.querySelectorAll('.mg-ov').forEach(x=>x.remove());
+    box.querySelectorAll('.mg-ov,.gapz').forEach(x=>x.remove());box.firstElementChild.style.setProperty('--cm','1cm');
   }finally{[c.psolMode,c.showPsol]=keep;}
   document.body.append(box);document.body.classList.add('printing');document.title=fileBase();
   const done=()=>{window.removeEventListener('afterprint',done);box.remove();document.body.classList.remove('printing');document.title=title;curTab=tab;renderTabs();renderOutput();};
@@ -5173,6 +5203,8 @@ const childKinds=b=>b.kind==='concept'?['example',...typeList().map(t=>'cat:'+t.
 const card0=blockCard;
 window.blockCard=function(b,num){
   const card=withLabels(b,()=>card0(b,num)),body=card.querySelector('.blk-b');
+  if(b.kind==='example'||b.kind==='practice')body.append(h('div',{class:'blankrow'},blankCm({value:blankH(b),class:'bh'},'留白高度',v=>{if(v)b.blankH=v;else delete b.blankH;changed();}),
+    h('div',{class:'hint'},'只用在留白版。空著＝和詳解一樣高（有設上限就不超過上限）；填 0＝這題不留空白。也可以在預覽拖曳留白的下緣。')));
   if(b.cat){
     card.querySelector('.chip').textContent=bName(b)+(num?' '+num:'');
     card.querySelectorAll('.field .lbl').forEach(l=>{l.textContent=l.textContent.replace('類題解析（簡答）','類題簡答').replace(/類題/g,bName(b));});
@@ -5217,13 +5249,53 @@ window.initAddBar=function(){
 /* ---- 留白版：各題型留不留作答空白 ---- */
 function noBlankUi(host,on){
   const nb=state.cfg.noBlank;
+  const only=h('input',{type:'checkbox',class:'ansonly'});only.checked=!!state.cfg.ansBlankOnly;
+  only.addEventListener('change',()=>{state.cfg.ansBlankOnly=only.checked;drawNoBlank();changed();});
   host.replaceChildren(h('span',{class:'lbl'},'留作答空白的題型'),
     h('div',{class:'opts'},...['example','practice',...typeList().map(t=>'cat:'+t.id)].map(k=>{
       const c=h('input',{type:'checkbox','data-k':k});c.checked=!nb[k];c.disabled=!on;
       c.addEventListener('change',()=>{if(c.checked)delete nb[k];else nb[k]=true;drawNoBlank();changed();});
       return h('label',{class:'check'},c,kindName(k));
     })),
-    h('div',{class:'hint'},'取消打勾的題型不留空白：有勾「顯示簡答」就只印簡答，沒勾就只印題目。題目會往前遞補，換頁位置和教師版不同。'));
+    h('div',{class:'hint'},'取消打勾的題型不留空白：有勾「顯示簡答」就只印簡答，沒勾就只印題目。題目會往前遞補，換頁位置和教師版不同。'),
+    blankCm({value:capOf(),disabled:!on,class:'cap'},'留白上限',v=>{state.cfg.blankMax=v;drawNoBlank();changed();}),
+    h('div',{class:'hint'},'每題的空白最多留這麼高，例如 5。空著就和詳解一樣高。個別題目可以在該題的「留白高度」另外填。設定後換頁位置和教師版不同。'),
+    h('label',{class:'check',style:'margin-top:8px'},only,'例題簡答只印在留白版'),
+    h('div',{class:'hint'},'打勾：教師版有詳解的例題，不另外印「簡答：」那一行。沒有詳解的例題仍會印。'));
+}
+/* 預覽裡拖留白下緣的把手：改的就是那一題的 blankH，左邊的公分欄跟著變 */
+function setBlankH(b,v){
+  if(v==='')delete b.blankH;else b.blankH=v;
+  const c=cards.get(b.id),e=c&&c.querySelector('.bh');if(e)e.value=v;
+}
+document.addEventListener('pointerdown',e=>{
+  const z=e.target.closest&&e.target.closest('.gapz');if(!z||e.button>0)return;
+  const b=blockById(Number(z.dataset.gap)),box=z.parentElement,lab=z.querySelector('.gapz-l');if(!b)return;
+  e.preventDefault();e.stopPropagation();
+  const bw=box.querySelector(':scope>.bw'),ppc=parseFloat(getComputedStyle(z).getPropertyValue('--cm'))||34.4;
+  const zoom=box.getBoundingClientRect().width/box.offsetWidth||1,y0=e.clientY,v0=bw?bw.offsetHeight/ppc:0,pad=parseFloat(getComputedStyle(box).paddingBottom)||0;
+  let v=null;z.setPointerCapture(e.pointerId);box.classList.add('gapdrag');
+  const mv=ev=>{
+    if(v===null&&Math.abs(ev.clientY-y0)<3)return;
+    v=Math.max(0,Math.min(25,Math.round((v0+(ev.clientY-y0)/zoom/ppc)*10)/10));
+    if(bw){bw.style.maxHeight='none';bw.style.overflow='hidden';bw.style.height=v*ppc+'px';}else box.style.paddingBottom=pad+v*ppc+'px';
+    lab.textContent=v>0?'⇕ '+v+' 公分':'⇕ 不留空白';setBlankH(b,String(v));
+  };
+  const up=()=>{
+    z.removeEventListener('pointermove',mv);z.removeEventListener('pointerup',up);z.removeEventListener('pointercancel',up);
+    box.classList.remove('gapdrag');if(v!==null)changed();
+  };
+  z.addEventListener('pointermove',mv);z.addEventListener('pointerup',up);z.addEventListener('pointercancel',up);
+},true);
+document.addEventListener('dblclick',e=>{
+  const z=e.target.closest&&e.target.closest('.gapz'),b=z&&blockById(Number(z.dataset.gap));if(!b||!blankH(b))return;
+  e.stopPropagation();setBlankH(b,'');changed();
+},true);
+/* 公分輸入框：清空＝沒設 */
+function blankCm(attrs,label,on){
+  const e=h('input',Object.assign({type:'number',min:'0',max:'25',step:'0.5',inputmode:'decimal'},attrs));
+  e.addEventListener('change',()=>{const v=numStr(e.value,0,25);e.value=v;on(v);});
+  return h('label',{class:'blankcm'},label,e,'公分');
 }
 window.drawNoBlank=()=>noBlankUi(document.getElementById('cNoBlank'),state.cfg.psolMode==='blank');
 /* ---- 設定：題型與排列方式 ---- */
@@ -5641,10 +5713,13 @@ applyWords();refresh();renderLabels();refreshNoteSelects();initAddBar();renderBl
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-27 08:25:00';
-const HANDOUT_REV='45';
+const HANDOUT_BUILD='2026-12-27 08:40:00';
+const HANDOUT_REV='46';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '留白版可以設定「留白上限（公分）」，每題也能自己填「留白高度」（填 0 就不留空白），或在預覽直接拖曳留白的下緣，連按兩下還原；沒填就和詳解一樣高，和原本相同。',
+  '新增「例題簡答只印在留白版」開關：打勾後，教師版有詳解的例題不再多印一行「簡答：」。預設不勾。',
+  '簡答整欄只寫「見詳解」「略」這類字時，留白版不印。',
   '修正：留白版勾「顯示簡答」時，同時有簡答和詳解的類題，簡答會另外印成一列；現在印在詳解空白的右上角，換頁位置不變。',
   '數學字型換成和考卷排版工作台相同的 STIX Two Math，預覽、編譯成 PDF 和 Overleaf 都一樣。打開舊講義時會提示字型已更換；想用原本的字型，到「⚙ 講義設定」的「數學字型」選「傳統字型」。',
   '修正：寫在數學式裡的 ①②、中文等，在編譯出的 PDF 裡會消失，現在會正常印出。',
