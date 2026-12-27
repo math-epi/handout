@@ -214,7 +214,7 @@ pre.code{margin:0;flex:1;min-height:200px;overflow:auto;border:1px solid var(--l
 .pv-psol{border-left:3px solid var(--pp);background:var(--ppsb);padding:6px 12px;margin:2px 0 14px;font-size:var(--sfs,13.5px)}
 .pv-psol>.ttl{color:var(--pp);font:700 13.5px var(--font-ui)}
 .pv-blank .bw{visibility:hidden}
-.fillpg{margin-top:12px}.fillrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:4px 0}.fillmsg{font-size:.9em;color:var(--ink,inherit)}.noblank{margin-top:8px}.noblank .opts{display:flex;flex-wrap:wrap;gap:4px 14px;margin:4px 0}
+.fillpg{margin-top:12px}.ordmsg{font-size:.9em}.fillrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:4px 0}.fillmsg{font-size:.9em;color:var(--ink,inherit)}.noblank{margin-top:8px}.noblank .opts{display:flex;flex-wrap:wrap;gap:4px 14px;margin:4px 0}
 .pv-gap{min-height:14px}
 .pv-blank,.pv-gap,.pv-solution,.pv-psol{position:relative}
 /* 留白下緣的把手（做法比照考卷工作台的空白把手） */
@@ -461,6 +461,7 @@ body.fx-open #floatAdd,body.fx-open #wTag,body.fx-open .wtag{display:none!import
 .rtm.listhead{cursor:pointer;text-decoration:underline dotted}
 #listDlg{position:fixed;inset:0;z-index:60;background:rgba(24,30,46,.5);display:flex;align-items:center;justify-content:center;padding:16px}
 #listDlg .listbox{background:var(--panel,#fff);color:var(--ink,#1B2230);border-radius:12px;width:100%;max-width:380px;padding:16px 20px;display:flex;flex-direction:column;gap:10px}
+#listDlg.ordDlg .listbox{max-width:560px;max-height:85vh}.ordlist{margin:0;padding-left:1.6em;overflow:auto;flex:1;min-height:0}.ordlist li{margin:0 0 8px}.ordsum{font-weight:700}
 #listDlg label{display:flex;flex-direction:column;gap:4px;font-size:13px}#listDlg input,#listDlg select{font:inherit;padding:5px 8px}#listDlg .row{display:flex;gap:8px;flex-wrap:wrap}
 .fx-tabs{display:flex;gap:0;border:1px solid var(--accent);border-radius:999px;overflow:hidden;background:var(--panel,#fff);box-shadow:0 2px 8px rgba(0,0,0,.15)}
 .fx-tabs button{border:0;background:transparent;color:var(--accent);font:inherit;padding:5px 18px;cursor:pointer}
@@ -7018,7 +7019,7 @@ function blankCm(attrs,label,on){
   e.addEventListener('change',()=>{const v=numStr(e.value,0,25);e.value=v;on(v);});
   return h('label',{class:'blankcm'},label,e,'公分');
 }
-window.drawNoBlank=()=>{const on=state.cfg.psolMode==='blank',host=document.getElementById('cNoBlank');noBlankUi(host,on);host.append(fillUi(on));};
+window.drawNoBlank=()=>{const on=state.cfg.psolMode==='blank',host=document.getElementById('cNoBlank');noBlankUi(host,on);host.append(fillUi(on),ordUi());};
 /* ---- 留白自動填滿一頁 ----
    在背景編一次量出每題的留白和每頁剩下的空間，平均加給那一頁的題目，再編一次確認換頁沒變，才把高度填進各題的「留白高度」。
    b.blankFill 記下自動填的數字；和 b.blankH 不同，就是老師自己改過，不再動它 */
@@ -7059,12 +7060,12 @@ const FILL_TEX=String.raw`\makeatletter
 \makeatother
 `;
 /* heights：題目編號 → 公分；measure 時改用最小值並量原本該留多少。暫時改設定、產生內容後馬上還原 */
-function fillTex(ids,heights){
+function fillTex(ids,heights,mode){
   const c=state.cfg,keep=c.keepUnit,was=ids.map(b=>[b,b.blankH]);let t;
   try{
     c.keepUnit=true;FILL={adj:new Set(heights?[]:ids.map(b=>b.id))};
     for(const b of ids)b.blankH=heights?heights[b.id]:fillVal('fillMin');
-    t=singleTex('blank');
+    t=singleTex(mode||'blank');
   }finally{FILL=null;c.keepUnit=keep;for(const [b,v] of was){if(v===undefined)delete b.blankH;else b.blankH=v;}}
   const a='\\global\\blankrest=\\blankset',B='\\begin{document}';
   if(!t.includes(a)||!t.includes(B))throw Object.assign(new Error('fill'),{code:'tex'});
@@ -7081,14 +7082,15 @@ async function fillRead(pdf){
     m=find(t);
   }
   if(!m)throw Object.assign(new Error('nodata'),{code:'tex'});
-  const pages=[],on={},from={},u={},n={};
+  const pages=[],on={},from={},u={},n={},rec=[];
   for(const x of m[1].split(';')){
     const k=x.trim()[0],v=x.trim().slice(1).split(',').map(Number);
     if(k==='p')pages[v[0]]=v[1]/1864680;
+    else if(k==='h'||k==='e'||k==='t')rec.push([k,...v]);
     else if(k==='a')from[v[0]]=Math.min(from[v[0]]||1e9,v[1]);
     else if(k==='b'||k==='c'){on[v[0]]=Math.max(on[v[0]]||0,v[1]);if(k==='b'){u[v[0]]=v[2];n[v[0]]=v[3];}}
   }
-  return {pages,on,from,u,n};
+  return {pages,on,from,u,n,rec};
 }
 /* 題目先用最小高度排，盡量多放幾題；每頁剩下的空間一次加 0.1 公分，輪流加給那一頁的題目：
    先加到各題詳解需要的高度，還有剩再平均加到最大高度。整頁只有一題可以加時，可以超過最大，填到頁尾。
@@ -7164,6 +7166,147 @@ function fillUi(on){
     h('div',{class:'fillmsg',role:'status'},FST.msg),
     h('div',{class:'hint'},'題目先用最小高度排，盡量多放幾題，再把頁尾剩下的空間加給那一頁的題目，詳解長的先加。不想留空白的題型（例如習題），在上面「留作答空白的題型」取消打勾，就會跳過。'),
     h('div',{class:'hint'},'高度會填進每題的「留白高度」，看得到也能改；自己填過的題目不動。會用到「整題不分頁」，沒開的會一起打開（教師版的換頁也會跟著改）。改了題目之後要再按一次。'));
+}
+/* ---- 建議題目順序：量每題的高度，試排出頁尾空白最少的順序，先列出來看，按「套用」才會改。
+   只在同一段裡換（中間隔著觀念、標題、小區塊就算不同段），類題跟著例題，選了「從新的一頁開始」這類的題目不動 ---- */
+const ORD_TEX=String.raw`\makeatletter
+\renewcommand{\filla}[1]{\gdef\ordid{#1}\global\fillu=\z@\fillput{a}{#1}}
+\newcount\ordn
+\newcommand{\ordh}{\ordn=\fillpage\advance\ordn\@ne\immediate\write\fillout{h\ordid,\number\dimexpr\ht\qunitbox+\dp\qunitbox\relax,\the\ordn,\number\pagetotal;}}
+\newcommand{\orde}{\ordn=\fillpage\advance\ordn\@ne\immediate\write\fillout{e\ordid,\the\ordn,\number\pagetotal;}}
+\AtBeginDocument{\immediate\write\fillout{t\number\textheight;}}
+\makeatother
+`;
+function ordTex(mode){
+  const t=fillTex(mode==='blank'?state.blocks.filter(canFill):[],null,mode),a='\\noindent\\usebox{\\qunitbox}\\par',B='\\begin{document}';
+  if(!t.includes(a))throw Object.assign(new Error('ord'),{code:'tex'});
+  return t.replace(a,()=>'\\ordh'+a+'\\orde').replace(B,()=>ORD_TEX+B);
+}
+/* 例題和它後面的類題是一組；要跟著前一題、後一題的，或指定換頁的，不能動 */
+function ordGroups(){
+  const B=state.blocks,q=b=>b&&(b.kind==='example'||b.kind==='practice'),G=[];
+  B.forEach((b,i)=>{
+    if(!q(b))return;
+    const g=G[G.length-1],p=B[i-1];
+    if(b.kind==='practice'&&g&&g.b[g.b.length-1]===p&&g.b[0].kind==='example'&&placeOf(b)==='follow'&&(!parentOf(b)||parentOf(b)===g.b[0]))g.b.push(b);
+    else G.push({b:[b],at:i});
+  });
+  for(const g of G){
+    const nx=B[g.at+g.b.length],pv=B[g.at-1];
+    g.fix=g.b.some(b=>b.pg)||(pv&&pv.pg==='next')||(!!nx&&isExtra(nx)&&!nx.hd&&!isHeadLine(nx.body)&&!titleLike(nx.body))||/承上|上一?題|前一?題/.test(g.b[0].body||'');
+    g.key=[tabOf(g.b[0]),g.b[0].parent||'',placeOf(g.b[0])].join('|');
+  }
+  /* 「承上題」的前一題也不能動 */
+  G.forEach((g,i)=>{if(i&&/承上|上一?題|前一?題/.test(g.b[0].body||''))G[i-1].fix=true;});
+  return G;
+}
+/* 照量到的高度試排。每次從接下來的幾組裡挑一組，保留最好的幾十種排法；少換位置的優先 */
+function ordPlan(m){
+  const C=1864680,hs={},es={};let cap=0;
+  for(const [k,...v] of m.rec){if(k==='t')cap=v[0]/C;else if(k==='h')hs[v[0]]={h:v[1]/C,p:v[2],y:v[3]/C};else es[v[0]]={p:v[1],y:v[2]/C};}
+  if(!cap)return null;
+  const G=ordGroups(),B=state.blocks,lead=(a=>a.sort((x,y)=>x-y)[a.length>>1]||0)(Object.keys(hs).filter(k=>es[k]&&es[k].p===hs[k].p&&hs[k].y>0).map(k=>es[k].y-hs[k].y-hs[k].h));
+  for(const g of G)if(g.b.some(b=>!hs[b.id]||!es[b.id]))g.fix=true;
+  const steps=[];
+  for(const [i,g] of G.entries()){
+    const l=steps[steps.length-1],pv=G[i-1];
+    if(!g.fix&&l&&l.run&&l.run[0].key===g.key&&pv.at+pv.b.length===g.at)l.run.push(g);else steps.push(g.fix?{g}:{run:[g]});
+  }
+  const put=(s,b)=>{const h=hs[b.id].h;if(s.y>.05&&s.y+lead+h>cap+.01){s.w+=cap-s.y;s.y=h;}else s.y+=(s.y>.05?lead:0)+h;};
+  /* 從上一題結束到這一題開始，中間的觀念、標題佔多少 */
+  const gap=(a,b)=>{
+    const x=a&&es[a.id],y=hs[b.id];if(!y||(a&&!x))return null;
+    const i=B.indexOf(b),mid=B.slice(a?B.indexOf(a)+1:0,i);
+    if(!a||b.pg==='new'||mid.some(z=>z.pg==='new'||/\\(?:newpage|clearpage)(?![a-zA-Z])/.test(z.kind==='raw'?z.body:'')))return {to:y.y};
+    return {d:x.p===y.p?y.y-x.y:cap-x.y+(y.p-x.p-1)*cap+y.y};
+  };
+  const go=(s,g)=>{if(!g)s.y=0;else if('to' in g)s.y=g.to;else{s.y+=Math.max(0,g.d);while(s.y>cap)s.y-=cap;}};
+  let beam=[{y:0,w:0,c:0,o:[]}],prev=null;
+  steps.forEach((st,i)=>(st.run||[st.g]).forEach(g=>{g.run=i;}));
+  for(const st of steps){
+    const L=st.run||[st.g],g0=gap(prev,L[0].b[0]);
+    for(const s of beam)go(s,g0);
+    if(!st.run){for(const s of beam){for(const b of st.g.b){if(hs[b.id])put(s,b);else s.y=(es[b.id]||{y:0}).y;}s.o=[...s.o,st.g];}}
+    else{
+      beam=beam.map(s=>({...s,left:L.map((_,i)=>i)}));
+      for(let n=0;n<L.length;n++){
+        const nx=new Map();
+        for(const s of beam){
+          const must=n-s.left[0]>=6;
+          for(let j=0;j<(must?1:Math.min(7,s.left.length));j++){
+            const t={y:s.y,w:s.w,c:s.c+j*.2,o:s.o,left:s.left};for(const b of L[s.left[j]].b)put(t,b);
+            const left=s.left.filter((_,x)=>x!==j),k=left.slice(0,8).join()+'|'+t.y.toFixed(1),old=nx.get(k);
+            if(!old||t.w+t.c<old.w+old.c){t.o=[...s.o,L[s.left[j]]];t.left=left;nx.set(k,t);}
+          }
+        }
+        beam=[...nx.values()].sort((a,b)=>a.w+a.c-b.w-b.c).slice(0,60);
+      }
+    }
+    prev=L[L.length-1].b[L[L.length-1].b.length-1];
+  }
+  const best=beam.sort((a,b)=>a.w+a.c-b.w-b.c)[0],slot=G.slice().sort((a,b)=>a.at-b.at),out=B.slice();
+  /* 每一段佔的位置不變，只換裡面的題目 */
+  let at=0;const pos=[];for(const st of steps){const L=st.run||[st.g],a=L[0].at;let i=a;for(const g of best.o.slice(at,at+L.length))for(const b of g.b)pos.push([i++,b]);at+=L.length;}
+  for(const [i,b] of pos)out[i]=b;
+  return {blocks:out,groups:slot,order:best.o};
+}
+/* 最少要說搬了哪幾組：沒搬的是最長的一串照原本先後的題目 */
+function ordMoved(G,O){
+  const ix=O.map(g=>G.indexOf(g)),len=[],pre=[];let e=-1;
+  ix.forEach((v,i)=>{len[i]=1;pre[i]=-1;for(let j=0;j<i;j++)if(ix[j]<v&&len[j]+1>len[i]){len[i]=len[j]+1;pre[i]=j;}if(e<0||len[i]>len[e])e=i;});
+  const stay=new Set();for(;e>=0;e=pre[e])stay.add(e);
+  return O.map((g,i)=>stay.has(i)?null:{g,after:O[i-1]&&O[i-1].run===g.run?O[i-1]:null,before:O[i+1]}).filter(Boolean);
+}
+const OST={busy:null,msg:'',mode:''};
+const ORD_V=[['blank','留白版'],['show','教師版'],['hide','學生版']];
+async function ordRun(){
+  if(OST.busy){OST.busy.abort();return;}
+  const mode=OST.mode||state.cfg.psolMode,show=m=>{OST.msg=m;document.querySelectorAll('.ordmsg').forEach(e=>{e.textContent=m;});};
+  if(state.blocks.filter(b=>b.kind==='example'||b.kind==='practice').length<3){show('題目太少，不用排順序。');return;}
+  const st=state,sig=()=>{const c=state.cfg,k=c.keepUnit;try{c.keepUnit=true;return singleTex(mode);}finally{c.keepUnit=k;}},was=sig(),ctl=OST.busy=new AbortController(),t0=Date.now();
+  const go=(tex,l)=>handoutCompileBg(tex,{tab:null,signal:ctl.signal,say:t=>show(l+'　'+t+'　已經 '+Math.round((Date.now()-t0)/1000)+' 秒')}).then(fillRead);
+  const stat=m=>{const L=m.pages.slice(1,-1);return {n:m.pages.length-1,big:L.filter(x=>x>=3).length,sum:L.reduce((a,x)=>a+Math.max(0,x),0)};};
+  drawNoBlank();show('第 1 步：量每題的高度…');let msg='',plan=null,a,z;
+  try{
+    const m=await go(ordTex(mode),'第 1 步：量每題的高度。');a=stat(m);plan=ordPlan(m);
+    const old=state.blocks;let mv=[];
+    if(plan){try{state.blocks=plan.blocks.slice();normalize();plan.blocks=state.blocks.slice();}finally{state.blocks=old;}mv=ordMoved(plan.groups,plan.order);}
+    if(!mv.length||plan.blocks.every((b,i)=>b===old[i]))msg='目前的順序已經很好，共 '+a.n+' 頁，沒有建議要換的。';
+    else{
+      let tex;try{state.blocks=plan.blocks;tex=ordTex(mode);}finally{state.blocks=old;}
+      z=stat(await go(tex,'第 2 步：用新的順序實際排一次。'));
+      if(state!==st||sig()!==was)throw Object.assign(new Error('edited'),{code:'edited'});
+      if(!(z.n<a.n||z.n===a.n&&z.big<a.big))msg='試排過，換順序不會更省頁（共 '+a.n+' 頁），所以沒有建議。';
+      else{msg='找到比較省的順序，請看建議。';setTimeout(()=>ordShow(plan,mv,a,z,mode,was,sig),0);}
+    }
+  }catch(e){
+    const c=e&&e.code;msg=c==='cancel'?'已取消，順序沒有改。':c==='edited'?'量的時候講義改過了，請再按一次。':c==='blocked'?'這個環境不能在背景編譯，量不到高度。':c==='slow'?'等太久沒有結果，順序沒有改。':'編譯失敗，順序沒有改。請先按「編譯成 PDF」看是哪裡有問題。';
+    if(!c||c==='tex')console.error(e);
+  }finally{OST.busy=null;OST.msg=msg;drawNoBlank();}
+}
+function ordShow(plan,mv,a,z,mode,was,sig){
+  const close=()=>ov.remove(),nm=g=>shortName(g.b[0]),say=m=>{OST.msg=m;drawNoBlank();};
+  const apply=()=>{
+    close();if(sig()!==was){say('講義改過了，請再按一次「建議題目順序」。');return;}
+    const n=state.blocks.filter(isAuto).length;HIST.commit();
+    for(const b of state.blocks)if(isAuto(b)){setBlankH(b,'');delete b.blankFill;}
+    state.blocks.splice(0,state.blocks.length,...plan.blocks);state.cfg.keepUnit=true;syncKeep();
+    say('已套用新的順序，搬了 '+mv.length+' 題。想回到原來的順序，按「↶ 上一步」。'+(n||mode==='blank'?'留白高度請再按一次「自動填滿」。':''));changedAll();HIST.commit();
+  };
+  const ov=h('div',{id:'listDlg',class:'ordDlg',role:'dialog','aria-modal':'true','aria-label':'建議的題目順序',onclick:e=>{if(e.target===ov)close();},onkeydown:e=>{if(e.key==='Escape'){e.stopPropagation();close();}}},
+    h('div',{class:'listbox'},h('b',{},'建議的題目順序（'+ORD_V.find(x=>x[0]===mode)[1]+'）'),
+      h('div',{class:'ordsum'},'頁數 '+a.n+' → '+z.n+'；頁尾空 3 公分以上的頁 '+a.big+' → '+z.big),
+      h('div',{class:'hint'},'要搬的有 '+mv.length+' 題，其他題目的先後不變。類題跟著例題一起搬。下面寫的是目前的題號，套用後會自動重編。'),
+      h('ol',{class:'ordlist'},...mv.map(({g,after,before})=>h('li',{},h('b',{},nm(g)),g.b.length>1?h('span',{class:'hint'},'（連同 '+(g.b.length-1)+' 題'+L('practice')+'）'):null,h('div',{class:'hint'},after?'搬到「'+nm(after)+'」後面':'搬到「'+nm(before)+'」前面')))),
+      h('div',{class:'row'},h('button',{type:'button',class:'btn primary small',onclick:apply},'套用'),h('button',{type:'button',class:'btn small',onclick:()=>{close();say('沒有套用，順序不變。');}},'不要換'))));
+  document.body.append(ov);ov.querySelector('.row button').focus();
+}
+function ordUi(){
+  const v=h('select',{'aria-label':'照哪個版本排',disabled:!!OST.busy},...ORD_V.map(([k,n])=>h('option',{value:k},n)));v.value=OST.mode||state.cfg.psolMode;v.onchange=()=>{OST.mode=v.value;};
+  return h('div',{class:'fillpg ordpg'},h('span',{class:'lbl'},'建議題目順序'),
+    h('div',{class:'fillrow'},h('label',{class:'lay-cm'},'照哪個版本排',v),h('button',{type:'button',class:'btn small ordgo',disabled:!OST.busy&&!window.handoutCompileBg,onclick:ordRun},OST.busy?'取消':'找比較省頁的順序')),
+    h('div',{class:'ordmsg',role:'status'},OST.msg),
+    h('div',{class:'hint'},'試排看看怎麼換題目，頁尾的空白最少。會先列出要搬哪幾題，按「套用」才會改。只在同一個觀念或標題底下換，類題跟著例題。會用到「整題不分頁」，套用時沒開的會一起打開。'));
 }
 /* ---- 設定：題型與排列方式 ---- */
 function typeSettings(){
