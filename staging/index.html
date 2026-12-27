@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
-<script>window.MathJax={loader:{load:['[tex]/enclose','[tex]/mathtools'],paths:{'mathjax-stix2':'https://cdn.jsdelivr.net/npm/@mathjax/mathjax-stix2-font@4.1.3','mathjax-tex':'https://cdn.jsdelivr.net/npm/@mathjax/mathjax-tex-font@4.1.3'}},tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']],processEnvironments:true,packages:{'[+]':['enclose','mathtools']},macros:{vv:['\\overset{\\mmlToken{mo}[stretchy="true"]{⇀}}{#1}',1],npar:'\\mathrel{\\mkern.5mu/\\mkern-7.68mu\\raise.052em{\\mmlToken{mi}[mathvariant="normal" mathsize="80%"]{⟍}}\\mkern-7.68mu/\\mkern.5mu}'}},output:{font:'mathjax-stix2',fontPath:'https://cdn.jsdelivr.net/npm/@mathjax/mathjax-stix2-font@4.1.3',linebreaks:{inline:false}},svg:{fontCache:'none'},options:{enableMenu:false,skipHtmlTags:['script','noscript','style','textarea','pre']},startup:{typeset:false}};</script>
+<script>window.MathJax={loader:{load:['[tex]/enclose','[tex]/mathtools'],paths:{'mathjax-stix2':'https://cdn.jsdelivr.net/npm/@mathjax/mathjax-stix2-font@4.1.3','mathjax-tex':'https://cdn.jsdelivr.net/npm/@mathjax/mathjax-tex-font@4.1.3'}},tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']],processEnvironments:true,packages:{'[+]':['enclose','mathtools']},macros:{key:['\\boldsymbol{#1}',1],vv:['\\overset{\\mmlToken{mo}[stretchy="true"]{⇀}}{#1}',1],npar:'\\mathrel{\\mkern.5mu/\\mkern-7.68mu\\raise.052em{\\mmlToken{mi}[mathvariant="normal" mathsize="80%"]{⟍}}\\mkern-7.68mu/\\mkern.5mu}'}},output:{font:'mathjax-stix2',fontPath:'https://cdn.jsdelivr.net/npm/@mathjax/mathjax-stix2-font@4.1.3',linebreaks:{inline:false}},svg:{fontCache:'none'},options:{enableMenu:false,skipHtmlTags:['script','noscript','style','textarea','pre']},startup:{typeset:false}};</script>
 <script async src="https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-svg-nofont.js" onload="window.__mjReady&&window.__mjReady()"></script>
 <script>window.MathEditorConfig={hostName:'講義',docWord:'講義',fieldWord:'講義欄位',where:'講義裡',
 isField:el=>(el.tagName==='TEXTAREA'&&(/^i-\d+-/.test(el.id||'')||el.classList.contains('mm-target')))||(el.tagName==='INPUT'&&el.type==='text'&&(el.classList.contains('mm-target')||!!(el.closest&&el.closest('.tgrid')))),
@@ -21,6 +21,7 @@ typeset:el=>typeset(el),onFieldChange:f=>{if(f._rtv)rtRender(f);},onMathReady:()
   --accent:#1E407C; --accent-ink:#FFFFFF; --soft:#EAF0FA; --code-bg:#F7F8FA;
   --danger:#B42318; --ok:#157F5B;
   --k-concept:#1E407C; --k-example:#0F766E; --k-note:#C2410C; --k-practice:#6D28D9; --k-raw:#6B7280;
+  --key-c:#004D7F; --col-mix:100%; /* 重點色；深色介面的左邊欄位會調亮一點 */
   --font-ui:'Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;
   --font-mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
   color-scheme:light;
@@ -29,13 +30,13 @@ typeset:el=>typeset(el),onFieldChange:f=>{if(f._rtv)rtRender(f);},onMathReady:()
   :root:not([data-theme="light"]){
     --bg:#12151B; --panel:#1A1F28; --ink:#E6E9EF; --muted:#9AA4B5; --line:#2C3442;
     --accent:#8FB3F5; --accent-ink:#0E1522; --soft:#212B3E; --code-bg:#141922;
-    --danger:#F28B82; --ok:#5FD3A6; color-scheme:dark;
+    --danger:#F28B82; --ok:#5FD3A6; --col-mix:45%; color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
   --bg:#12151B; --panel:#1A1F28; --ink:#E6E9EF; --muted:#9AA4B5; --line:#2C3442;
   --accent:#8FB3F5; --accent-ink:#0E1522; --soft:#212B3E; --code-bg:#141922;
-  --danger:#F28B82; --ok:#5FD3A6; color-scheme:dark;
+  --danger:#F28B82; --ok:#5FD3A6; --col-mix:45%; color-scheme:dark;
 }
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
@@ -229,7 +230,8 @@ pre.code{margin:0;flex:1;min-height:200px;overflow:auto;border:1px solid var(--l
 .pv-note{border:1px solid var(--pn);border-left:4px solid var(--pn);background:var(--pnb);border-radius:5px;padding:4px 12px;margin:10px 0;font-size:13.5px}
 .pv-note>.ttl{color:var(--pn);margin-right:4px;font-family:var(--font-ui)}
 .pv-item{display:flex;gap:6px;margin:5px 0}
-.pv-item>.lab{flex:none;min-width:4.6em}
+.pv-item>.lab{flex:none;min-width:1.6em}
+.pv-item.wide>.lab{min-width:4.6em}
 .pv-item>.ct{flex:1;min-width:0}
 .pv-center,.pv-fig{text-align:center}
 .pv-fig img{max-width:min(340px,100%);height:auto}
@@ -362,6 +364,10 @@ pre.code{margin:0;flex:1;min-height:200px;overflow:auto;border:1px solid var(--l
 :is(.rte,.tblp) .tbnote{color:var(--muted);font-size:12.5px}
 .rte .rtm.atom.figc img{height:44px;max-width:120px;vertical-align:middle;background:#fff}
 .rte .rtf.tb{font-weight:800}.rte .rtf.ti{font-style:italic}
+.rte .rtf.kw{font-weight:800;--tcx:var(--key-c)}
+.rte .rtf.kw,.rte .rtf.tcx{color:color-mix(in srgb,var(--tcx,currentColor) var(--col-mix),var(--ink))}
+.pv-key{font-weight:700;color:var(--pkey,#004D7F)}
+.fbtn .kwb{font-weight:800;color:color-mix(in srgb,var(--key-c) var(--col-mix),var(--ink))}
 .rte .rtf.fu{text-decoration:underline;text-underline-offset:.2em}
 .rte .rtf.fb{border:1px solid currentColor;padding:0 .18em;margin:0 .05em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .rte .rtf.s1,.pv-s1{font-size:1.2em}.rte .rtf.s2,.pv-s2{font-size:1.45em}.rte .rtf.s0,.pv-s0{font-size:.85em}
@@ -599,6 +605,11 @@ a.btn{text-decoration:none}
       <label>類題演練<input type="color" id="cuPractice"></label>
       <span class="hint">淺色底色會自動由主色調出。</span>
     </div>
+    <div class="custom">
+      <label>重點文字<input type="color" id="cKeyColor"></label>
+      <button type="button" class="btn small" id="cKeyReset">恢復預設</button>
+      <span class="hint">選取文字後按「重點」，會變成粗體加這個顏色。</span>
+    </div>
     <label class="check" style="margin-top:12px"><input type="checkbox" id="cInline">把配色直接寫進 main.tex（只需貼一個檔案，不用另外建立兩個配色檔）</label>
     <p class="tip">配色獨立在 <b>theme-select.tex</b>（只改一行）與 <b>colorthemes.tex</b>（所有配色定義），講義主檔用 \input 讀取。</p>
     </details>
@@ -684,6 +695,23 @@ const THEMES=[
  {id:'slate',name:'石板冷調',desc:'石板灰・天藍・金褐・紫',c:{concept:'334155',conceptBg:'F3F5F8',example:'0369A1',exampleBg:'EFF8FD',solutionBg:'F8FAFC',note:'A16207',noteBg:'FEFBEA',practice:'7E22CE',practiceBg:'F7F0FD',psolBg:'F0E6FA'}},
  {id:'mono',name:'黑白列印',desc:'深淺灰階，適合單色列印',c:{concept:'111827',conceptBg:'F3F4F6',example:'374151',exampleBg:'F7F7F8',solutionBg:'FAFAFA',note:'525B66',noteBg:'F3F4F6',practice:'4B5563',practiceBg:'F5F5F6',psolBg:'ECECEE'}}
 ];
+const KEY_DEF='#004D7F'; // 「重點」文字的預設顏色
+const keyHex=()=>/^#[0-9a-f]{6}$/i.test(state.cfg.keyColor||'')?state.cfg.keyColor.toUpperCase():KEY_DEF;
+/* xcolor 的顏色寫法換成 #RRGGBB（預覽用）：red、red!70!black、conceptColor、[HTML]{004D7F}、[RGB]{0,77,127}…；看不懂就回傳空字串 */
+const XC={red:'FF0000',green:'00FF00',blue:'0000FF',cyan:'00FFFF',magenta:'FF00FF',yellow:'FFFF00',black:'000000',white:'FFFFFF',gray:'808080',darkgray:'404040',lightgray:'BFBFBF',brown:'BF8040',lime:'BFFF00',olive:'808000',orange:'FF8000',pink:'FFBFBF',purple:'BF0040',teal:'008080',violet:'800080'};
+function xcHex(model,spec){
+  spec=String(spec).trim();
+  if(model){
+    if(model==='HTML')return /^[0-9a-f]{6}$/i.test(spec)?'#'+spec.toUpperCase():'';
+    const n=spec.split(',').map(x=>parseFloat(x)),k={RGB:3,rgb:3,gray:1,cmyk:4}[model];
+    if(!k||n.length!==k||!n.every(isFinite))return '';
+    return '#'+rgbToHex((model==='RGB'?n:model==='rgb'?n.map(v=>v*255):model==='gray'?[n[0],n[0],n[0]].map(v=>v*255):n.slice(0,3).map(v=>255*(1-Math.min(1,v+n[3])))).map(Math.round));
+  }
+  const th=getColors(state.cfg.theme),one=n=>{n=n.trim();if(n==='keyColor')return hexToRgb(keyHex());const m=/^(concept|example|note|practice)Color$/.exec(n),x=m?th[m[1]]:/Bg$/.test(n)&&Object.hasOwn(th,n)?th[n]:Object.hasOwn(XC,n)?XC[n]:'';return x?hexToRgb(x):null;};
+  const p=spec.split('!');let c=one(p[0]);
+  for(let i=1;c&&i<p.length;i+=2){const f=parseFloat(p[i])/100,o=p[i+1]===undefined?[255,255,255]:one(p[i+1]);c=o&&isFinite(f)?c.map((v,k)=>Math.round(v*f+o[k]*(1-f))):null;}
+  return c?'#'+rgbToHex(c):'';
+}
 const COLOR_KEYS=['concept','conceptBg','example','exampleBg','solutionBg','note','noteBg','practice','practiceBg','psolBg'];
 function hexToRgb(h){h=h.replace('#','');return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16));}
 function rgbToHex(a){return a.map(v=>Math.max(0,Math.min(255,v)).toString(16).padStart(2,'0')).join('').toUpperCase();}
@@ -722,7 +750,7 @@ function defaultState(){
     cfg:{
       hdrLeft:'高中數學競賽專題：柯西不等式與對稱代換',hdrRight:'編著：數學科教學團隊',
       ftrLeft:'',ftrRight:'Threads: @math.epi',pageFmt:'full',showTitle:true,keepUnit:true,showPsol:true,psolMode:'show',showAns:false,mathFont:'stix',
-      theme:'classic',custom:{concept:'#1E407C',example:'#0F766E',note:'#C2410C',practice:'#6D28D9'},
+      theme:'classic',keyColor:KEY_DEF,custom:{concept:'#1E407C',example:'#0F766E',note:'#C2410C',practice:'#6D28D9'},
       labels:{},notes:NOTE_DEF.slice()
     },
     blocks:[
@@ -766,7 +794,7 @@ let state=null;
 try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&o.v===1&&o.cfg&&Array.isArray(o.blocks))state=o;}}catch(e){}
 function migrateState(o){
   o.figs=o.figs||[];
-  o.cfg=o.cfg||{};if(!['show','hide','blank'].includes(o.cfg.psolMode))o.cfg.psolMode=(o.cfg.showPsol===false?'hide':'show');o.cfg.showPsol=o.cfg.psolMode==='show';o.cfg.showAns=o.cfg.showAns===true;o.cfg.ansBlankOnly=o.cfg.ansBlankOnly===true;o.cfg.keepHead=o.cfg.keepHead===true;o.cfg.blankMax=o.cfg.blankMax||'';
+  o.cfg=o.cfg||{};if(!['show','hide','blank'].includes(o.cfg.psolMode))o.cfg.psolMode=(o.cfg.showPsol===false?'hide':'show');o.cfg.showPsol=o.cfg.psolMode==='show';o.cfg.showAns=o.cfg.showAns===true;o.cfg.ansBlankOnly=o.cfg.ansBlankOnly===true;o.cfg.keepHead=o.cfg.keepHead===true;o.cfg.blankMax=o.cfg.blankMax||'';if(!/^#[0-9a-f]{6}$/i.test(o.cfg.keyColor||''))o.cfg.keyColor=KEY_DEF;
   /* v1.3.44 以前的講義沒有這一項：換成 STIX，並記下還沒告訴老師（fontNote），按過提示的按鈕才清掉 */
   if(o.cfg.mathFont!=='stix'&&o.cfg.mathFont!=='cm'){o.cfg.mathFont='stix';o.cfg.fontNote=true;}
   if(!o.cfg.noBlank||typeof o.cfg.noBlank!=='object'||Array.isArray(o.cfg.noBlank))o.cfg.noBlank={};if(!o.cfg.labels||typeof o.cfg.labels!=='object')o.cfg.labels={};if(!Array.isArray(o.cfg.notes))o.cfg.notes=NOTE_DEF.slice();
@@ -1032,6 +1060,7 @@ function mgInit(){
 }
 const PSOL_TXT={show:'顯示（教師版）',hide:'隱藏（學生版）',blank:'留白（課堂筆記版）'};
 const TIKZ_LIBS='calc,angles,quotes,arrows.meta,intersections,patterns,decorations.markings,positioning,through';
+const KEY_TEX=String.raw`\providecommand{\key}[1]{\ifmmode{\color{keyColor}\boldsymbol{#1}}\else{\leavevmode\bfseries\color{keyColor}#1}\fi}`;
 function bodyOnly(){
   const r=blocksTex();
   let head='% 以下為 \\begin{document} 內部的教學區塊\n';
@@ -1043,6 +1072,7 @@ function bodyOnly(){
   if(r.tex.includes('\\setlength{\\blankset}'))head+='% 「留白高度」要用 main.tex 的導言區；舊導言區沒有 \\blankset 時，下面這行讓它照常編譯\n\\ifdefined\\blankset\\else\\newlength{\\blankset}\\fi\n';
   if(r.tex.includes('\\ansbelowtrue'))head+='% 舊導言區沒有 \\ansbelowtrue 時，下面這行讓它照常編譯\n\\expandafter\\ifx\\csname ansbelowtrue\\endcsname\\relax\\expandafter\\newif\\csname ifansbelow\\endcsname\\fi\n';
   if(r.tex.includes('\\noblanktrue'))head+='% 「不留作答空白」要用 main.tex 的導言區；舊導言區沒有 \\noblanktrue 時，下面這行讓它照常編譯，但仍會留空白\n\\expandafter\\ifx\\csname noblanktrue\\endcsname\\relax\\expandafter\\newif\\csname ifnoblank\\endcsname\\fi\n';
+  if(/\\key\{/.test(r.tex))head+='% 「重點」文字的顏色；main.tex 的導言區已有設定時，以那邊為準\n\\providecolor{keyColor}{HTML}{'+keyHex().slice(1)+'}\n'+KEY_TEX+'\n';
   if(r.tex.includes('\\begin{qunit}'))head+='% 「整題不分頁」要用 main.tex 的導言區；舊導言區沒有 qunit 時，下面這行讓它照常編譯\n\\ifdefined\\qunit\\else\\newenvironment{qunit}{}{}\\fi\n';
   return {tex:head+r.tex+'\n',warns:r.warns};
 }
@@ -1163,6 +1193,9 @@ function mainTex(){
 \newif\ifstixmath
 \stixmath${c.mathFont==='cm'?'false':'true'}
 
+% 【重點文字的顏色】（內文用 \key{文字} 標重點：粗體加這個顏色），改這裡的色碼就會全部換色
+\newcommand{\keyColorCode}{${keyHex().slice(1)}}
+
 % 【配色選擇】——換色只要改 \colorTheme 的名稱
 ${c.inlineTheme?themeSelectTex():'\\input{theme-select}'}
 
@@ -1253,6 +1286,9 @@ ${c.inlineTheme?themeSelectTex():'\\input{theme-select}'}
 ${/\\[bx]?cancel(?![a-zA-Z])/.test(r.tex)?CANCEL_TEX:''}
 % 讀取配色庫：定義 conceptColor、exampleColor、noteColor、practiceColor 與各底色
 ${c.inlineTheme?themesTex():'\\input{colorthemes}'}
+% 重點文字：\key{文字}
+\definecolor{keyColor}{HTML}{\keyColorCode}
+${KEY_TEX}
 
 % (1) 觀念講解區塊：\begin{concept}{觀念標題} ... \end{concept}
 \newtcolorbox{concept}[1]{
@@ -1623,6 +1659,7 @@ const TEX_RULES=String.raw`你是台灣高中數學講義的 LaTeX 排版助手�
 - 線段用 \overline{AB}，弧長用 \widehat{AB}，組合數用 \binom{n}{k}，絕對值用 |x|。
 - 手稿中被框起來，或標註「重點」「提醒」「觀念澄清」「技巧」「注意」「易錯」的部分，輸出為 \begin{note}[適當標題] ... \end{note}。
 - 手稿中的圖形不要自己畫，在該位置寫一行註解：% 【此處有圖：簡述】。
+- 原稿裡已有的 \key{...}（重點文字）保留不動。
 - 忠實轉錄；看不清楚的地方保留原樣並在行尾加註解 % ??，不要猜測補寫。`;
 const STEP_RULE=String.raw`- 解答分步驟時使用：\begin{enumerate}[label=\textbf{步驟 \arabic*：}, leftmargin=4.5em, itemsep=6pt] \item \textbf{小標題}\\ 內容 ... \end{enumerate}`;
 const EXPAND_RULE='- 另外請展開跳步的代數化簡、不等式放縮與幾何定理原因，補寫成高中生自學也能看懂的詳細步驟（在忠實轉錄的基礎上補充）。';
@@ -1736,7 +1773,7 @@ function longField(b,key,label,o,refreshCard){
     fb.onclick=()=>{fmtBox.hidden=!fmtBox.hidden;fb.setAttribute('aria-expanded',!fmtBox.hidden);};
     sync();tools.append(fb);
   }
-  wrap.append(h('div',{class:'ftop'},h('label',{for:id,class:'lbl'},label),modeBox),ocrHost,tools,tblHost,fmtBox,rxBar(ta),ta,o.figs?attachRow(b,key,ta):null);
+  wrap.append(h('div',{class:'ftop'},h('label',{for:id,class:'lbl'},label),modeBox),ocrHost,tools,tblHost,fmtBox,rxBar(ta),ta,...[o.figs&&attachRow(b,key,ta)].filter(Boolean));
   if(o.hint)wrap.append(h('div',{class:'hint'},o.hint));
   setMode(b.mode[key]||'type');
   requestAnimationFrame(()=>autosize(ta));
@@ -2126,7 +2163,7 @@ function paperPreview(c){
 function applyThemeVars(){
   const c=getColors(state.cfg.theme),r=document.documentElement.style;
   r.setProperty('--k-concept','#'+c.concept);r.setProperty('--k-example','#'+c.example);
-  r.setProperty('--k-note','#'+c.note);r.setProperty('--k-practice','#'+c.practice);
+  r.setProperty('--k-note','#'+c.note);r.setProperty('--k-practice','#'+c.practice);r.setProperty('--key-c',keyHex());
 }
 function renderThemes(){
   const grid=$('#themeGrid');grid.replaceChildren();
@@ -2172,6 +2209,8 @@ function initLayoutPanel(){
   $('#psolOn').onclick=()=>setPsol('show');$('#psolOff').onclick=()=>setPsol('hide');$('#psolBlank').onclick=()=>setPsol('blank');
   const cu={concept:'#cuConcept',example:'#cuExample',note:'#cuNote',practice:'#cuPractice'};
   for(const k in cu){const el=$(cu[k]);el.oninput=()=>{state.cfg.custom[k]=el.value;renderThemes();applyThemeVars();changed();};}
+  const kc=$('#cKeyColor');kc.oninput=()=>{state.cfg.keyColor=kc.value;applyThemeVars();changed();};
+  $('#cKeyReset').onclick=()=>{state.cfg.keyColor=kc.value=KEY_DEF;applyThemeVars();changed();};
   initLabels();
   fullRender();
 }
@@ -2291,11 +2330,20 @@ function cmdRep(s,name,wrap){
   }
   return s;
 }
+/* \textcolor{顏色}{文字} 與 {\color{顏色} 文字}：預覽照顏色顯示，看不懂的顏色只留文字 */
+function colorHtml(s){
+  const re=/\\textcolor(?:\[([a-zA-Z]+)\])?\{([^{}]*)\}[ ]*\{|\{\s*\\color(?:\[([a-zA-Z]+)\])?\{([^{}]*)\}\s*/;let m,n=0;
+  while((m=re.exec(s))&&n++<500){
+    const sw=m[4]!==undefined,from=m.index+m[0].length,e=rxBrace(s,sw?m.index:from-1),end=e<0?s.length:e,hex=xcHex(m[1]||m[3],sw?m[4]:m[2]),x=s.slice(from,end),keep=sw&&/[a-zA-Z*\]}]$/.test(s.slice(0,m.index)); // \textbf{\color{red}…} 的大括號是 \textbf 的，要留著
+    s=s.slice(0,m.index)+(keep?'{':'')+(hex?'<span style="color:'+hex+'">'+x+'</span>':x)+(keep?'}':'')+s.slice(end+1);
+  }
+  return s.replace(/\\color(?:\[[a-zA-Z]+\])?\{[^{}]*\}/g,'');
+}
 function inl(s){
   s=escHtml(s);
   s=s.replace(/\\\\(\[[^\]]*\])?/g,'<br>');
-  s=s.replace(/\\textcolor\{[^}]*\}\{/g,'\\textrm{');
-  for(const [n,w] of [['textbf',x=>'<b>'+x+'</b>'],['textit',x=>'<i>'+x+'</i>'],['emph',x=>'<i>'+x+'</i>'],['underline',x=>'<u>'+x+'</u>'],['textrm',x=>x],['textsf',x=>x],['fbox',x=>'<span class="pv-fbox">'+x+'</span>'],['hlarge',x=>'<span class="pv-s1">'+x+'</span>'],['hLarge',x=>'<span class="pv-s2">'+x+'</span>'],['hsmall',x=>'<span class="pv-s0">'+x+'</span>'],['mbox',x=>x],
+  s=colorHtml(s);
+  for(const [n,w] of [['textbf',x=>'<b>'+x+'</b>'],['textit',x=>'<i>'+x+'</i>'],['key',x=>'<span class="pv-key">'+x+'</span>'],['emph',x=>'<i>'+x+'</i>'],['underline',x=>'<u>'+x+'</u>'],['textrm',x=>x],['textsf',x=>x],['fbox',x=>'<span class="pv-fbox">'+x+'</span>'],['hlarge',x=>'<span class="pv-s1">'+x+'</span>'],['hLarge',x=>'<span class="pv-s2">'+x+'</span>'],['hsmall',x=>'<span class="pv-s0">'+x+'</span>'],['mbox',x=>x],
     ['section*',x=>'<div class="pv-sec">'+x+'</div>'],['section',x=>'<div class="pv-sec">'+x+'</div>'],['subsection*',x=>'<div class="pv-sec">'+x+'</div>'],['subsection',x=>'<div class="pv-sec">'+x+'</div>']])s=cmdRep(s,n,w);
   s=s.replace(/\\renewcommand\{\\arraystretch\}\{[^}]*\}/g,'');
   s=s.replace(/\\[vh]space\*?\{[^}]*\}/g,'').replace(/\\(noindent|newpage|clearpage|par|medskip|bigskip|smallskip|centering)\b/g,'');
@@ -2366,6 +2414,8 @@ function tabHtml(inner){
     return '<tr class="'+(r.top?'tl ':'')+(r.bot?'bl':'')+'"'+(hgt?' style="height:'+hgt+'cm"':'')+'>'+tds+'</tr>';
   }).join('')+'</table>';
 }
+/* 編號大約多寬（em）：中文字算 1，其他算 0.55。「(1)」「1.」用窄的，「步驟 1：」這類自訂名稱才用寬的 */
+const labEm=lab=>[...lab.replace(/<[^>]*>|\\[a-zA-Z]+\*?|[{}$]/g,'')].reduce((n,c)=>n+(c>'\u2E80'?1:.55),0);
 function envHtml(name,inner){
   if(name==='tabular')return tabHtml(inner);
   if(name==='note'){
@@ -2376,12 +2426,14 @@ function envHtml(name,inner){
   if(name==='center')return '<div class="pv-center">'+renderBody(inner)+'</div>';
   let spec=null;const mo=inner.match(/^\s*\[([^\]]*)\]/);
   if(mo){inner=inner.slice(mo[0].length);const lm=mo[1].match(/label\s*=\s*(.*?)(?:,\s*[a-z]+\s*=|$)/);if(lm)spec=lm[1].trim();}
-  return splitItems(inner).map((it,k)=>{
+  const rows=splitItems(inner).map((it,k)=>{
     const i=k+1;let lab;
     if(spec)lab=inl(spec.replace(/\\zhnum\*/g,i<10?'一二三四五六七八九'[i-1]:i).replace(/\\arabic\*/g,i).replace(/\\alph\*/g,String.fromCharCode(96+i)).replace(/\\Alph\*/g,String.fromCharCode(64+i)).replace(/\\roman\*/g,roman(i)));
     else lab=name==='enumerate'?i+'.':'•';
-    return '<div class="pv-item"><span class="lab">'+lab+'</span><div class="ct">'+renderBody(it)+'</div></div>';
-  }).join('');
+    return [lab,renderBody(it)];
+  });
+  const em=Math.max(0,...rows.map(x=>labEm(x[0]))),wide=em>2.8;
+  return rows.map(([lab,ct])=>'<div class="pv-item'+(wide?' wide':'')+'"><span class="lab"'+(!wide&&em>1.6?' style="min-width:'+em.toFixed(2)+'em"':'')+'>'+lab+'</span><div class="ct">'+ct+'</div></div>').join('');
 }
 function renderBody(t){
   let out='',pos=0;const re=/\\begin\{(note|enumerate|itemize|center|tabular)\}/g;
@@ -2417,7 +2469,7 @@ function texToHtml(src,blk){
 function pvVars(){
   const c=getColors(state.cfg.theme),v=k=>'#'+c[k];
   const pp=hexToRgb(c.practice);
-  return '--pc:'+v('concept')+';--pcb:'+v('conceptBg')+';--pe:'+v('example')+';--peb:'+v('exampleBg')+';--psb:'+v('solutionBg')+';--pn:'+v('note')+';--pnb:'+v('noteBg')+';--pp:'+v('practice')+';--ppb:'+v('practiceBg')+';--ppsb:'+v('psolBg')+';--pph:#'+tint('#'+c.practice,12);
+  return '--pkey:'+keyHex()+';--pc:'+v('concept')+';--pcb:'+v('conceptBg')+';--pe:'+v('example')+';--peb:'+v('exampleBg')+';--psb:'+v('solutionBg')+';--pn:'+v('note')+';--pnb:'+v('noteBg')+';--pp:'+v('practice')+';--ppb:'+v('practiceBg')+';--ppsb:'+v('psolBg')+';--pph:#'+tint('#'+c.practice,12);
 }
 const pvAttr=(b,k)=>' data-pb="'+b.id+'" data-pf="'+k+'"';
 function pvBlock(b,num){
@@ -2966,7 +3018,7 @@ function fullRender(){
   $('#cPageFmt').value=c.pageFmt;$('#cShowTitle').checked=c.showTitle;syncKeep();showFontNote();$('#cInline').checked=!!c.inlineTheme;
   $('#psolOn').setAttribute('aria-pressed',c.psolMode==='show');$('#psolOff').setAttribute('aria-pressed',c.psolMode==='hide');$('#psolBlank').setAttribute('aria-pressed',c.psolMode==='blank');
   $('#cShowAns').checked=!!c.showAns;$('#cShowAns').disabled=c.psolMode!=='blank';if(window.drawNoBlank)drawNoBlank();
-  $('#cuConcept').value=c.custom.concept;$('#cuExample').value=c.custom.example;$('#cuNote').value=c.custom.note;$('#cuPractice').value=c.custom.practice;
+  $('#cuConcept').value=c.custom.concept;$('#cuExample').value=c.custom.example;$('#cuNote').value=c.custom.note;$('#cuPractice').value=c.custom.practice;$('#cKeyColor').value=keyHex();
   renderStrip();renderThemes();applyThemeVars();renderLabels();initAddBar();renderLib();renderBlocks();renderOutput();
 }
 
@@ -2974,9 +3026,13 @@ function fullRender(){
 let rtOn=true;try{rtOn=localStorage.getItem('handout-rt')!=='off';}catch(e){}
 /* 預覽跳轉仍需要的舊函式 */
 function rtSegs(v){return rxParse(v,0,v.length);}
-const RX_CLS={textbf:'tb',textit:'ti',underline:'fu',fbox:'fb',hlarge:'s1',hLarge:'s2',hsmall:'s0'};
+const RX_CLS={textbf:'tb',textit:'ti',underline:'fu',fbox:'fb',hlarge:'s1',hLarge:'s2',hsmall:'s0',key:'kw'};
 const RX_SIZES=['hlarge','hLarge','hsmall'];
-const RX_FMT=/\\(textbf|textit|underline|fbox|hlarge|hLarge|hsmall)\{/y;
+/* \textcolor{顏色} 整段當成一個格式指令，裡面的文字照顏色顯示 */
+const RX_CMD='textbf|textit|underline|fbox|hlarge|hLarge|hsmall|key|textcolor(?:\\[[a-zA-Z]+\\])?\\{[^{}\\n]+\\}[ ]*';
+const RX_FMT=new RegExp('\\\\('+RX_CMD+')\\{','y'),RX_NIL=new RegExp('\\\\(?:'+RX_CMD+')\\{\\}','g');
+const rxCls=cmd=>cmd.startsWith('textcolor')?'tcx':RX_CLS[cmd];
+const rxColor=cmd=>{const m=/^textcolor(?:\[([a-zA-Z]+)\])?\{([^{}]+)\}/.exec(cmd);return m?xcHex(m[1],m[2]):'';};
 const RX_ATOM=/\\begin\{center\}\s*(?:\\renewcommand\{\\arraystretch\}\{[\d.]+\}\s*)?\\begin\{tabular\}[\s\S]*?\\end\{tabular\}\s*\\end\{center\}|\\begin\{tabular\}[\s\S]*?\\end\{tabular\}|\{\{fig:(\d+)\}\}|\{\{ref:\d+\}\}|\\begin\{(note|enumerate|itemize|center)\}(\[[^\]\n]*(?:\][^\]\n]*)*?\])?|\\end\{(note|enumerate|itemize|center)\}|\\item(?![a-zA-Z])|\\\\(\[[^\]\n]*\])?/y;
 const rxBrace=(s,open)=>{let d=0;for(let i=open;i<s.length;i++){if(s[i]==='\\'){i++;continue;}if(s[i]==='{')d++;else if(s[i]==='}'){d--;if(!d)return i;}}return -1;};
 function rxParse(v,from,to){
@@ -3354,7 +3410,7 @@ function rxBuild(ta){
       if(g.t==='text')v.slice(g.s,g.e).split('\n').forEach((p,i)=>{if(i)ns.push(document.createElement('br'));if(p)ns.push(document.createTextNode(p));});
       else if(g.t==='math')ns.push(mk(g));
       else if(g.t==='atom')ns.push(rxAtom(g));
-      else{const f=h('span',{class:'rtf '+RX_CLS[g.cmd],'data-cmd':g.cmd});const k=build(g.kids);f.append(...(k.length?k:[document.createTextNode(ZW)]));ns.push(f);}
+      else{const col=rxColor(g.cmd),f=h('span',{class:'rtf '+rxCls(g.cmd),'data-cmd':g.cmd,style:col&&'--tcx:'+col});const k=build(g.kids);f.append(...(k.length?k:[document.createTextNode(ZW)]));ns.push(f);}
     });
     const res=[];
     ns.forEach((n,i)=>{
@@ -3383,7 +3439,7 @@ function rtRender(ta){
   if(rv.childNodes.length&&rxSer(rv)===ta.value&&rxCount(rxParse(ta.value,0,ta.value.length))===rv.querySelectorAll('.rtm').length&&rxGroups(ta.value).length===rv.querySelectorAll('.rtf').length&&(!mmReady||[...rv.querySelectorAll('.rtm:not(.atom)')].every(c=>c.querySelector('mjx-container'))))return;
   rxBuild(ta);
 }
-const rxEmpty=v=>{let w;do{w=v;v=v.replace(/\\(?:textbf|textit|underline|fbox|hlarge|hLarge|hsmall)\{\}/g,'');}while(v!==w);return v;};
+const rxEmpty=v=>{let w;do{w=v;v=v.replace(RX_NIL,'');}while(v!==w);return v;};
 const rxChanged=ta=>ta.dispatchEvent(new Event('input',{bubbles:true}));
 /* 在格式中間按 Enter：先收尾、換行、再重新開啟（LaTeX 的格式指令不能跨段落） */
 function rxEnter(ta){
@@ -3505,7 +3561,7 @@ function rxNote(t){let n=document.getElementById('rxToast');if(!n){n=h('div',{id
 function rxBar(ta){
   const mk=(cmd,html,title)=>{const b=h('button',{type:'button',class:'btn small fbtn',title});b.innerHTML=html;b.addEventListener('mousedown',e=>e.preventDefault());
     b.addEventListener('click',()=>{if(ta._rtv&&document.activeElement===ta._rtv)rxSyncSel(ta);rxApply(ta,cmd);});return b;};
-  return h('div',{class:'fbar','aria-label':'文字格式'},mk('textbf','<b>B</b>','粗體（Ctrl/⌘＋B）'),mk('textit','<i>I</i>','斜體'),mk('underline','<u>U</u>','底線（Ctrl/⌘＋U）'),mk('fbox','<span class="fb">框</span>','加框'),
+  return h('div',{class:'fbar','aria-label':'文字格式'},mk('key','<span class="kwb">重點</span>','重點：粗體加重點色（顏色在「⚙ 講義設定」的「區塊配色」）'),mk('textbf','<b>B</b>','粗體（Ctrl/⌘＋B）'),mk('textit','<i>I</i>','斜體'),mk('underline','<u>U</u>','底線（Ctrl/⌘＋U）'),mk('fbox','<span class="fb">框</span>','加框'),
     mk('hLarge','<span style="font-size:1.25em">A</span>＋＋','特大字'),mk('hlarge','<span style="font-size:1.1em">A</span>＋','放大字'),mk('hsmall','<span style="font-size:.85em">A</span>－','縮小字'),mk('clear','清除格式','清除選取文字的格式'));
 }
 function rtScan(){document.querySelectorAll('textarea.mm-target:not([data-rt])').forEach(rtAttach);}
@@ -4731,7 +4787,7 @@ const HIST=(()=>{
     if(snap().c!==cur.c)draw();else commit();
   }
   /* 重畫全部題目很慢（六十題約一秒）：只動到題目內文或頁首、邊界這類設定時，沒變的卡片照留，只換有變的那幾張 */
-  const TEXT=new Set(['body','ans','sol','psol','blankH']),LIGHT=new Set(['hdrLeft','hdrRight','ftrLeft','ftrRight','pageFmt','showTitle','keepUnit','keepHead','inlineTheme','boxes','blankMax','mTop','mBottom','mLeft','mRight','mShow','fontNote']);
+  const TEXT=new Set(['body','ans','sol','psol','blankH']),LIGHT=new Set(['hdrLeft','hdrRight','ftrLeft','ftrRight','pageFmt','showTitle','keepUnit','keepHead','inlineTheme','boxes','blankMax','mTop','mBottom','mLeft','mRight','mShow','fontNote','keyColor']);
   function reuse(old){
     const no=(o,set)=>core(Object.fromEntries(Object.entries(o).filter(([k])=>!set.has(k)).sort(([a],[b])=>a<b?-1:1)));
     if(old.blocks.length!==state.blocks.length||core(old.figs)!==core(state.figs)||no(old.cfg,LIGHT)!==no(state.cfg,LIGHT))return null;
@@ -5850,10 +5906,13 @@ HIST.reset();
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-27 09:08:00';
-const HANDOUT_REV='49';
+const HANDOUT_BUILD='2026-12-27 09:12:23';
+const HANDOUT_REV='50';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '新增「重點」按鈕：選取文字後按一下，左邊欄位、預覽、PDF 和 Overleaf 都會變成粗體加重點色。顏色在「⚙ 講義設定」的「區塊配色」裡調整。',
+  '內文用 \\textcolor 設的顏色，左邊欄位和預覽現在會直接顯示顏色，不再是一串指令或變成黑色。',
+  '修正：預覽裡 (1)、1. 這類短編號離文字太遠；自由 LaTeX 欄位下方多出一個「null」。',
   '新增「↶ 上一步」「↷ 下一步」：改錯、刪錯都可以退回，打字、增刪與搬動題目、設定、圖片、邊界、留白高度都算（在輸入框以外按 Ctrl+Z／⌘Z 也可以）。開啟舊檔或開新講義後會重新起算，不會退回到上一份；「載入範例」可以退回。',
   '修正：數學式編輯器中間的深藍色分類按鈕變成橢圓形；現在和考卷排版工作台一樣是方格。',
   '新增「題目和空白不分在兩頁」（在「整題不分頁」下面，預設不勾）：留白版沒勾「整題不分頁」時，題目不會單獨留在頁尾、空白或簡答跑到下一頁。',
