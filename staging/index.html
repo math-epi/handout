@@ -374,7 +374,8 @@ body.rt-raw .rtv{display:none}
 .pop{position:fixed;inset:0;z-index:38;background:rgba(20,26,40,.45);display:flex;justify-content:center;align-items:flex-start;padding:5vh 14px;overflow:auto}
 .pop[hidden]{display:none}
 .popbox{width:100%;max-width:760px}
-.poph{display:flex;justify-content:space-between;align-items:center;background:var(--accent);color:#fff;padding:9px 16px;border-radius:12px 12px 0 0}
+.poph .hist-undo{margin-left:auto}
+.poph{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--accent);color:#fff;padding:9px 16px;border-radius:12px 12px 0 0}
 .popbox .card{border-radius:0 0 12px 12px;margin:0}
 .fx{position:fixed;inset:0;z-index:35;background:var(--bg,#f4f6fb);display:flex;flex-direction:column;padding:10px 14px;gap:8px}
 body.fx-open{overflow:hidden}
@@ -524,6 +525,8 @@ a.btn{text-decoration:none}
     <div><h1>講義排版工作台（測試站）</h1><p>輸入題目與解答，輸出可在 Overleaf 以 XeLaTeX 編譯的講義</p></div>
   </div>
   <div class="top-actions">
+    <button class="btn hist-undo" id="btnUndo" type="button" title="回到上一步（Ctrl+Z／⌘Z）" disabled>↶ 上一步</button>
+    <button class="btn hist-redo" id="btnRedo" type="button" title="下一步：重做剛剛退回的動作（Ctrl+Shift+Z／⌘⇧Z）" disabled>↷ 下一步</button>
     <button class="btn primary" id="btnNew" type="button">新講義</button>
     <button class="btn" id="btnExport" type="button">列印 / 存檔</button>
     <button class="btn" id="btnOpen" type="button">開啟舊檔</button>
@@ -656,7 +659,7 @@ a.btn{text-decoration:none}
       <div class="mghead" title="按住這裡可以把面板拖到別處"><b>⠿ 邊界設定（公分）</b><button type="button" class="btn small" id="mgClose" aria-label="關閉邊界設定">✕</button></div>
       <label class="chk"><input type="checkbox" id="mgShow"> 顯示邊界線</label>
       <span class="mgnums">上 <input type="number" data-mg="mTop" min="0.5" max="6" step="0.1" aria-label="上邊界 公分"> 下 <input type="number" data-mg="mBottom" min="0.5" max="6" step="0.1" aria-label="下邊界 公分"> 左 <input type="number" data-mg="mLeft" min="0.5" max="6" step="0.1" aria-label="左邊界 公分"> 右 <input type="number" data-mg="mRight" min="0.5" max="6" step="0.1" aria-label="右邊界 公分"></span>
-      <button type="button" class="btn small" id="mgUndo" title="還原邊界（Ctrl／⌘+Z）">↶ 上一步</button><button type="button" class="btn small" id="mgRedo" title="重做邊界（Ctrl／⌘+Shift+Z）">↷ 下一步</button><button type="button" class="btn small mgResetBtn">恢復預設</button>
+      <button type="button" class="btn small hist-undo" id="mgUndo" title="回到上一步（Ctrl+Z／⌘Z）" disabled>↶ 上一步</button><button type="button" class="btn small hist-redo" id="mgRedo" title="下一步（Ctrl+Shift+Z／⌘⇧Z）" disabled>↷ 下一步</button><button type="button" class="btn small mgResetBtn">恢復預設</button>
       <span class="hint">在預覽上拖動藍色虛線就能調整邊界（按住 Shift 以 0.5 公分為單位）；拉壞了按「上一步」。預覽是連續的一頁，下邊界線標示的是第 1 頁的位置。</span>
     </div>
     <div id="pvHost" aria-label="講義預覽"></div>
@@ -909,7 +912,7 @@ function marVal(c,k){const x=parseFloat(c&&c[k]);return isFinite(x)?Math.min(6,M
 
 /* ============ 頁面邊界：預覽上拖動邊界線／數值／上一步 ============ */
 const MAR_KEYS=['mTop','mBottom','mLeft','mRight'];
-const MG={undo:[],redo:[],active:false,snap:null};
+const MG={snap:null};
 const MG_LBL={mTop:'上',mBottom:'下',mLeft:'左',mRight:'右'};
 const mgGet=()=>({mTop:marVal(state.cfg,'mTop'),mBottom:marVal(state.cfg,'mBottom'),mLeft:marVal(state.cfg,'mLeft'),mRight:marVal(state.cfg,'mRight')});
 const mgSame=(a,b)=>MAR_KEYS.every(k=>a[k]===b[k]);
@@ -919,8 +922,6 @@ function mgSyncUi(){
   const v=mgGet();
   document.querySelectorAll('input[data-mg]').forEach(el=>{if(document.activeElement!==el)el.value=v[el.dataset.mg];});
   const sh=document.getElementById('mgShow');if(sh)sh.checked=mgShowOn();
-  const u=document.getElementById('mgUndo'),r=document.getElementById('mgRedo');
-  if(u)u.disabled=!MG.undo.length;if(r)r.disabled=!MG.redo.length;
 }
 function mgPaper(){const host=document.getElementById('pvHost');return host&&!host.hidden?host.querySelector('.pv-paper'):null;}
 function mgDraw(){
@@ -952,19 +953,14 @@ function mgDraw(){
 }
 function mgCommit(before){
   const now=mgGet();
-  if(!mgSame(before,now)){MG.undo.push(before);if(MG.undo.length>80)MG.undo.shift();MG.redo.length=0;changed();}
+  if(!mgSame(before,now))changed();
   mgSyncUi();
 }
-function mgHist(from,to){
-  if(!from.length)return;
-  to.push(mgGet());mgSet(from.pop());mgDraw();mgSyncUi();changed();
-}
-const mgUndo=()=>mgHist(MG.undo,MG.redo),mgRedo=()=>mgHist(MG.redo,MG.undo);
 function mgDown(e){
   if(e.button>0)return;
   const line=e.currentTarget,k=line.dataset.k,paper=mgPaper();if(!paper)return;
   e.preventDefault();
-  const before=mgGet();MG.active=true;line.classList.add('drag');
+  const before=mgGet();line.classList.add('drag');
   const mv=ev=>{
     const b=paper.getBoundingClientRect(),z=b.width/paper.offsetWidth||1,ppc=paper.clientWidth/21,v=mgGet();
     const r={left:b.left/z,right:b.right/z,top:b.top/z},cx=ev.clientX/z,cy=ev.clientY/z;
@@ -1025,21 +1021,12 @@ function mgInit(){
   mgFloatInit();
   document.querySelectorAll('input[data-mg]').forEach(el=>{
     const k=el.dataset.mg;
-    el.addEventListener('focus',()=>{MG.snap=mgGet();MG.active=true;});
+    el.addEventListener('focus',()=>{MG.snap=mgGet();});
     el.addEventListener('input',()=>{const x=parseFloat(el.value);if(!isFinite(x)||x<0.5||x>6)return;state.cfg[k]=Math.round(x*10)/10;mgDraw();mgSyncUi();});
     el.addEventListener('change',()=>{state.cfg[k]=marVal({[k]:el.value},k);el.value=state.cfg[k];mgDraw();mgCommit(MG.snap||mgGet());MG.snap=mgGet();});
   });
   document.querySelectorAll('.mgResetBtn').forEach(b=>b.addEventListener('click',()=>{const before=mgGet();mgSet(MAR_DEF);mgDraw();mgCommit(before);}));
   const sh=document.getElementById('mgShow');if(sh)sh.addEventListener('change',()=>{state.cfg.mShow=sh.checked;mgDraw();changed();});
-  const u=document.getElementById('mgUndo'),r=document.getElementById('mgRedo');
-  if(u)u.addEventListener('click',()=>{MG.active=true;mgUndo();});if(r)r.addEventListener('click',()=>{MG.active=true;mgRedo();});
-  document.addEventListener('keydown',e=>{
-    if(!(e.ctrlKey||e.metaKey)||e.altKey||!MG.active)return;
-    const key=e.key.toLowerCase();if(key!=='z'&&key!=='y')return;
-    const t=e.target;if(t&&t.matches&&t.matches('textarea,input:not([data-mg]),select,[contenteditable="true"],[contenteditable=""]'))return;
-    e.preventDefault();if(key==='y'||e.shiftKey)mgRedo();else mgUndo();
-  });
-  document.addEventListener('focusin',e=>{const t=e.target;if(t&&t.matches&&t.matches('textarea,input:not([data-mg]),[contenteditable="true"],[contenteditable=""]'))MG.active=false;});
   try{const host=document.getElementById('pvHost');if(host&&window.ResizeObserver)new ResizeObserver(()=>{try{pvFit();mgDraw();}catch(e){}}).observe(host);}catch(e){}
   mgSyncUi();
 }
@@ -2617,7 +2604,7 @@ function doNew(keepFigs){
     cfg:Object.assign({},old.cfg,{hdrLeft:'',custom:Object.assign({},old.cfg.custom),mathFont:'stix'}),blocks:[]};
   delete state.cfg.fontNote;
   for(const k of ['concept','example','practice'])state.blocks.push(newBlock(k));
-  save();fullRender();closeModal();window.scrollTo({top:0});
+  save();fullRender();HIST.reset();closeModal();window.scrollTo({top:0});
   const f=$('#cHdrLeft');if(f)f.focus();
 }
 function startNew(){
@@ -2909,7 +2896,7 @@ async function importProject(file,gd){
     const txt=/\.zip$/i.test(file.name)?await zipProject(await file.arrayBuffer()):await file.text();
     const o=JSON.parse(txt);if(!o||o.v!==1||!o.cfg||!Array.isArray(o.blocks))throw new Error('格式不符');
     delete o.gd;if(gd)o.gd=gd;
-    const go=()=>{closeModal();state=migrateState(o);save();fullRender();rxNote('已開啟「'+file.name+'」');};
+    const go=()=>{closeModal();state=migrateState(o);save();fullRender();HIST.reset();rxNote('已開啟「'+file.name+'」');};
     if(!hasContent()){go();return;}
     openModal('要開啟「'+file.name+'」嗎？','開啟後會取代目前編輯中的講義。需要保留的話，請先取消，用「列印 / 存檔」存起來。',[
       {label:'開啟（取代目前講義）',primary:true,fn:go},{label:'取消',fn:closeModal}]);
@@ -2969,7 +2956,7 @@ function initProject(){
   $('#fileImport').onchange=e=>{const f=e.target.files[0];if(!f)return;e.target.value='';importProject(f,null);};
   $('#btnOpen').onclick=openChooser;
   $('#btnNew').onclick=startNew;
-  twoClick($('#btnReset'),()=>{state=defaultState();save();fullRender();});
+  twoClick($('#btnReset'),()=>HIST.replace(()=>{state=migrateState(defaultState());save();fullRender();}));
 }
 function syncKeep(){const c=state.cfg,k=c.keepUnit!==false;$('#cKeepUnit').checked=k;$('#cKeepHead').checked=!!c.keepHead;$('#cKeepHead').disabled=k;}
 function fullRender(){
@@ -4706,6 +4693,111 @@ function figEnsureSvg(f){
   state.figs.forEach(figEnsureSvg);
   try{renderBlocks();}catch(e){}
 })();
+/* ====== 上一步／下一步（做法比照考卷排版工作台）© math.epi ======
+   每次 save() 之後停 0.6 秒，就把整份講義記成一步。gd（雲端檔）和 fileName 跟著講義走，不隨上一步改變。 */
+const HIST=(()=>{
+  const MAX=100,MAX_CHARS=30e6,blobs=[],ids=new Map();
+  /* 只影響畫面、或由程式自動補上的欄位：改了不算一步 */
+  const VIEW=new Set(['collapsed','showPv','mode','fold','fontNote','mShow','nextId','nextFig','code','svg']);
+  let past=[],future=[],cur=null,meta={},timer=0,busy=false;
+  const core=o=>JSON.stringify(o,(k,v)=>VIEW.has(k)?undefined:v);
+  const snap=()=>{
+    meta.gd=state.gd;meta.fileName=state.fileName;
+    const t=JSON.stringify(Object.assign({},state,{gd:undefined,fileName:undefined}),(k,v)=>{
+      if(typeof v!=='string'||v.length<2000||!v.startsWith('data:'))return v;
+      let i=ids.get(v);if(i===undefined){i=blobs.push(v)-1;ids.set(v,i);}return '\u0001blob:'+i;});
+    return {t,c:core(JSON.parse(t)),m:meta};
+  };
+  const parse=t=>JSON.parse(t,(k,v)=>typeof v==='string'&&v.startsWith('\u0001blob:')?blobs[+v.slice(6)]:v);
+  const canUndo=()=>past.length>0||timer!==0,canRedo=()=>future.length>0&&timer===0;
+  const draw=()=>{
+    document.querySelectorAll('.hist-undo').forEach(b=>{b.disabled=!canUndo();});
+    document.querySelectorAll('.hist-redo').forEach(b=>{b.disabled=!canRedo();});
+  };
+  function commit(){
+    clearTimeout(timer);timer=0;
+    if(cur===null||busy)return;
+    const s=snap();
+    if(s.c!==cur.c){
+      past.push(cur);future=[];
+      let n=past.reduce((a,x)=>a+x.t.length+x.c.length,0);
+      while(past.length>1&&(past.length>MAX||n>MAX_CHARS)){const x=past.shift();n-=x.t.length+x.c.length;}
+    }
+    cur=s;draw();
+  }
+  function note(){
+    if(cur===null||busy)return;
+    clearTimeout(timer);timer=setTimeout(commit,600);
+    if(snap().c!==cur.c)draw();else commit();
+  }
+  /* 重畫全部題目很慢（六十題約一秒）：只動到題目內文或頁首、邊界這類設定時，沒變的卡片照留，只換有變的那幾張 */
+  const TEXT=new Set(['body','ans','sol','psol','blankH']),LIGHT=new Set(['hdrLeft','hdrRight','ftrLeft','ftrRight','pageFmt','showTitle','keepUnit','keepHead','inlineTheme','boxes','blankMax','mTop','mBottom','mLeft','mRight','mShow','fontNote']);
+  function reuse(old){
+    const no=(o,set)=>core(Object.fromEntries(Object.entries(o).filter(([k])=>!set.has(k)).sort(([a],[b])=>a<b?-1:1)));
+    if(old.blocks.length!==state.blocks.length||core(old.figs)!==core(state.figs)||no(old.cfg,LIGHT)!==no(state.cfg,LIGHT))return null;
+    if(!state.blocks.every((b,i)=>b.id===old.blocks[i].id&&cards.has(b.id)&&no(b,TEXT)===no(old.blocks[i],TEXT)))return null;
+    const changed=[];
+    state.figs=old.figs;
+    state.blocks=state.blocks.map((b,i)=>{const o=old.blocks[i];if([...TEXT].every(k=>b[k]===o[k]))return o;b.code=o.code;changed.push(b);return b;});
+    return changed;
+  }
+  function redraw(only){
+    const all=window.renderBlocks;
+    window.renderBlocks=()=>{};
+    try{fullRender();}finally{window.renderBlocks=all;}
+    if(!only){renderBlocks();return;}
+    const nums=counters();
+    for(const b of only){
+      const was=cards.get(b.id),now=blockCard(b,nums[b.id]);
+      now.hidden=was.hidden;now.style.display=was.style.display;if(was.classList.contains('fx-cur'))now.classList.add('fx-cur');
+      cards.set(b.id,now);was.replaceWith(now);
+      now.querySelectorAll('button.needs-ai').forEach(x=>{x.disabled=!SAMPLE;});
+    }
+  }
+  const words=()=>JSON.stringify([state.cfg.labels,state.cfg.notes,typeList().map(t=>t.name)]);
+  function apply(s){
+    const old=state,w0=words(),same=s.m===meta,y=scrollY,fx=document.querySelector('.fx-edit'),fy=fx?fx.scrollTop:0;
+    busy=true;
+    try{
+      if(window.MathEditor&&MathEditor.isOpen&&MathEditor.isOpen())MathEditor.close();
+      closeModal();
+      state=parse(s.t);meta=s.m;
+      if(meta.gd)state.gd=meta.gd;if(meta.fileName)state.fileName=meta.fileName;
+      state.fold=old.fold;
+      if(same){
+        state.nextId=Math.max(state.nextId||0,old.nextId||0);state.nextFig=Math.max(state.nextFig||0,old.nextFig||0);
+        for(const k of ['fontNote','mShow'])if(old.cfg[k]===undefined)delete state.cfg[k];else state.cfg[k]=old.cfg[k];
+        const was=new Map(old.blocks.map(b=>[b.id,b]));
+        for(const b of state.blocks){const o=was.get(b.id);if(o){b.collapsed=o.collapsed;b.showPv=o.showPv;b.mode=o.mode;}}
+      }
+      /* 用詞是所有講義共用的，另外存；不先同步，重畫時會被蓋回去 */
+      if(words()!==w0&&window.syncWords)syncWords();
+      const mf=old.cfg.mathFont!==state.cfg.mathFont;
+      redraw(same?reuse(old):null);refreshNoteSelects();if(mf)retypeset();
+      save();
+    }finally{busy=false;}
+    window.scrollTo(0,y);if(fx)fx.scrollTop=fy;
+    cur=snap();draw();
+  }
+  function move(back,msg,none){
+    const a=document.activeElement;if(a&&a!==document.body&&a.blur)a.blur();
+    commit();
+    const from=back?past:future;
+    if(!from.length){rxNote(none);return;}
+    (back?future:past).push(cur);apply(from.pop());rxNote(msg);
+  }
+  const undo=()=>move(true,'已回到上一步。','沒有上一步了。'),redo=()=>move(false,'已重做下一步。','沒有下一步了。');
+  return {
+    note,commit,undo,redo,
+    /* 換成另一份講義：之前的步驟不留，免得退回到上一份的內容 */
+    reset(){clearTimeout(timer);timer=0;past=[];future=[];blobs.length=0;ids.clear();meta={};cur=snap();draw();},
+    /* 整份換掉但可以退回（載入範例） */
+    replace(fn){commit();meta={};fn();commit();},
+    buttons:()=>[
+      h('button',{type:'button',class:'btn small hist-undo',title:'回到上一步（Ctrl+Z／⌘Z）',disabled:!canUndo(),onclick:undo},'↶ 上一步'),
+      h('button',{type:'button',class:'btn small hist-redo',title:'下一步：重做剛剛退回的動作（Ctrl+Shift+Z／⌘⇧Z）',disabled:!canRedo(),onclick:redo},'↷ 下一步')]
+  };
+})();
 /* ====== 設定與圖庫收進視窗、專注寫講義 © math.epi ====== */
 (function(){
   const $1=s=>document.querySelector(s);
@@ -4716,7 +4808,7 @@ function figEnsureSvg(f){
   for(const [k,id,title] of [['set','secLayout','講義設定'],['lib','secLib','圖庫']]){
     const sec=document.getElementById(id);sec.querySelector('h2').remove();sec.classList.remove('folded');
     sec.querySelectorAll('details.grp').forEach((d,i)=>{d.open=i===0&&k==='set';});
-    const box=h('div',{class:'popbox',role:'dialog','aria-modal':'true','aria-label':title},h('div',{class:'poph'},h('b',{},title),h('button',{type:'button',class:'btn small popx',onclick:closePop},'關閉')),sec);
+    const box=h('div',{class:'popbox',role:'dialog','aria-modal':'true','aria-label':title},h('div',{class:'poph'},h('b',{},title),...HIST.buttons(),h('button',{type:'button',class:'btn small popx',onclick:closePop},'關閉')),sec);
     pops[k]=h('div',{class:'pop',hidden:true},box);
     pops[k].addEventListener('mousedown',e=>{if(e.target===pops[k])closePop();});
     document.body.append(pops[k]);
@@ -4799,7 +4891,7 @@ function figEnsureSvg(f){
       tabs=h('div',{class:'fx-tabs',role:'tablist','aria-label':'要寫哪一種'});
       addBtn=h('button',{type:'button',class:'btn small',onclick:add});
       ov=h('div',{class:'fx tools-on',role:'dialog','aria-modal':'true','aria-label':'專注寫講義'},
-        h('div',{class:'fx-h'},h('b',{},'專注寫講義'),tabs,addBtn,h('span',{class:'sp'}),h('button',{type:'button',class:'btn small','aria-pressed':'true',title:'小區塊、圖形、表格、清單、AI 排版、∑ 符號、手寫稿等',onclick:e=>{const on=ov.classList.toggle('tools-on');e.currentTarget.setAttribute('aria-pressed',on);}},'插入工具'),h('button',{type:'button',class:'btn small',onclick:()=>openPop('lib')},'🖼 圖庫'),h('button',{type:'button',class:'btn small primary',onclick:close},'完成，回工作台')),
+        h('div',{class:'fx-h'},h('b',{},'專注寫講義'),tabs,addBtn,h('span',{class:'sp'}),h('button',{type:'button',class:'btn small','aria-pressed':'true',title:'小區塊、圖形、表格、清單、AI 排版、∑ 符號、手寫稿等',onclick:e=>{const on=ov.classList.toggle('tools-on');e.currentTarget.setAttribute('aria-pressed',on);}},'插入工具'),...HIST.buttons(),h('button',{type:'button',class:'btn small',onclick:()=>openPop('lib')},'🖼 圖庫'),h('button',{type:'button',class:'btn small primary',onclick:close},'完成，回工作台')),
         chips,rel,h('div',{class:'fx-main'},edit,h('div',{class:'fx-side'},h('div',{class:'hint'},'這一塊的排版預覽'),pv)));
       home=blocks.parentNode;nextSib=blocks.nextSibling;edit.append(blocks);
       document.body.append(ov);document.body.classList.add('fx-open');
@@ -5666,6 +5758,7 @@ const persist=()=>{
   W={labels:Object.assign({},state.cfg.labels),notes:(state.cfg.notes||[]).slice(),types:typeList().map(t=>t.name)};
   try{localStorage.setItem(WKEY,JSON.stringify(W));}catch(e){}
 };
+window.syncWords=persist;
 function applyWords(){
   if(!W){persist();return;}
   state.cfg.labels=Object.assign({},W.labels);
@@ -5732,12 +5825,36 @@ if(grp){
 applyWords();refresh();renderLabels();refreshNoteSelects();initAddBar();renderBlocks();scheduleOutput();
 })();
 
+/* ====== 上一步／下一步：接上存檔、按鈕與快捷鍵 © math.epi ====== */
+(function(){
+const sv=window.save;
+window.save=function(){sv();HIST.note();};
+const fr=window.fullRender;
+/* 設定視窗裡展開著的區塊（題型、分類…）也要換成新的資料 */
+window.fullRender=function(){fr();document.querySelectorAll('#secLayout details[open]').forEach(d=>d.dispatchEvent(new Event('toggle')));};
+for(const [id,f] of [['btnUndo',HIST.undo],['btnRedo',HIST.redo],['mgUndo',HIST.undo],['mgRedo',HIST.redo]])document.getElementById(id).onclick=f;
+/* 按任何按鈕之前先把打到一半的字記成一步，才不會和按鈕的動作併在一起 */
+document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('button')&&!e.target.closest('.hist-undo,.hist-redo'))HIST.commit();},true);
+document.addEventListener('keydown',e=>{
+  if(e.defaultPrevented||e.altKey||!(e.ctrlKey||e.metaKey))return;
+  const k=e.key.toLowerCase();if(k!=='z'&&k!=='y')return;
+  /* 游標在輸入框裡：交給瀏覽器復原剛打的字 */
+  const t=e.target;
+  if(t&&t.closest&&t.closest('textarea,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([data-mg]),[contenteditable]:not([contenteditable="false"]),math-field'))return;
+  if([...document.querySelectorAll('[aria-modal="true"]')].some(d=>d.getClientRects().length&&!d.matches('.fx')&&!d.querySelector('#secLayout,#secLib')))return;
+  e.preventDefault();
+  if(k==='y'||e.shiftKey)HIST.redo();else HIST.undo();
+});
+HIST.reset();
+})();
+
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-27 09:05:00';
-const HANDOUT_REV='48';
+const HANDOUT_BUILD='2026-12-27 09:08:00';
+const HANDOUT_REV='49';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '新增「↶ 上一步」「↷ 下一步」：改錯、刪錯都可以退回，打字、增刪與搬動題目、設定、圖片、邊界、留白高度都算（在輸入框以外按 Ctrl+Z／⌘Z 也可以）。開啟舊檔或開新講義後會重新起算，不會退回到上一份；「載入範例」可以退回。',
   '修正：數學式編輯器中間的深藍色分類按鈕變成橢圓形；現在和考卷排版工作台一樣是方格。',
   '新增「題目和空白不分在兩頁」（在「整題不分頁」下面，預設不勾）：留白版沒勾「整題不分頁」時，題目不會單獨留在頁尾、空白或簡答跑到下一頁。',
   '留白版可以設定「留白上限（公分）」，每題也能自己填「留白高度」（填 0 就不留空白），或在預覽直接拖曳留白的下緣，連按兩下還原；沒填就和詳解一樣高，和原本相同。',
