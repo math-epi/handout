@@ -409,7 +409,7 @@ pre.code{margin:0;flex:1;min-height:200px;overflow:auto;border:1px solid var(--l
 .pgdrop{position:fixed;pointer-events:none;z-index:3999;border:2px dashed #2F6FDE;background:rgba(47,111,222,.12);color:#1d4fb0;font:700 13px/1.5 sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden}
 .pgguide{position:fixed;width:0;border-left:1px dashed #D6336C;pointer-events:none;z-index:4002}
 .pgbar{position:fixed;z-index:4001;display:flex;flex-direction:column;gap:4px;align-items:flex-start;padding:5px 7px;max-width:calc(100vw - 12px);background:var(--panel,#fff);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.22);font-size:13px}
-.pgbar>div{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.pgbar button{font:inherit;border:1px solid var(--line);background:var(--panel,#fff);color:var(--ink);border-radius:7px;padding:2px 8px;cursor:pointer;min-height:26px}.pgbar button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.pgbar .pghid[hidden]{display:none}.pgbar .pghid{max-width:340px;color:#B45309}.pgbar>div{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.pgbar button{font:inherit;border:1px solid var(--line);background:var(--panel,#fff);color:var(--ink);border-radius:7px;padding:2px 8px;cursor:pointer;min-height:26px}.pgbar button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
 @media print{.pgbar,.pgframe,.pgguide{display:none!important}}
 .pv-fbox{border:1px solid currentColor;padding:0 .2em}
 .fbar{display:flex;flex-wrap:wrap;gap:4px}
@@ -4893,13 +4893,24 @@ function pgMark(){
     h('div',{},h('span',{},'拖的方式'),btn('文字讓位','靠右、靠左、置中或移到別段，文字自動讓開',mode('flow'),PG.mode==='flow'),btn('自由擺放','放哪裡就在哪裡，文字不動，可能蓋到字',mode('free'),PG.mode==='free'),btn('－','縮小',size(1/1.08)),btn('＋','放大',size(1.08))),
     h('div',{},h('span',{},'微調'),...[['←','左',-1,0],['↑','上',0,1],['↓','下',0,-1],['→','右',1,0]].map(([t,l,p,q])=>btn(t,'往'+l+'移 0.1 公分（按住 Shift 移 0.5）',e=>pgNudge(p,q,e.shiftKey))),
       i.f.org?btn('回到原來','取消在預覽上改過的位置和大小',()=>pgReset(pgInfo(PG.el))):null,btn('更多排版','到左邊「這題排版」',()=>{const c=i.b;if(document.querySelector('.fx-pv')===el.closest('.fx-pv')||!el.closest('.fx-pv'))layShow(c);})),
-    n>1?h('div',{class:'hint'},'這張圖用在 '+n+' 個地方，會一起改'):null);
+    n>1?h('div',{class:'hint'},'這張圖用在 '+n+' 個地方，會一起改'):null,
+    h('div',{class:'hint pghid',hidden:true},'圖有一部分會被下面的框蓋住，預覽和 PDF 都一樣。請往上移、縮小，或把圖改放在解答欄。'));
   document.body.append(PG.bar);pgPlace();
+}
+/* 圖伸進下面的簡答、詳解或下一個區塊的框：後畫的框會蓋住圖 */
+function pgHid(el){
+  const r=(el.querySelector(':scope>img,:scope>svg')||el).getBoundingClientRect(),root=el.closest('[data-pb]');
+  for(let e=root&&root.nextElementSibling,n=0;e&&n<4;e=e.nextElementSibling,n++){
+    const q=e.getBoundingClientRect();
+    if(e.matches('.pv-psol,.pv-solution,.pv-example,.pv-practice,.pv-concept,.pv-note')&&r.bottom>q.top+2&&r.top<q.bottom&&r.right>q.left&&r.left<q.right)return true;
+  }
+  return false;
 }
 function pgPlace(){
   const el=PG.el,bar=PG.bar;if(!bar||!el||PG.drag)return;
   const r=(el.querySelector(':scope>img,:scope>svg')||el).getBoundingClientRect(),v=el.closest('#pvHost,.fx-pv').getBoundingClientRect();
   if(!r.width||r.bottom<v.top||r.top>v.bottom){bar.style.display='none';return;}
+  bar.querySelector('.pghid').hidden=!pgHid(el);
   bar.style.display='';const w=bar.offsetWidth,H=bar.offsetHeight,up=r.top-H-12;
   bar.style.left=pgClamp(r.left+r.width/2-w/2,6,Math.max(6,innerWidth-w-6))+'px';
   bar.style.top=pgClamp(up>=6?up:r.bottom+32,6,Math.max(6,innerHeight-H-6))+'px';
@@ -7383,10 +7394,11 @@ document.addEventListener('DOMContentLoaded',()=>HIST.reset());
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-27 14:19:48';
-const HANDOUT_REV='60';
+const HANDOUT_BUILD='2026-12-27 14:32:26';
+const HANDOUT_REV='61';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '在預覽把圖拖出題目框、會被下面的解答或區塊蓋住時，圖旁邊的工具列會提醒。',
   '教師版、學生版、留白版的切換放到預覽上方，按一下就換；「編譯成 PDF」和「列印 / 存檔」用同一個版本。',
   '留白版可以「自動填滿一頁」：在「⚙ 講義設定」填最小、最大公分再按「自動填滿」，頁尾剩下的空間會平均加給那一頁的題目。高度填在每題的「留白高度」，可以再改；自己填過的題目不動。',
   '修正：題目開頭有排版指令時，右邊預覽會多出一個「}」。',
