@@ -1,4 +1,4 @@
-/*! 掛載題庫（考卷、講義共用） v2.6.93　© math.epi
+/*! 掛載題庫（考卷、講義共用） v2.8.10　© math.epi
    這是建置產物，不要直接改。原始檔在 math-epi/exam-layout 的 staging-src/bank/，改完執行 node tools/build-bank.js。 */
 window.BankPicker=function(BANK_HOST){
 const {h,GD_ON,GD_API,GD_API_KEY,gdLoad,gdToken,gdFetch,gdErrText,gdPick}=BANK_HOST,DEMO='';
@@ -277,19 +277,25 @@ function netDevice(){
 }
 /** 呼叫伺服器；失敗時丟出的錯誤有 why。帳號不能用了就登出，已經讀進來的題目一起清掉。 */
 async function netCall(q){
-  let d;
+  const tok=netTok;let d;
   // 用 text/plain 送，不會觸發跨網域的預先詢問
-  try{d=await (await fetch(NET_URL,{method:'POST',credentials:'omit',cache:'no-store',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...q,token:netTok,dev:netDevice(),ua:netUA()}),signal:AbortSignal.timeout(30000)})).json();}
+  try{d=await (await fetch(NET_URL,{method:'POST',credentials:'omit',cache:'no-store',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...q,token:tok,dev:netDevice(),ua:netUA()}),signal:AbortSignal.timeout(30000)})).json();}
   catch(e){d={ok:false,why:'offline'};}
   if(d&&d.ok===true)return d;
   const why=d&&NET_WHY[d.why]?d.why:'error';
+  // 在別的分頁重新登入過：這個分頁的登入已經作廢，改用那邊記住的，不要把它清掉
+  if(why==='login'){if(netTok===tok)netTok=netGet(localStorage,NET_KEY)||tok;if(netTok&&netTok!==tok)return netCall(q);}
   if(['off','many','expired','closed','login'].includes(why))netForget();
   throw Object.assign(new Error(NET_WHY[why]),{why});
 }
+/** 忘掉這個分頁的登入；瀏覽器裡存的若是別的分頁剛登入的，就留著。 */
 function netForget(){
   if(netMe)netMe.books.forEach(b=>bankForget(b.key));
-  netMe=null;netTok='';netHits={text:'',set:new Set()};netPut(sessionStorage,NET_KEY,'');netPut(localStorage,NET_KEY,'');
+  for(const s of [sessionStorage,localStorage])if(netGet(s,NET_KEY)===netTok)netPut(s,NET_KEY,'');
+  netMe=null;netTok='';netHits={text:'',set:new Set()};
 }
+/** 清掉瀏覽器裡存的登入，不管是哪個分頁存的。 */
+const netWipe=()=>{netPut(sessionStorage,NET_KEY,'');netPut(localStorage,NET_KEY,'');};
 /** 忘記密碼：輸入 email，伺服器寄出設定密碼的連結。不管 email 有沒有登記，伺服器的回答都一樣。 */
 function netForgot(){
   const esc=e=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();dlg.close();}};
@@ -312,11 +318,11 @@ async function netLogin(){
   let rule='';try{rule=(await netCall({op:'notice'})).text;}catch(e){} // 提醒文字由題庫主人在網站後台設定
   return lockAsk({title:'開啟線上題庫',note:[rule?h('b',{id:'netRule',style:'display:block;margin:4px 0 6px;color:var(--ink)'},rule):null,NET_NOTE],ok:'登入',mail:'自己設過密碼的老師，輸入 email 和密碼。拿到的是像 abcd-efgh-jkmn 這種密碼的老師，email 空著，只輸入密碼。',remember:'在這台電腦記住，到使用期限以前都不用再輸入（公用電腦請不要勾）',forgot:netForgot,run:async(pass,keep,email)=>{
     const d=await netCall({op:'login',email,pass:pass.normalize('NFKC').trim(),keep});
-    netForget();netTok=d.token;netPut(keep?localStorage:sessionStorage,NET_KEY,d.token);
+    netForget();netWipe();netTok=d.token;netPut(keep?localStorage:sessionStorage,NET_KEY,d.token);
     await netLoad();
   }});
 }
-async function netLogout(){try{await netCall({op:'logout'});}catch(e){}netForget();}
+async function netLogout(){try{await netCall({op:'logout'});}catch(e){}netForget();netWipe();}
 /** 讀取帳號資料和可用的題庫，並打開上次選的題庫。第一次用時一份都不打開，由老師選；只有一份就直接打開。 */
 async function netLoad(){
   const d=await netCall({op:'books'}),old=netMe?netMe.books:[],saved=netGet(localStorage,NET_PICK),pick=saved?saved.split('\n'):null;
@@ -324,6 +330,9 @@ async function netLoad(){
   netMe={name:d.name,expires:d.expires,books:d.books.map(b=>old.find(o=>o.id===b.id)||{...b,...netPlace(b.title),key:'n'+b.id,on:false,items:null})};
   await netOpenBooks(netMe.books.filter(b=>pick?pick.includes(b.title):d.books.length===1));
 }
+/** 用記住的登入讀取帳號和題庫。同一時間只讀一次，讀到一半關掉視窗再打開也接著等。 */
+let netWait=null;
+const netResume=()=>netWait||(netWait=netLoad().finally(()=>{netWait=null;}));
 /** 打開 L 裡的題庫，同時最多下載 4 份目錄。 */
 async function netOpenBooks(L){
   const wait=L.filter(b=>!b.on);
@@ -644,7 +653,44 @@ function bankParallel(s,fig){
 }
 const bankPics=v=>(Array.isArray(v)?v:[v]).map(bankPic).filter(Boolean);
 
-const bankTex=v=>bankParallel(bankStr(v));
+/* 聯立方程式的行距：各家題庫寫 cases，行距比數學式編輯器對齊後的式子擠。改成編輯器的寫法（\left\{＋aligned，換行加 4pt），預覽和 PDF 的行距才會完全相同。
+   只加寬 cases 的換行不行：PDF 裡 cases 每行有固定高度，一般式子和分數要加的量不同。分段函數、矩陣、表格不動；看不出是不是聯立的也不動。 */
+const SYS_ENV=/\\begin\{cases\}((?:(?!\\(?:begin|end)\{cases\})[\s\S])*)\\end\{cases\}|\\left\s*\\\{\s*\\begin\{array\}\{l\}((?:(?!\\(?:begin|end)\{array\})[\s\S])*)\\end\{array\}\s*\\right\s*\./g;
+const SYS_REL=/[=<>]|\\(?:leqslant|geqslant|leqq|geqq|leq|geq|neq|le|ge|ne|lt|gt|in|perp|parallel|mathrel|npar)(?![a-zA-Z])/;
+/** 切成一行一行；大括號、括號、內層環境裡的換行和 & 不算。每行是 {cells, gap}，gap 是換行處原本寫的間距。 */
+function sysRows(t){
+  const R=[{cells:[''],gap:''}];let d=0;
+  t.replace(/\\begin\{[^{}]*\}|\\end\{[^{}]*\}|\\\\(\s*\[\s*-?[\d.]+\s*(?:pt|em|ex|mm|cm)\s*\])?|\\[a-zA-Z]+|\\[\s\S]|[\s\S]/g,(m,gap)=>{
+    const w=R[R.length-1];
+    if(!d&&/^\\\\/.test(m)){w.gap=(gap||'').replace(/\s/g,'');R.push({cells:[''],gap:''});return '';}
+    if(!d&&m==='&'){w.cells.push('');return '';}
+    if(m==='{'||m.startsWith('\\begin{'))d++;else if(m==='}'||m.startsWith('\\end{'))d--;
+    w.cells[w.cells.length-1]+=m;return '';
+  });
+  if(R.length>1&&!R[R.length-1].cells.join('').trim())R.pop();
+  return d?[]:R;
+}
+/** 這一行是不是條件式：關係符號要在第一個逗號、「若」「當」之前（分段函數的條件寫在後面；坐標括號裡的逗號不算），或是「x, y≥0」「x, y 為整數」這種範圍。 */
+const sysRow=w=>{
+  let t=w.cells[0].replace(/\\[,;:!]/g,' '),p;
+  do{p=t;t=t.replace(/\([^()]*\)/g,'');}while(t!==p);
+  if(SYS_REL.test(t.split(/[,，﹐]|\\text\s*\{[^{}]*[，,﹐若當]/)[0]))return true;
+  const v=/^\s*([a-zA-Z](?:\s*[,，]\s*[a-zA-Z])+)\s*([\s\S]*)/.exec(t),L=v?v[1].split(/\s*[,，]\s*/):[];
+  return !!v&&!w.cells[1]&&new Set(L).size===L.length&&(SYS_REL.test(v[2])||/^\\text\s*\{[^{}]*整數/.test(v[2]));
+};
+/** & 後面只能是編號或推得的結果（…①、⇒、∴），不能是分段函數的條件。 */
+const SYS_TAIL=/^\s*(?:(?:\\[,;:! ]|\\q?quad(?![a-zA-Z])|\\text\s*\{)\s*)*(?:\\[cl]?dots|…|\\Rightarrow|\\therefore|∴|[①-⑳])/;
+/** 開頭的負號包成 {-}：aligned 的 & 後面會把它當成減號，和後面的字空太開。 */
+function sysMath(t){
+  return t.replace(SYS_ENV,(m,a,b,at)=>{
+    const R=sysRows(a===undefined?b:a);
+    if(R.length<2||/=\s*$/.test(t.slice(0,at))||R.some(w=>w.cells.length>2||!sysRow(w)||(w.cells[1]&&!SYS_TAIL.test(w.cells[1]))))return m;
+    return '\\left\\{\\begin{aligned}'+R.map((w,i)=>'&'+w.cells.map(c=>c.trim()).join('\\quad ').replace(/^(?:[-+]|\\[pm][mp](?![a-zA-Z]))/,'{$&}')+(i<R.length-1?'\\\\'+(w.gap||'[4pt]')+' ':'')).join('')+'\\end{aligned}\\right.';
+  });
+}
+const bankSystem=s=>/\\begin\{(?:cases|array)\}/.test(s)?s.split(BANK_MATH).map((t,i)=>i%2?sysMath(t):t).join(''):s;
+
+const bankTex=v=>bankSystem(bankParallel(bankStr(v)));
 
 /** 大考題對應的課本單元：幾種選擇（例如數A、數B 各一種），每種是用到的所有單元 [冊別,章,節]，第一個是主要單元。沒有這個欄位或格式不對就是 null。 */
 function bankUnits(v){
@@ -666,7 +712,7 @@ function bankParse(text,key,locked){
     seen.add(id);
     items.push({key:key+'/'+id,id,stem,locked:!!locked,publisher:bankStr(x.publisher),course:bankStr(x.course),chapter:bankStr(x.chapter),section:bankStr(x.section),unit:Array.isArray(x.unit)&&x.unit.length===3?bankStrs(x.unit):null,units:bankUnits(x.units),
       level:bankStr(x.level),type:bankStr(x.type),variant:parseInt(x.variant,10)||0,variantName:bankStr(x.variantName),family:bankStr(x.duplicateOf)||bankStr(x.origin)||id,source:bankStr(x.source),stats:bankStats(x.examStats),originStats:bankStats(x.originStats),
-      options:bankStrs(x.options).map(t=>bankParallel(t)),answer:bankTex(x.answer),solution:bankTex(x.solution),figures:bankPics(x.figure),solutionFigures:bankPics(x.solutionFigure),
+      options:bankStrs(x.options).map(bankTex),answer:bankTex(x.answer),solution:bankTex(x.solution),figures:bankPics(x.figure),solutionFigures:bankPics(x.solutionFigure),
       optionFigures:Array.isArray(x.optionFigures)?x.optionFigures.map(bankPic):[],table:Array.isArray(x.table)&&x.table.length?x.table.map(r=>bankStrs(r).map(t=>bankParallel(t))):null});
   });
   if(!items.length)throw new Error('題庫檔裡沒有可以用的題目');
@@ -886,7 +932,16 @@ async function openBankDlg(){
 
   /* 線上題庫 */
   let picking=false; // 正在選冊：中間只顯示選冊表
-  const netOpen=async()=>{if(await netLogin()){picking=!!netMe&&netMe.books.length>0&&!netMe.books.some(b=>b.on);await reload();say(netMe&&netMe.books.length?'已登入線上題庫。':'這個帳號目前沒有可以用的題庫，請向題庫管理者詢問。',!(netMe&&netMe.books.length));}};
+  const NET_WAITING='正在用記住的帳號連線上題庫，請稍候…';
+  const netOpen=async()=>{
+    if(netTok){ // 已經登入，或這台電腦記住了登入：不用再問密碼
+      const wait=!netMe||netWait;
+      if(wait){say(NET_WAITING);try{await netResume();}catch(e){await netFail(e);}if(!ov.isConnected)return;}
+      if(netMe){picking=netMe.books.length>0&&(!wait||!netMe.books.some(b=>b.on));await reload();if(msg.textContent===NET_WAITING)say('');return;}
+      if(netTok)return; // 連不上網站，登入還留著，可以再按一次
+    }
+    if(await netLogin()){picking=!!netMe&&netMe.books.length>0&&!netMe.books.some(b=>b.on);await reload();say(netMe&&netMe.books.length?'已登入線上題庫。':'這個帳號目前沒有可以用的題庫，請向題庫管理者詢問。',!(netMe&&netMe.books.length));}
+  };
   // 線上題庫出錯：帳號不能用時 netCall 已經登出；題庫停用或更新時重新讀清單
   const netFail=async e=>{if(e.why==='book')try{await netLoad();}catch(x){e=x;}await reload();say(e.message,true);};
   const netChoose=async L=>{
@@ -1152,7 +1207,7 @@ async function openBankDlg(){
     return [me,h('div',{class:'bkmount',id:'bankNetOn'},h('span',{},h('b',{},on.length?'已打開 '+on.length+' 份':'還沒有選題庫'),h('small',{},on.map(b=>b.pub+' '+b.vol+(b.extra?' '+b.extra:'')).join('、'))),h('button',{type:'button',class:'btn small','data-act':'choose',onclick:()=>{picking=true;draw();}},on.length?'換題庫':'選題庫'))];
   }
   function drawMounts(){
-    const none=!metas.length&&!netMe,drop=h('div',{class:'bkdrop'},h('b',{},'把題庫檔拖進來'),h('p',{},'也可以從電腦選檔，或貼上雲端的分享連結（.json 或加密的 .exambank）'),NET_ON?h('p',{},h('button',{type:'button',class:'btn primary',onclick:()=>netOpen()},'用密碼開線上題庫…')):null,h('button',{type:'button',class:'btn primary',onclick:()=>file.click()},'選題庫檔…'),' ',h('button',{type:'button',class:'btn',onclick:()=>openBankCloud(mountFiles)},'從雲端載入…'));
+    const none=!metas.length&&!netMe,drop=h('div',{class:'bkdrop'},h('b',{},'把題庫檔拖進來'),h('p',{},'也可以從電腦選檔，或貼上雲端的分享連結（.json 或加密的 .exambank）'),NET_ON?h('p',{},h('button',{type:'button',class:'btn primary',id:'bankNetGo',disabled:!!netWait,onclick:()=>netOpen()},netWait?'正在連線上題庫…':netTok?'開線上題庫…':'用密碼開線上題庫…')):null,h('button',{type:'button',class:'btn primary',onclick:()=>file.click()},'選題庫檔…'),' ',h('button',{type:'button',class:'btn',onclick:()=>openBankCloud(mountFiles)},'從雲端載入…'));
     // 每個題庫在範圍裡有幾題
     const hit=new Map(),total=new Map(),inc=(m,k)=>m.set(k,(m.get(k)||0)+1),want={...f,off:new Set(),levels:new Set(),types:new Set(),text:''};
     all.forEach(x=>{const k=bankOf(x);inc(total,k);if(bankMatch(x,want))inc(hit,k);});
@@ -1203,10 +1258,12 @@ async function openBankDlg(){
     else mix.replaceChildren(all.length?'還沒有選題目。勾選右邊的題目，或用左邊的自動挑題。':'');
   }
   function draw(){drawScope();drawMounts();drawAuto();drawFilters();drawList();drawFoot();}
-  drawFoot();say('讀取中…');await reload();
-  if(netTok&&!netMe)try{await netLoad();await reload();}catch(e){await netFail(e);}
-  if(msg.textContent==='讀取中…')say('');
+  const back=netTok&&(!netMe||netWait)?netResume():null; // 這台電腦記住了登入
+  if(back)back.catch(()=>{}); // 錯誤在下面處理
+  drawFoot();say(back?NET_WAITING:'讀取中…');await reload();
+  if(back)try{await back;await reload();}catch(e){await netFail(e);}
+  if(['讀取中…',NET_WAITING].includes(msg.textContent))say('');
 }
 
-return {version:'2.6.93',open(){document.documentElement.classList.toggle('bkdark',!!BANK_HOST.dark());return openBankDlg();}};
+return {version:'2.8.10',open(){document.documentElement.classList.toggle('bkdark',!!BANK_HOST.dark());return openBankDlg();}};
 };
