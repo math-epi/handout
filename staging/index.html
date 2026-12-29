@@ -177,6 +177,15 @@ pre.code{margin:0;flex:1;min-height:200px;overflow:auto;border:1px solid var(--l
 .mgbar .chk{display:inline-flex;align-items:center;gap:4px;cursor:pointer}
 .mgbar .btn[disabled]{opacity:.45;cursor:default}
 .pv-paper{position:relative}
+/* 隨點即書 */
+#pvHost.cton,#pvHost.cton *{cursor:text!important}
+.ctg{position:absolute;z-index:8;pointer-events:none;width:0}
+.ctg i{position:absolute;left:-1px;top:8%;height:84%;width:2px;background:#0AA5E8;box-shadow:0 0 6px #0AA5E8}
+.ctg b{position:absolute;left:9px;top:50%;transform:translateY(-50%);font:500 11.5px/1 var(--font-ui)!important;color:#0B6FA0;background:#E8F6FD;border-radius:99px;padding:5px 9px;white-space:nowrap}
+.ctg.ar b{left:auto;right:9px}
+.ctx{position:absolute;z-index:8;min-width:3px;white-space:pre;outline:none;font-size:calc(var(--fp)*12);caret-color:#0AA5E8;box-shadow:-1px 0 0 #0AA5E866}
+.ctx.ac{transform:translateX(-50%);text-align:center}.ctx.ar{transform:translateX(-100%);text-align:right}
+@media print{.ctg,.ctx{display:none!important}}
 .mg-ov{position:absolute;inset:0;pointer-events:none;z-index:6}
 .mg-l{position:absolute;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
 .mg-l.v{top:0;bottom:0;width:12px;cursor:col-resize}.mg-l.h{left:0;right:0;height:12px;cursor:row-resize}
@@ -2211,6 +2220,7 @@ function mgDraw(){
   const pl=22+(v.mLeft-MAR_DEF.mLeft)*ppc,pr=22+(v.mRight-MAR_DEF.mRight)*ppc,pt=18+(v.mTop-MAR_DEF.mTop)*ppc;
   paper.style.paddingLeft=pl+'px';paper.style.paddingRight=pr+'px';paper.style.paddingTop=pt+'px';
   let ov=paper.querySelector(':scope>.mg-ov');
+  ctFoot();
   if(!mgShowOn()){if(ov)ov.remove();paper.style.minHeight='';return;}
   const yb=pt+(29.7-v.mTop-v.mBottom)*ppc;
   paper.style.minHeight=Math.round(yb+40)+'px';
@@ -3918,7 +3928,7 @@ function pvPatch(paper,htmls,ids){
   const next=htmls.map(x=>{const l=old.get(x),p=l&&l.shift();return p||pvPart(x);}),keep=new Set(next);
   pvParts.forEach(p=>{if(!keep.has(p)){p.gone=true;p.nodes.forEach(n=>{if(pvIO&&pvEl(n))pvIO.unobserve(n);n.remove();});}});
   /* 邊界線那一層（mg-ov）不是內容，跳過 */
-  const skip=n=>{while(n&&n.classList&&n.classList.contains('mg-ov'))n=n.nextSibling;return n;};
+  const skip=n=>{while(n&&n.classList&&/^(?:mg-ov|ctg|ctx)\b/.test(n.className))n=n.nextSibling;return n;};
   let at=skip(paper.firstChild);
   for(const p of next)for(const n of p.nodes){if(n===at)at=skip(at.nextSibling);else paper.insertBefore(n,at);}
   while(at){const n=at;at=skip(at.nextSibling);n.remove();}
@@ -3988,7 +3998,7 @@ function bigHtml(s){
     s=s.slice(0,i)+x+s.slice(e+1);i+=x.length;
   }
   const VS=/((?:^|<br>)\s*)\\vspace\*?\{\s*([\d.]+)\s*(cm|mm|pt)\s*\}|\\vspace\*?\{\s*([\d.]+)\s*(cm|mm|pt)\s*\}(\s*$)/g;
-  return s.replace(VS,(m,p,a,u,b,w)=>(p||'')+'<span class="pv-al" style="height:calc(var(--cm,34.4px)*'+((+(a||b))*{cm:1,mm:.1,pt:.0353}[u||w]).toFixed(3)+')"></span>');
+  return s.replace(VS,(m,p,a,u,b,w)=>(p||'')+'<span class="pv-al ctv" style="height:calc(var(--cm,34.4px)*'+((+(a||b))*{cm:1,mm:.1,pt:.0353}[u||w]).toFixed(3)+')"></span>');
 }
 /* 間距這類排版指令在預覽不顯示，連同大括號裡的內容整個拿掉。裡面可能還有一層大括號（例如 \vspace{0pt\def\x{5cm}}），要逐字找結尾 */
 function dropLay(s){
@@ -4510,7 +4520,7 @@ async function printPreview(mode){
   try{
     pgClose();renderTabs();renderOutput();await pvReady();await mjQ;
     box=h('div',{id:'printRoot'});box.append($('#pvHost .pv-paper').cloneNode(true));
-    box.querySelectorAll('.mg-ov,.gapz,.pgframe').forEach(x=>x.remove());box.firstElementChild.style.setProperty('--cm','1cm');
+    box.querySelectorAll('.mg-ov,.gapz,.pgframe,.ctg,.ctx').forEach(x=>x.remove());{const f=box.querySelector('.pv-strip.foot');if(f)f.style.marginTop='';}box.firstElementChild.style.setProperty('--cm','1cm');
   }finally{[c.psolMode,c.showPsol]=keep;}
   document.body.append(box);document.body.classList.add('printing');document.title=fileBase();
   const done=()=>{window.removeEventListener('afterprint',done);box.remove();document.body.classList.remove('printing');document.title=title;curTab=tab;renderTabs();renderOutput();};
@@ -7024,7 +7034,7 @@ function pgAt([x,y]){
 function pgFollow(b,k){
   const L=document.querySelector('.col-edit'),c=cards.get(b.id);if(!c||!L||!L.offsetWidth||matchMedia('(max-width:1000px)').matches)return;
   const f=b.collapsed?null:c.querySelector('.field[data-fk="'+k+'"]'),t=f||c,r=t.getBoundingClientRect();markProg();
-  if(r.top<TOPH()+20||r.top>innerHeight*.7)window.scrollTo({top:Math.max(document.querySelector('.layout').offsetTop-TOPH(),scrollY+r.top-TOPH()-90),behavior:'smooth'});
+  if(!CT.still&&(r.top<TOPH()+20||r.top>innerHeight*.7))window.scrollTo({top:Math.max(document.querySelector('.layout').offsetTop-TOPH(),scrollY+r.top-TOPH()-90),behavior:'smooth'});
   document.querySelectorAll('.blk.cur').forEach(e=>e.classList.remove('cur'));c.classList.add('cur');
 }
 function pgClose(quiet){
@@ -7155,6 +7165,150 @@ document.addEventListener('pointerdown',e=>{
   pgClose();
 },true);
 document.addEventListener('focusin',e=>{if(PE&&e.target.closest&&e.target.closest('#blocks,.fx'))pgClose();});
+/* ====== 隨點即書：點版面的空白處，就從那裡開始打字 © math.epi ======
+   空白處有兩種：E＝最後一個區塊下面，V＝區塊裡空出來的高度（\vspace）。點下去先放一個暫時的輸入框（CT.box），不動講義；
+   真的打了字才把「上面空多少＋這一行」寫進內容，再接到一般的版面打字。沒打字就離開，什麼都不留 */
+const CT={box:null,at:null,gh:null,still:false}; /* still：寫進去的時候左欄先不跟著捲，點的位置才不會跑掉 */
+const CT_LN=20.3/28.35; /* 一行大約 0.72 公分 */
+/* 畫面座標 → 會從哪裡開始打：{z:'E'|'V', al:''|'c'|'r'|em 數, x、y：版面上的 px（y 是那一行的上緣）…} */
+function ctHit(cx,cy,t){
+  const paper=mgPaper();if(!paper||!pgOn||PL2||curTab!=='preview')return null;
+  const p=paper.getBoundingClientRect(),z=p.width/paper.offsetWidth||1,ppc=mgCm(paper.clientWidth),cs=getComputedStyle(paper),x=(cx-p.left)/z,y=(cy-p.top)/z,fp=ppc*2.54/72.27*bodyPt()/12,lh=CT_LN*ppc*bodyPt()/12;
+  const vs=t.closest&&t.closest('.vsp,.ctv');let r=null;
+  if(vs&&paper.contains(vs)){
+    const f=vs.closest('[data-pe]'),b=vs.getBoundingClientRect(),q=vs.parentElement.closest('.ct,.pv-note,.pf,.pgv')||f,w=q.getBoundingClientRect();if(!f||vs.closest('.tbl,table'))return null;
+    const H=b.height/z,top=(b.top-p.top)/z,[id,k]=f.dataset.pe.split(':'),raw=!!vs.closest('.rw')&&!vs.closest('.ct,.pv-note');
+    const L=[...f.querySelectorAll('.vsp,.ctv')],o=H<lh*1.5?0:Math.max(0,Math.min(H-lh,y-top-lh/2));
+    r={z:'V',id:+id,k,n:L.indexOf(vs),all:L.length,H:H/ppc,o:o/ppc,y:top+o,t:((f.closest('[data-pb]')||f).getBoundingClientRect().top-p.top)/z,l:(w.left-p.left)/z+(q.classList.contains('pv-note')?parseFloat(getComputedStyle(q).paddingLeft)||0:0),w:0,raw,item:!!vs.closest('.ct')};
+    r.w=(w.right-p.left)/z-r.l;
+  }else{
+    if(t!==paper&&!(t.classList&&t.classList.contains('foot')))return null;
+    const els=[...paper.querySelectorAll(':scope>[data-pb],:scope>.pv-gap,:scope>.pv-title,:scope>.pv-strip:not(.foot)')],e=els[els.length-1],foot=paper.querySelector(':scope>.pv-strip.foot');if(!e||!foot)return null;
+    const b=(e.getBoundingClientRect().bottom-p.top)/z,f=(foot.getBoundingClientRect().top-p.top)/z;if(y<b+4||y>f-2)return null;
+    const pl=parseFloat(cs.paddingLeft),pr=parseFloat(cs.paddingRight);
+    r={z:'E',b,y:Math.max(b+6,Math.min(f-lh,y-lh/2)),l:pl,w:paper.clientWidth-pl-pr,raw:true};
+  }
+  /* 左右：靠左、縮排（每次半個字）、置中、靠右 */
+  const d=x-r.l,em=fp*12;r.lh=lh;r.em=em;
+  if(Math.abs(d-r.w/2)<r.w*.07){r.al='c';r.x=r.l+r.w/2;}
+  else if(d>r.w*.86){r.al='r';r.x=r.l+r.w;}
+  else if(d<em*(r.raw?2.5:1.2)){r.al='';r.x=r.l+(r.raw?17.6*fp:0);}
+  else{r.al=Math.round(d/em*2)/2;r.x=r.l+r.al*em;}
+  if(r.item&&typeof r.al==='number'){r.al='';r.x=r.l;}
+  return r;
+}
+const ctName=r=>r.al==='c'?'置中':r.al==='r'?'靠右':r.al===''?'靠左':'縮排 '+r.al+' 字';
+/* 滑鼠移到空白處：先看得到游標會落在哪裡 */
+function ctGhost(r){
+  const paper=mgPaper();let g=CT.gh;
+  if(!r||!paper){if(g)g.remove();document.getElementById('pvHost').classList.remove('cton');return;}
+  if(!g){g=CT.gh=h('div',{class:'ctg','aria-hidden':'true'},h('i'),h('b'));}
+  if(g.parentNode!==paper)paper.append(g);
+  document.getElementById('pvHost').classList.add('cton');
+  g.className='ctg a'+(r.al==='c'?'c':r.al==='r'?'r':'l');g.style.left=r.x.toFixed(1)+'px';g.style.top=r.y.toFixed(1)+'px';g.style.height=r.lh.toFixed(1)+'px';const n=ctName(r)+'，點一下從這裡打字';if(g.lastChild.textContent!==n)g.lastChild.textContent=n;
+}
+/* 這段空白是內容裡的哪一個 \vspace；對不上就當成一般的點擊 */
+function ctFind(r){
+  if(r.z!=='V')return true;CT.still=true;try{if(!pgOpen(r.id,r.k,0))return false;}finally{CT.still=false;}
+  const L=[...PE.rv.querySelectorAll('.vsp')],m=L.length===r.all?L[r.n]:null;
+  if(m){r.v=PE.ta.value;r.a=rxOff(PE.rv,m.parentNode,[...m.parentNode.childNodes].indexOf(m));r.e=r.a+m.dataset.raw.length;}
+  pgClose();return !!m&&r.v.slice(r.a,r.e)===m.dataset.raw;
+}
+/* 點下去：暫時的輸入框 */
+function ctOpen(r){
+  ctGhost(null);ctDrop();const paper=mgPaper();
+  const e=h('div',{class:'ctx a'+(r.al==='c'?'c':r.al==='r'?'r':'l'),contenteditable:'true',role:'textbox','aria-label':'從這裡開始打字（'+ctName(r)+'）',spellcheck:'false'});
+  e.style.left=r.x.toFixed(1)+'px';e.style.top=r.y.toFixed(1)+'px';e.style.lineHeight=r.lh.toFixed(1)+'px';e.style.minHeight=r.lh.toFixed(1)+'px';
+  CT.box=e;CT.at=r;let comp=false;paper.append(e);
+  const go=()=>{const t=e.textContent;if(t)ctCommit(t);};
+  e.addEventListener('compositionstart',()=>{comp=true;});
+  e.addEventListener('compositionend',()=>{comp=false;setTimeout(go,0);});
+  e.addEventListener('input',()=>{if(!comp)go();});
+  e.addEventListener('paste',ev=>{ev.preventDefault();ev.stopPropagation();const cd=ev.clipboardData;if(ctCommit('')&&PE)PE.rv.dispatchEvent(new ClipboardEvent('paste',{clipboardData:cd,bubbles:true,cancelable:true}));});
+  e.addEventListener('drop',ev=>ev.preventDefault());
+  e.addEventListener('keydown',ev=>{
+    if(ev.isComposing||comp)return;
+    if(ev.key==='Escape'||ev.key==='Backspace'||ev.key==='Delete'){ev.preventDefault();ev.stopPropagation();ctDrop();}
+    else if(ev.key==='Enter'){ev.preventDefault();if(r.z==='E'){r.y+=r.lh;e.style.top=r.y.toFixed(1)+'px';}}
+    else if((ev.ctrlKey||ev.metaKey)&&/^[zy]$/i.test(ev.key)){ev.preventDefault();ctDrop();if(/y/i.test(ev.key)||ev.shiftKey)HIST.redo();else HIST.undo();}
+  });
+  e.addEventListener('blur',()=>setTimeout(()=>{if(CT.box!==e)return;const t=e.textContent;if(t){ctCommit(t);if(document.activeElement!==(PE&&PE.rv))pgClose();}else ctDrop();},0));
+  e.focus({preventScroll:true});
+}
+function ctDrop(){const e=CT.box;CT.box=CT.at=null;if(e)e.remove();}
+/* 寫進講義。上面的高度先照算的寫，畫出來量一次再修正，那一行才會落在剛才點的地方 */
+function ctCommit(t){
+  const r=CT.at;if(!r)return false;
+  const y=CT.box.getBoundingClientRect().top;ctDrop();CT.still=true;
+  try{return ctPut(r,t);}
+  finally{
+    /* 那一行留在螢幕上原來的高度：先捲版面，捲不動再捲整頁 */
+    CT.still=false;const q=PE&&ctLine(r),H=document.getElementById('pvHost');
+    if(q){let d=q-y;if(Math.abs(d)>1){const s=H.scrollTop;H.scrollTop+=d;d-=H.scrollTop-s;if(Math.abs(d)>1)window.scrollBy(0,d);}}
+  }
+}
+/* 游標前一個字那一行的上緣（螢幕座標） */
+function ctLine(r){
+  const g=getSelection(),n=g.anchorNode,i=g.anchorOffset,p=mgPaper(),z=p.getBoundingClientRect().width/p.offsetWidth||1;if(!n||n.nodeType!==3||!i)return null;
+  const w=document.createRange();w.setStart(n,i-1);w.setEnd(n,i);const c=w.getBoundingClientRect();return c.height?(c.top+c.bottom)/2-r.lh*z/2:null;
+}
+function ctPut(r,t){
+  const s=/\$[^$]+\$/.test(t)?t:t.replace(texOn?/[%&#_{}~^]/g:/[%&#_{}~^\\]/g,c=>PG_ESC[c]),[A,Z]=r.al==='c'?['\\acen{','}']:r.al==='r'?['\\aright{','}']:typeof r.al==='number'?['\\inx{'+r.al+'}{0}{0}{','}']:['',''];
+  const cm=v=>{const n=Math.round(v*20)/20;return n>=.1?'\\vspace{'+n+'cm}\n\n':'';},paper=mgPaper(),ppc=mgCm(paper.clientWidth);
+  let b,k='body',mk,at=0;
+  if(r.z==='E'){
+    const l=state.blocks[state.blocks.length-1],join=l&&l.kind==='raw'&&!l.hd&&!/\\(?:newpage|clearpage)(?![a-zA-Z])\s*$/.test(l.body||'')&&!isHeadLine(l.body);
+    if(join)b=l;else{b=newBlock('raw');b.body='';state.blocks.push(b);}
+    const was=join?String(b.body||'').replace(/\s+$/,''):'',pre=was?was+'\n\n':'';
+    mk=v=>{const q=pre+cm(v)+A;at=q.length+s.length;return q+s+Z;};
+  }else{
+    b=blockById(r.id);k=r.k;if(!b||String(b[k]||'')!==r.v)return false;
+    const {v,a,e}=r,left=r.H-r.o-CT_LN*bodyPt()/12, p0=v.slice(0,a).replace(/[ \t\n]+$/,''),p1=v.slice(e).replace(/^[ \t\n]+/,''),rest=cm(left).trim();
+    mk=o=>{const q=(p0?p0+'\n\n':'')+cm(o)+A;at=q.length+s.length;return q+s+Z+(rest?'\n\n'+rest:'')+(p1?'\n\n'+p1:'');};
+  }
+  /* 高度從不會動的地方量起（同一塊的上緣，或前一塊的下緣）；長講義還沒畫到的區塊高度會變，不能從紙的最上面量 */
+  const z=paper.getBoundingClientRect().width/paper.offsetWidth||1,own=r.z==='V'||String(b.body||'')!=='',sib=own?b:state.blocks[state.blocks.length-2],ref=()=>{const e=sib&&paper.querySelector('[data-pb="'+sib.id+'"]'),c=(e||paper).getBoundingClientRect();return own||!e?c.top:c.bottom;},me=own&&paper.querySelector('[data-pb="'+b.id+'"]'),goal=r.z==='V'?r.y-r.t:r.y-r.b+(me?me.getBoundingClientRect().height/z:0);
+  const fresh=r.z==='E'&&b.body===''&&!cards.get(b.id),draw=()=>{clearTimeout(outT);renderOutput();};
+  let o=r.z==='E'?Math.max(0,(r.y-r.b)/ppc-.2):r.o;b[k]=mk(o);draw();
+  const line=()=>{const f=document.querySelector('#pvHost [data-pe="'+b.id+':'+k+'"]');if(!f||!pgOpen(b.id,k,at))return null;const y=ctLine(r);return y===null?null:(y-ref())/z;};
+  let y=line();
+  if(y!==null){const d=(goal-y)/ppc,n=Math.max(0,o+d);if(Math.abs(n-o)>.04){pgClose();b[k]=mk(n);draw();line();}}
+  save();if(fresh){markProg();renderBlocks();}else pgLeft(PE||{b,k},true);
+  if(PE){PE.dirty=true;PE.rv.focus({preventScroll:true});}
+  scheduleOutput();return true;
+}
+/* 版面最後留一段可以點的空白：第 1 頁沒排滿時頁尾放在紙的下緣，更長的講義在最後一塊下面留 5 公分 */
+function ctFoot(){
+  const paper=mgPaper(),f=paper&&paper.querySelector(':scope>.pv-strip.foot');if(!f||!paper.clientWidth)return;
+  const pv=f.previousElementSibling,ppc=mgCm(paper.clientWidth),v=mgGet(),pt=18+(v.mTop-MAR_DEF.mTop)*ppc,b=pv?pv.offsetTop+pv.offsetHeight:0,end=pt+(29.7-v.mTop-v.mBottom)*ppc,m=Math.round(Math.max(5*ppc,end-b))+'px';
+  if(f.style.marginTop!==m)f.style.marginTop=m;
+  if(window.ResizeObserver&&CT.pp!==paper){CT.pp=paper;if(CT.ro)CT.ro.disconnect();CT.ro=new ResizeObserver(()=>{try{ctFoot();}catch(e){}});CT.ro.observe(paper);}
+}
+{
+  const host=document.getElementById('pvHost');let raf=0,ev=null;
+  host.addEventListener('pointermove',e=>{ev=e;if(!raf)raf=requestAnimationFrame(()=>{raf=0;const e=ev;ctGhost(e.pointerType==='mouse'&&!e.buttons&&!CT.box?ctHit(e.clientX,e.clientY,e.target):null);});});
+  host.addEventListener('pointerleave',()=>{ev=null;if(raf)cancelAnimationFrame(raf);raf=0;ctGhost(null);});
+  host.addEventListener('scroll',()=>ctGhost(null),{passive:true});
+  /* 比別的點擊動作先看是不是空白處 */
+  host.addEventListener('click',e=>{
+    if(e.button||Date.now()<pgSkip||e.detail>1||CT.box&&CT.box.contains(e.target))return;
+    let r=ctHit(e.clientX,e.clientY,e.target);if(!r)return;
+    const s=getSelection();if(s&&!s.isCollapsed&&String(s).trim())return;
+    const pe=!!PE;if(!pe&&!ctFind(r))return;
+    e.stopImmediatePropagation();
+    if(typeof PG!=='undefined'&&PG.sel)pgOff();
+    /* 正在別處打字：先收起來再重新找位置 */
+    if(PE){pgClose();r=ctHit(e.clientX,e.clientY,document.elementFromPoint(e.clientX,e.clientY)||e.target);if(!r||!ctFind(r))return;}
+    ctOpen(r);
+  },true);
+  /* 在區塊裡的空白按兩下：改這段空白的高度 */
+  host.addEventListener('dblclick',e=>{
+    const r=CT.at;if(!r||r.z!=='V')return;e.preventDefault();e.stopImmediatePropagation();ctDrop();
+    if(!pgOpen(r.id,r.k,0))return;const L=[...PE.rv.querySelectorAll('.vsp')];if(L.length===r.all)openChip(L[r.n]);
+  },true);
+}
+/* 工具列的功能要有地方放：先把這一行寫進去再執行 */
+document.addEventListener('pointerdown',e=>{if(CT.box&&e.target.closest&&e.target.closest('#pgBar'))ctCommit(CT.box.textContent);},true);
 /* ====== 版面上的清單、縮排和「功能」長條 © math.epi ======
    清單可以有好幾層：在清單裡按 Tab 縮到下一層、Shift+Tab 退回來。新清單的縮排寫成 leftmargin／labelwidth／labelsep（單位 em），預覽和 PDF 的位置一樣 */
 const LK={dot:['',1.4],num:['\\arabic*.',2],paren:['(\\arabic*)',2.4],parenA:['(\\Alph*)',2.4],circ:['\\circnum*',1.6],zh:['\\zhnum*、',2.6],step:['\\textbf{步驟 \\arabic*：}',4.6]};
@@ -10896,10 +11050,11 @@ document.addEventListener('DOMContentLoaded',()=>{HIST.reset();AUTO.start();});
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-29 23:41:13';
-const HANDOUT_REV='102';
+const HANDOUT_BUILD='2026-12-30 00:02:42';
+const HANDOUT_REV='103';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '隨點即書：點版面的空白處（最後一個區塊下面，或區塊裡空出來的地方），就能從那裡開始打字。滑鼠移過去會先顯示游標的位置，左右可以是靠左、縮排、置中、靠右。沒打字就離開，不會留下空白。',
   '在版面上點表格、圖、算式或清單下面的空白，游標會落在最後面，可以接著打字；按幾次 Enter 就空幾行，PDF 也一樣。在一段的最前面按 Enter，前面會多空一行。清單裡第一行的字放大時，編號會和那一行對齊。',
   '「↶ 上一步」「↷ 下一步」變快：長講義原本每按一次都要重畫全部題目，現在只換有變的那幾題。按下去按鈕馬上變色並顯示「正在回到上一步…」，完成後會寫出改到哪裡；還沒看到結果前多按的幾下不算，不會一口氣退好幾步。',
   '從 Word 貼上連續幾行獨立的算式時，中間不再多出空的段落，上下間隔變小。已經貼好的內容不會變，要重新貼一次。',
