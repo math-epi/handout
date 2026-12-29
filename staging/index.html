@@ -215,6 +215,15 @@ pre.code{margin:0;flex:1;min-height:200px;overflow:auto;border:1px solid var(--l
 .mg-l:hover,.mg-l.drag{z-index:20}
 .mg-l.drag .mg-pill{font-size:13px;line-height:20px;padding:0 9px;box-shadow:0 2px 8px rgba(0,0,0,.3)}
 @media print{.mg-ov,.mgbar{display:none!important}}
+/* 每一頁頂端的把手：第 1 頁顯示虛線，其他頁只有小圓點，滑鼠移過去才出現線和數字 */
+.hdl{position:absolute;inset:0;pointer-events:none;z-index:6}
+.hdl .mg-l.gp::before{top:auto;bottom:0}.hdl .mg-l.gp .mg-dot{top:auto;bottom:-7px;left:auto;right:18%}
+.hdl .mg-l.gp .mg-pill{left:auto;right:22%;top:auto;bottom:-8px}
+.hdl .pn:not(:hover):not(.drag)::before,.hdl .pn:not(:hover):not(.drag) .mg-pill{display:none}
+.hdl .pn:not(:hover):not(.drag) .mg-dot{opacity:.45}
+body.slim:not(:has(#mgBar.open)) .hdl .mg-l:not(:hover):not(.drag)::before,body.slim:not(:has(#mgBar.open)) .hdl .mg-l:not(:hover):not(.drag) .mg-pill{display:none}
+body.slim:not(:has(#mgBar.open)) .hdl .mg-l:not(:hover):not(.drag) .mg-dot{opacity:.45}
+@media print{.hdl{display:none!important}}
 
 .pv-paper{--pc:#1E407C;--pcb:#F3F6FC;--pe:#0F766E;--peb:#F0FAF8;--psb:#F9FAFB;--pn:#C2410C;--pnb:#FFF7ED;--pp:#6D28D9;--ppb:#F8F5FF;--ppsb:#F2EEFC;--pph:#EDE5FA;
   background:#fff;color:#1b1b1b;/* 版面和 PDF 用同一把尺：--cm 是版面上的一公分，--pt 是一點（1/72.27 吋）；字級、行距、間距都照 main.tex 導言區的點數 */
@@ -236,7 +245,7 @@ html.bodyfont .pv-paper .pv-sf svg text[font-family="serif"]{font-family:'Noto S
 /* 不在框裡的段落，第一行和 PDF 一樣縮排 */
 .rw p{text-indent:calc(var(--fp)*17.6)}.rw p.nb,.rw :is(.pv-item,.pv-note,.pv-center,.pv-opts,.pv-side) p,.rw p>*{text-indent:0}.rw p>.ln:first-of-type{text-indent:inherit}.rw p>.ln:first-of-type>*{text-indent:0}
 .pv-paper mjx-container{max-width:100%;overflow-x:auto;overflow-y:hidden}
-.pv-strip{display:flex;justify-content:space-between;gap:8px;font:calc(var(--fp)*10.95)/1.4 var(--font-ui);color:#666;border-bottom:1px solid #ccc;padding-bottom:4px;margin-bottom:calc(var(--pt)*21)}
+.pv-strip{display:flex;justify-content:space-between;gap:8px;font:calc(var(--fp)*10.95)/1.4 var(--font-ui);color:#666;border-bottom:1px solid #ccc;padding-bottom:4px;margin-bottom:calc(var(--pt)*21 + var(--hg,0px))}
 .pv-strip.foot{border-bottom:0;border-top:1px solid #ccc;padding:4px 0 0;margin:14px 0 0}
 .pv-title{text-align:center;font:700 calc(var(--fp)*17.28)/1.78 var(--font-ui);margin:calc(calc(var(--pt)*32) + calc(var(--fp)*35)) 0 calc(calc(var(--pt)*8) + calc(var(--fp)*25))}
 .pv-title small{display:block;font-weight:400;font-size:calc(var(--fp)*14.4);line-height:1.75;margin-top:calc(var(--fp)*14)}
@@ -889,8 +898,9 @@ a.btn{text-decoration:none}
       <div class="field"><label for="cMBottom">下邊界（公分）</label><input type="number" data-mg="mBottom" min="0.5" max="6" step="0.1" inputmode="decimal"></div>
       <div class="field"><label for="cMLeft">左邊界（公分）</label><input type="number" data-mg="mLeft" min="0.5" max="6" step="0.1" inputmode="decimal"></div>
       <div class="field"><label for="cMRight">右邊界（公分）</label><input type="number" data-mg="mRight" min="0.5" max="6" step="0.1" inputmode="decimal"></div>
+      <div class="field"><label for="cMHead">頁首到內容（公分）</label><input type="number" id="cMHead" data-mg="mHead" min="0.2" max="4" step="0.1" inputmode="decimal"></div>
     </div>
-    <div class="row" style="margin-top:8px;align-items:center;gap:10px"><button type="button" class="btn small mgResetBtn">恢復預設</button><span class="hint">預設上下 2.4、左右 1.8 公分，可填 0.5～6。也可以直接在右側「預覽」上拖動藍色虛線來調整。</span></div>
+    <div class="row" style="margin-top:8px;align-items:center;gap:10px"><button type="button" class="btn small mgResetBtn">恢復預設</button><span class="hint">預設上下 2.4、左右 1.8 公分，可填 0.5～6；頁首到內容預設 0.9，可填 0.2～4，改的時候頁首不動。也可以直接在右側「預覽」上拖動藍色虛線來調整。</span></div>
     </details>
     <details class="grp" open><summary>區塊配色</summary>
     <div class="themes" id="themeGrid" role="group" aria-label="配色"></div>
@@ -970,9 +980,9 @@ a.btn{text-decoration:none}
     <div class="mgbar" id="mgBar" role="dialog" aria-label="邊界設定" hidden>
       <div class="mghead" title="按住這裡可以把面板拖到別處"><b>⠿ 邊界設定（公分）</b><button type="button" class="btn small" id="mgClose" aria-label="關閉邊界設定">✕</button></div>
       <label class="chk"><input type="checkbox" id="mgShow"> 顯示邊界線</label> <label class="chk"><input type="checkbox" id="pgShow"> 顯示分頁</label>
-      <span class="mgnums">上 <input type="number" data-mg="mTop" min="0.5" max="6" step="0.1" aria-label="上邊界 公分"> 下 <input type="number" data-mg="mBottom" min="0.5" max="6" step="0.1" aria-label="下邊界 公分"> 左 <input type="number" data-mg="mLeft" min="0.5" max="6" step="0.1" aria-label="左邊界 公分"> 右 <input type="number" data-mg="mRight" min="0.5" max="6" step="0.1" aria-label="右邊界 公分"></span>
+      <span class="mgnums">上 <input type="number" data-mg="mTop" min="0.5" max="6" step="0.1" aria-label="上邊界 公分"> 下 <input type="number" data-mg="mBottom" min="0.5" max="6" step="0.1" aria-label="下邊界 公分"> 左 <input type="number" data-mg="mLeft" min="0.5" max="6" step="0.1" aria-label="左邊界 公分"> 右 <input type="number" data-mg="mRight" min="0.5" max="6" step="0.1" aria-label="右邊界 公分"></span><span class="mgnums">頁首到內容 <input type="number" data-mg="mHead" min="0.2" max="4" step="0.1" aria-label="頁首到內容 公分"></span>
       <button type="button" class="btn small hist-undo" id="mgUndo" title="回到上一步（Ctrl+Z／⌘Z）" disabled>↶ 上一步</button><button type="button" class="btn small hist-redo" id="mgRedo" title="下一步（Ctrl+Shift+Z／⌘⇧Z）" disabled>↷ 下一步</button><button type="button" class="btn small mgResetBtn">恢復預設</button>
-      <span class="hint">在預覽上拖動藍色虛線就能調整邊界（按住 Shift 以 0.5 公分為單位）；拉壞了按「上一步」。下邊界線標示的是第 1 頁的位置。</span>
+      <span class="hint">在預覽上拖動藍色虛線就能調整邊界；每一頁頂端都有兩個圓點，可以拉頁首的位置和頁首到內容的距離；拉壞了按「上一步」。下邊界線標示的是第 1 頁的位置。</span>
     </div>
     <div id="pvHost" aria-label="講義預覽"></div>
     <pre class="code" id="outPre" tabindex="0" aria-label="輸出的 LaTeX"></pre>
@@ -2210,14 +2220,14 @@ function blocksTex(){
   return {tex,warns,hasFig,hasImg:imgs.length>0};
 }
 const CIRC='①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';
-const MAR_DEF={mTop:2.4,mBottom:2.4,mLeft:1.8,mRight:1.8};
-function marVal(c,k){const x=parseFloat(c&&c[k]);return isFinite(x)?Math.min(6,Math.max(0.5,Math.round(x*10)/10)):MAR_DEF[k];}
+const MAR_DEF={mTop:2.4,mBottom:2.4,mLeft:1.8,mRight:1.8,mHead:0.9}; /* mHead：頁首細線到內容 */
+function marVal(c,k){const x=parseFloat(c&&c[k]);return isFinite(x)?Math.min(k==='mHead'?4:6,Math.max(k==='mHead'?.2:.5,Math.round(x*10)/10)):MAR_DEF[k];}
 
 /* ============ 頁面邊界：預覽上拖動邊界線／數值／上一步 ============ */
-const MAR_KEYS=['mTop','mBottom','mLeft','mRight'];
+const MAR_KEYS=['mTop','mBottom','mLeft','mRight','mHead'];
 const MG={snap:null};
 const MG_LBL={mTop:'上',mBottom:'下',mLeft:'左',mRight:'右'};
-const mgGet=()=>({mTop:marVal(state.cfg,'mTop'),mBottom:marVal(state.cfg,'mBottom'),mLeft:marVal(state.cfg,'mLeft'),mRight:marVal(state.cfg,'mRight')});
+const mgGet=()=>({mTop:marVal(state.cfg,'mTop'),mBottom:marVal(state.cfg,'mBottom'),mLeft:marVal(state.cfg,'mLeft'),mRight:marVal(state.cfg,'mRight'),mHead:marVal(state.cfg,'mHead')});
 const mgSame=(a,b)=>MAR_KEYS.every(k=>a[k]===b[k]);
 const mgSet=v=>{for(const k of MAR_KEYS)state.cfg[k]=v[k];};
 const mgShowOn=()=>state.cfg.mShow!==false;
@@ -2233,16 +2243,17 @@ function mgDraw(){
   const paper=mgPaper();if(!paper)return;
   const W=paper.clientWidth;if(!W)return;
   const v=mgGet(),ppc=mgCm(W);paper.style.setProperty('--cm',ppc.toFixed(2)+'px');
-  const pl=22+(v.mLeft-MAR_DEF.mLeft)*ppc,pr=22+(v.mRight-MAR_DEF.mRight)*ppc,pt=18+(v.mTop-MAR_DEF.mTop)*ppc;
-  paper.style.paddingLeft=pl+'px';paper.style.paddingRight=pr+'px';paper.style.paddingTop=pt+'px';
+  const pl=22+(v.mLeft-MAR_DEF.mLeft)*ppc,pr=22+(v.mRight-MAR_DEF.mRight)*ppc,pt=18+(v.mTop-MAR_DEF.mTop)*ppc,hg=(v.mHead-MAR_DEF.mHead)*ppc;
+  paper.style.setProperty('--hg','calc(var(--cm,34.4px)*'+(v.mHead-MAR_DEF.mHead).toFixed(1)+')');
+  paper.style.paddingLeft=pl+'px';paper.style.paddingRight=pr+'px';paper.style.paddingTop=Math.max(4,pt-hg)+'px';
   let ov=paper.querySelector(':scope>.mg-ov');
-  ctFoot();
+  ctFoot();hdDraw();
   if(!mgShowOn()){if(ov)ov.remove();paper.style.minHeight='';return;}
   const yb=pt+(29.7-v.mTop-v.mBottom)*ppc;
   paper.style.minHeight=Math.round(yb+40)+'px';
   if(!ov){
     ov=document.createElement('div');ov.className='mg-ov';
-    for(const [k,cls] of [['mLeft','v'],['mRight','v'],['mTop','h'],['mBottom','h']]){
+    for(const [k,cls] of [['mLeft','v'],['mRight','v'],['mBottom','h']]){
       const d=document.createElement('div');d.className='mg-l '+cls;d.dataset.k=k;
       const dot=document.createElement('i');dot.className='mg-dot';
       const pill=document.createElement('b');pill.className='mg-pill';
@@ -2250,7 +2261,7 @@ function mgDraw(){
     }
     paper.append(ov);
   }
-  const pos={mLeft:['left',pl-6],mRight:['right',pr-6],mTop:['top',pt-6],mBottom:['top',yb-6]};
+  const pos={mLeft:['left',pl-6],mRight:['right',pr-6],mBottom:['top',yb-6]};
   ov.querySelectorAll('.mg-l').forEach(d=>{
     const k=d.dataset.k,p=pos[k];d.style[p[0]]=p[1]+'px';
     d.querySelector('.mg-pill').textContent=MG_LBL[k]+' '+v[k].toFixed(1)+' cm';
@@ -2273,7 +2284,6 @@ function mgDown(e){
     let val;
     if(k==='mLeft')val=(cx-r.left-22)/ppc+MAR_DEF.mLeft;
     else if(k==='mRight')val=(r.right-cx-22)/ppc+MAR_DEF.mRight;
-    else if(k==='mTop')val=(cy-r.top-18)/ppc+MAR_DEF.mTop;
     else{const pt=18+(v.mTop-MAR_DEF.mTop)*ppc;val=29.7-v.mTop-(cy-r.top-pt)/ppc;}
     const st=ev.shiftKey?0.5:0.1;
     val=Math.min(6,Math.max(0.5,Math.round(Math.round(val/st)*st*10)/10));
@@ -2283,6 +2293,57 @@ function mgDown(e){
   const up=()=>{
     window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);
     line.classList.remove('drag');mgCommit(before);
+  };
+  window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
+}
+/* 在面板或「講義設定」填數字 */
+function mgNum(k,x,v0){if(k==='mHead'||k==='mTop'){const n=k==='mHead'?hdGap(v0,x):hdTop(v0,x);state.cfg.mTop=n.mTop;if(k==='mHead'||state.cfg.mHead!==undefined)state.cfg.mHead=n.mHead;}else state.cfg[k]=marVal({[k]:x},k);}
+/* ============ 每一頁頂端的把手：紙張頂端到頁首（mTop）、頁首細線到內容（mHead）============
+   整份講義用同一個值。拉「頁首到內容」時頁首不動，內容往下，所以上邊界跟著加減同樣的公分。
+   0.9 就是原本固定的距離（headsep 25pt），沒改過的講義輸出的 LaTeX 一個字都不變。 */
+const HD={drag:null,raf:0};
+/* 頁首到內容改成 g 公分：頁首留在原處。上邊界只能 0.5～6，超過就停在能到的地方 */
+function hdGap(v0,g){
+  const x=Math.round(marVal({mHead:g},'mHead')*10),a=Math.round(v0.mTop*10)-Math.round(v0.mHead*10),y=Math.max(5-a,Math.min(60-a,x));
+  return {mHead:y/10,mTop:(a+y)/10};
+}
+/* 上邊界改成 t 公分：頁首到內容不變，頁首不能跑出紙外 */
+const hdTop=(v0,t)=>({mHead:v0.mHead,mTop:Math.max(marVal({mTop:t},'mTop'),Math.min(6,Math.round((.5+Math.max(0,v0.mHead-.9))*10)/10))});
+function hdDraw(){
+  const paper=mgPaper();if(!paper||!paper.clientWidth)return;
+  let ov=paper.querySelector(':scope>.hdl');
+  if(!mgShowOn()){if(ov)ov.remove();return;}
+  const strip=paper.querySelector(':scope>.pv-strip:not(.foot)');if(!strip)return;
+  if(!ov){ov=document.createElement('div');ov.className='hdl';ov.addEventListener('pointerdown',hdDown);paper.append(ov);}
+  const v=mgGet(),ppc=mgCm(paper.clientWidth),gap=(21*2.54/72.27+v.mHead-MAR_DEF.mHead)*ppc,R=PGN.res,sh=strip.offsetHeight,at=[[0,strip.offsetTop,strip.offsetTop+sh+gap]];
+  if(R&&PGN.on)R.draw.forEach(d=>{if(d.k==='gap'){const t=R.T[d.n-1];at.push([d.n-1,t-gap-sh,t]);}});
+  while(ov.children.length>at.length*2)ov.lastChild.remove();
+  const txt={mTop:'上 '+v.mTop.toFixed(1)+' cm',mHead:'頁首到內容 '+v.mHead.toFixed(1)+' cm'},tip={mTop:'上下拖動：頁首和內容一起移動（紙張頂端到內容目前 '+v.mTop.toFixed(1)+' 公分）。每一頁都一樣',mHead:'上下拖動：頁首不動，調整頁首細線到內容的距離（目前 '+v.mHead.toFixed(1)+' 公分）。每一頁都一樣'};
+  at.forEach(([p,a,b],i)=>['mTop','mHead'].forEach((k,j)=>{
+    let d=ov.children[i*2+j];
+    if(!d){d=document.createElement('div');d.dataset.k=k;d.append(document.createElement('i'),document.createElement('b'));d.firstChild.className='mg-dot';d.lastChild.className='mg-pill';ov.append(d);}
+    const c='mg-l h hd'+(j?' gp':'')+(p?' pn':'')+(HD.drag&&HD.drag.el===d?' drag':'');if(d.className!==c)d.className=c;
+    d.dataset.p=p;const y=(j?b-12:a-6).toFixed(1)+'px';if(d.style.top!==y)d.style.top=y;
+    if(d.lastChild.textContent!==txt[k]){d.lastChild.textContent=txt[k];d.title=tip[k];}
+  }));
+}
+function hdDown(e){
+  const el=e.target.closest('.mg-l');if(!el||e.button>0)return;e.preventDefault();e.stopPropagation();
+  const k=el.dataset.k,p=+el.dataset.p,paper=mgPaper(),host=document.getElementById('pvHost'),z=paper.getBoundingClientRect().width/paper.offsetWidth||1,ppc=mgCm(paper.clientWidth),v0=mgGet(),y0=e.clientY;
+  /* 拉第 2 頁以後的把手：前面的頁重排時，這一頁的頁首留在螢幕上原來的地方，線才跟得上滑鼠 */
+  const top=()=>{const l=[...paper.querySelectorAll(':scope>.hdl>.mg-l[data-k="mTop"]')].find(x=>+x.dataset.p===p);return l?l.getBoundingClientRect().top:null;},s0=top();
+  let y=y0;HD.drag={el};el.classList.add('drag');
+  const run=()=>{
+    HD.raf=0;const d=(y-y0)/z/ppc,v=mgGet(),n=k==='mTop'?hdTop(v0,v0.mTop+d):hdGap(v0,v0.mHead+d);
+    if(n.mTop===v.mTop&&n.mHead===v.mHead)return;
+    state.cfg.mTop=n.mTop;if(n.mHead!==v.mHead||state.cfg.mHead!==undefined)state.cfg.mHead=n.mHead;
+    mgDraw();if(PGN.on)try{pgnRun();}catch(x){}hdDraw();mgSyncUi();
+    if(p){const s=top(),w=s0+(n.mTop-v0.mTop-(n.mHead-v0.mHead))*ppc*z;if(s!==null&&Math.abs(s-w)>.5)host.scrollTop+=s-w;}
+  };
+  const mv=ev=>{y=ev.clientY;if(!HD.raf)HD.raf=requestAnimationFrame(run);};
+  const up=()=>{
+    window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);
+    if(HD.raf){cancelAnimationFrame(HD.raf);run();}HD.drag=null;pgSkip=Date.now()+250;mgCommit(v0);hdDraw();
   };
   window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
 }
@@ -2329,8 +2390,8 @@ function mgInit(){
   document.querySelectorAll('input[data-mg]').forEach(el=>{
     const k=el.dataset.mg;
     el.addEventListener('focus',()=>{MG.snap=mgGet();});
-    el.addEventListener('input',()=>{const x=parseFloat(el.value);if(!isFinite(x)||x<0.5||x>6)return;state.cfg[k]=Math.round(x*10)/10;mgDraw();mgSyncUi();});
-    el.addEventListener('change',()=>{state.cfg[k]=marVal({[k]:el.value},k);el.value=state.cfg[k];mgDraw();mgCommit(MG.snap||mgGet());MG.snap=mgGet();});
+    el.addEventListener('input',()=>{const x=parseFloat(el.value);if(!isFinite(x)||x<(k==='mHead'?.2:.5)||x>(k==='mHead'?4:6))return;mgNum(k,x,MG.snap||mgGet());mgDraw();mgSyncUi();});
+    el.addEventListener('change',()=>{mgNum(k,isFinite(parseFloat(el.value))?el.value:MAR_DEF[k],MG.snap||mgGet());el.value=mgGet()[k];mgDraw();mgCommit(MG.snap||mgGet());MG.snap=mgGet();});
   });
   document.querySelectorAll('.mgResetBtn').forEach(b=>b.addEventListener('click',()=>{const before=mgGet();mgSet(MAR_DEF);mgDraw();mgCommit(before);}));
   const sh=document.getElementById('mgShow');if(sh)sh.addEventListener('change',()=>{state.cfg.mShow=sh.checked;mgDraw();changed();});
@@ -2521,7 +2582,7 @@ ${bodyFontTex(c.bodyFont,r.tex)}
 \catcode"25B8=\active \protected\def▸{\ensuremath{\ifstixmath\smallblacktriangleright\else\blacktriangleright\fi}}
 
 % 版面邊界與行距設定（邊界可在網頁「講義設定」調整；12pt 搭配 1.4 倍行距，預留充足筆記與公式呼吸空間）
-\usepackage[top=${marVal(c,'mTop')}cm, bottom=${marVal(c,'mBottom')}cm, left=${marVal(c,'mLeft')}cm, right=${marVal(c,'mRight')}cm, headheight=16pt]{geometry}
+\usepackage[top=${marVal(c,'mTop')}cm, bottom=${marVal(c,'mBottom')}cm, left=${marVal(c,'mLeft')}cm, right=${marVal(c,'mRight')}cm, headheight=16pt${marVal(c,'mHead')===MAR_DEF.mHead?'':', headsep='+(25+(marVal(c,'mHead')-MAR_DEF.mHead)*28.4528).toFixed(1)+'pt'}]{geometry}
 \linespread{${numStr(c.ls,0.8,3)||'1.4'}}
 % 上下兩行有分數、根號等較高的算式時，至少留一點間距
 \setlength{\normallineskiplimit}{${c.fracGap==='wide'?4:2}pt}\setlength{\lineskiplimit}{${c.fracGap==='wide'?4:2}pt}
@@ -3944,7 +4005,7 @@ function pvPatch(paper,htmls,ids){
   const next=htmls.map(x=>{const l=old.get(x),p=l&&l.shift();return p||pvPart(x);}),keep=new Set(next);
   pvParts.forEach(p=>{if(!keep.has(p)){p.gone=true;p.nodes.forEach(n=>{if(pvIO&&pvEl(n))pvIO.unobserve(n);n.remove();});}});
   /* 邊界線那一層（mg-ov）不是內容，跳過 */
-  const skip=n=>{while(n&&n.classList&&/^(?:mg-ov|pgo|ctg|ctx)\b/.test(n.className))n=n.nextSibling;return n;};
+  const skip=n=>{while(n&&n.classList&&/^(?:mg-ov|pgo|ctg|ctx|hdl)\b/.test(n.className))n=n.nextSibling;return n;};
   let at=skip(paper.firstChild);
   for(const p of next)for(const n of p.nodes){if(n===at)at=skip(at.nextSibling);else paper.insertBefore(n,at);}
   while(at){const n=at;at=skip(at.nextSibling);n.remove();}
@@ -4384,7 +4445,7 @@ function pgnPlan(paper,z,ppc){
   const c=state.cfg,TH=29.7-marVal(c,'mTop')-marVal(c,'mBottom'),mT=marVal(c,'mTop'),fk=bodyPt()/12,pt=ppc*2.54/72.27,EPS=.03;
   /* 先扣掉自己加的邊距，還原成連續版面的位置 */
   const P0=paper.getBoundingClientRect().top,off=new Map();for(const a of PGN.app)off.set(a.el,a.d);
-  const strip=paper.querySelector(':scope>.pv-strip:not(.foot)'),foot=paper.querySelector(':scope>.pv-strip.foot'),T1=(strip.getBoundingClientRect().bottom-P0)/z+21*pt;
+  const strip=paper.querySelector(':scope>.pv-strip:not(.foot)'),foot=paper.querySelector(':scope>.pv-strip.foot'),hg=(marVal(c,'mHead')-MAR_DEF.mHead)*ppc,T1=(strip.getBoundingClientRect().bottom-P0)/z+21*pt+hg;
   const els=[];let sh=0;
   for(let e=strip;e;e=e.nextElementSibling){if(off.has(e))sh+=off.get(e);if(e.dataset.pb||e===foot){const r=e.getBoundingClientRect();const t=((r.top-P0)/z-sh-T1)/ppc,b=((r.bottom-P0)/z-sh-T1)/ppc;els.push({el:e,t,b,H:b-t});}}
   const footAt=els.pop();
@@ -4509,7 +4570,7 @@ function pgnPlan(paper,z,ppc){
     for(let p=was;p<=P;p++)exact[p]=false;
   }
   end[P]=y;
-  return {brk,end,exact,TH,T1,pt,ppc,els,footAt,foot,strip,pages:P+1};
+  return {brk,end,exact,TH,T1,hg,pt,ppc,els,footAt,foot,strip,pages:P+1};
 }
 const pgnNum=(n,all)=>{const s=(PAGEFMT[state.cfg.pageFmt]||PAGEFMT.full).sample;return s.replace('1',n).replace('Y',all);};
 function pgnClear(){for(const a of PGN.app)a.el.style.marginTop='';PGN.app=[];}
@@ -4535,7 +4596,7 @@ function pgnRun(){
   /* 前一個元素換掉了，原本記的邊距差就不準，拿掉重量 */
   PGN.app=PGN.app.filter(a=>{if(a.el.isConnected&&a.el.previousElementSibling===a.prev&&a.ppc===ppc&&a.el.style.marginTop===a.css)return true;a.el.style.marginTop='';return false;});
   const R=pgnPlan(paper,z,ppc),c=state.cfg,X=k=>(marVal(c,k)-MAR_DEF[k])*ppc;
-  const sh=R.strip.offsetHeight,fh=R.foot.offsetHeight,padB=Math.max(4,14+X('mBottom')),padT=Math.max(4,18+X('mTop')),GAP=18,gapH=14+fh+padB+GAP+padT+sh+21*R.pt;
+  const sh=R.strip.offsetHeight,fh=R.foot.offsetHeight,padB=Math.max(4,14+X('mBottom')),padT=Math.max(4,18+X('mTop')-R.hg),GAP=18,gapH=14+fh+padB+GAP+padT+sh+21*R.pt+R.hg;
   /* 每一頁內文上緣在版面上的 px；s：到目前為止加了多少邊距 */
   const T=[R.T1],draw=[],app=[];let s=0;const top=e=>R.els.find(x=>x.el===e);
   const nat=v=>R.T1+v*ppc;
@@ -4577,7 +4638,7 @@ function pgnRun(){
   const fn=R.foot.children[1],ftx=pgnNum(all,all);if(fn&&fn.textContent!==ftx){fn.textContent=ftx;}
   /* 藍色的下邊界線放在第 1 頁的內文下緣 */
   const mb=paper.querySelector(':scope>.mg-ov .mg-l[data-k="mBottom"]');if(mb)mb.style.top=((R.brk[0]&&R.brk[0].mid!==undefined?T[1]:draw[0].B)-6).toFixed(1)+'px';
-  PGN.ms=performance.now()-t0;pgnNow();
+  hdDraw();PGN.ms=performance.now()-t0;pgnNow();
 }
 /* 高度變了就重算：算得快時當場重算（同一個畫面更新，不會跳動），慢的話等打字停一下 */
 function pgnSoon(ms){if(PGN.t&&ms)return;clearTimeout(PGN.t);PGN.t=setTimeout(()=>{try{pgnRun();}catch(e){console.error(e);}},ms);}
@@ -4826,7 +4887,7 @@ async function printPreview(mode){
   try{
     pgClose();renderTabs();renderOutput();await pvReady();await mjQ;
     box=h('div',{id:'printRoot'});box.append($('#pvHost .pv-paper').cloneNode(true));
-    box.querySelectorAll('.mg-ov,.gapz,.pgframe,.ctg,.ctx,.pgo').forEach(x=>x.remove());box.firstElementChild.classList.remove('paged');for(const x of box.firstElementChild.children)x.style.marginTop='';{const f=box.querySelector('.pv-strip.foot');if(f)f.style.marginTop='';}box.firstElementChild.style.setProperty('--cm','1cm');
+    box.querySelectorAll('.mg-ov,.hdl,.gapz,.pgframe,.ctg,.ctx,.pgo').forEach(x=>x.remove());box.firstElementChild.classList.remove('paged');for(const x of box.firstElementChild.children)x.style.marginTop='';{const f=box.querySelector('.pv-strip.foot');if(f)f.style.marginTop='';}box.firstElementChild.style.setProperty('--cm','1cm');
   }finally{[c.psolMode,c.showPsol]=keep;}
   document.body.append(box);document.body.classList.add('printing');document.title=fileBase();
   const done=()=>{window.removeEventListener('afterprint',done);box.remove();document.body.classList.remove('printing');document.title=title;curTab=tab;renderTabs();renderOutput();};
@@ -9700,7 +9761,7 @@ const HIST=(()=>{
   }
   /* 重畫全部題目很慢（一百個區塊要兩三秒），所以沒變的區塊和圖沿用原本的物件和卡片，只換有變的。
      LIGHT：改了也不影響左邊卡片的設定 */
-  const LIGHT=new Set(['theme','custom','hdrLeft','hdrRight','ftrLeft','ftrRight','pageFmt','showTitle','keepUnit','keepHead','inlineTheme','boxes','bgs','headColor','blankMax','fillMin','fillMax','fillOne','mTop','mBottom','mLeft','mRight','mShow','fontNote','keyColor','smallSize','fracGap','optLay']);
+  const LIGHT=new Set(['theme','custom','hdrLeft','hdrRight','ftrLeft','ftrRight','pageFmt','showTitle','keepUnit','keepHead','inlineTheme','boxes','bgs','headColor','blankMax','fillMin','fillMax','fillOne','mTop','mBottom','mLeft','mRight','mHead','mShow','fontNote','keyColor','smallSize','fracGap','optLay']);
   const flat=o=>core(Object.fromEntries(Object.entries(o).sort(([a],[b])=>a<b?-1:1))),cfgOf=(c,skip)=>flat(Object.fromEntries(Object.entries(c).filter(([k])=>!skip.has(k))));
   function reuse(old){
     const wasB=new Map(old.blocks.map(b=>[b.id,b])),wasF=new Map(old.figs.map(f=>[f.id,f])),redo=new Set(),figs=new Set();
@@ -11358,10 +11419,11 @@ document.addEventListener('DOMContentLoaded',()=>{HIST.reset();AUTO.start();});
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-30 00:55:05';
-const HANDOUT_REV='105';
+const HANDOUT_BUILD='2026-12-30 07:48:39';
+const HANDOUT_REV='106';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '每一頁頂端可以直接拉動：上面的圓點調頁首的位置，下面的圓點調頁首到內容的距離，整份講義一起改。也可以在「邊界設定」填數字。',
   '顯示分頁時，長講義按「上一步」和關掉分頁時差不多快。',
   '版面顯示分頁：看得到一頁一頁，也看得到這頁還剩幾公分。編譯成 PDF 後，換頁位置會照 PDF 校正；還沒編譯或改過的地方是推算的，寫「約」。不想看分頁，在「更多」的邊界線設定裡關掉「顯示分頁」。',
   '隨點即書：點版面的空白處（最後一個區塊下面，或區塊裡空出來的地方），就能從那裡開始打字。滑鼠移過去會先顯示游標的位置，左右可以是靠左、縮排、置中、靠右。沒打字就離開，不會留下空白。',
