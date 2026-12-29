@@ -259,6 +259,8 @@ html.bodyfont .pv-paper .pv-sf svg text[font-family="serif"]{font-family:'Noto S
 .pv-opts.m{flex-wrap:nowrap}.pv-opts.m>.o{flex:none;white-space:nowrap;max-width:none}
 .pv-opts.g{display:grid;grid-template-columns:repeat(var(--oc),minmax(0,1fr));gap:2px 0}.pv-opts.g>.o{padding-right:.8em}
 .pv-item{display:flex;margin:calc(var(--is,calc(var(--pt)*6)) + calc(var(--pt)*5)) 0}.pv-item .pv-item{margin-block:calc(var(--is,calc(var(--pt)*6)) + calc(var(--pt)*2.5))}.pv-item:not(:has(~ :not(.zw,.aft))){margin-bottom:0}
+/* 編號和第一行的字對齊同一條基線（放大的字、分數都一樣，和 PDF 相同）；項目開頭就是圖、表格、整行算式時編號留在上緣 */
+.pv-item{align-items:baseline}.pv-item:is(:has(>.ct>:is(.pv-fig,.pv-tbl,.pv-center,.pv-side,.pv-note,.pv-opts,.pv-item,.figrow):first-child),:has(>.ct>p:first-child>mjx-container[display="true"]:first-child),:has(>.ct>p:empty:first-child),:has(>.ct>.zw+.aft+.rtm),:has(>.ct>.zw:first-child+:is(.pv-item,.pv-center,.pv-note,.pv-opts))){align-items:flex-start}
 .pv-item>.lab{flex:none;min-width:1.6em}
 /* 沒調過縮排的清單：編號靠右、離文字半個字，和 PDF 相同 */
 .pv-item>.lab.ra{display:flex;justify-content:flex-end;box-sizing:border-box;padding-right:.5em;min-width:0;white-space:nowrap}
@@ -437,7 +439,7 @@ html.bodyfont .pv-paper .pv-sf svg text[font-family="serif"]{font-family:'Noto S
 .pv-fig.wrf{position:absolute!important;margin:0!important;max-width:none;line-height:0;z-index:1}.pv-fig.wrf img{max-width:none!important;display:block}
 .wra{display:flow-root;height:0;margin:0!important;font-size:0;line-height:0}.wra.br+p{margin-top:0}p:has(+.wra.br){margin-bottom:0}
 .pv-wrap .pv-item.wi{display:block;position:relative;padding-left:var(--wl,0px)}
-.pv-wrap .pv-item.wi>.lab{position:absolute;left:var(--wl,0px);top:0}.pv-wrap .pv-item.wi>.ct{padding-left:var(--il,0px)}
+.pv-wrap .pv-item.wi>.lab{position:absolute;left:var(--wl,0px);top:var(--lt,0px)}.pv-wrap .pv-item.wi>.ct{padding-left:var(--il,0px)}
 .pv-wrap :is(.pv-note,.pv-fig:not(.wrf),.pv-center){display:flow-root}
 .pv-paper .pv-wrap mjx-container[display="true"]{overflow:visible;max-width:none}
 .pgfield{position:fixed;pointer-events:none;z-index:3998;border:1.5px dashed rgba(10,165,232,.75);border-radius:6px;background:rgba(10,165,232,.04)}
@@ -6957,8 +6959,10 @@ function pgEnter(soft){
   }
   /* 空的一段再按 Enter：空出一行的高度（空白行本身印不出來） */
   const s0=getSelection().anchorNode,ln=s0&&(s0.nodeType===3?s0.parentNode:s0).closest('.ln');
-  if(ln&&ln.parentNode.querySelectorAll('.ln').length===1&&!pgLeaves(ln).some(x=>pgVis(x))&&rv.querySelector('.ln')!==ln&&!G.length){const h=v.slice(0,a)+'\\vspace{0.6cm}\n\n';pgPut(h+v.slice(a),h.length);return;}
-  const h=v.slice(0,a)+shut+'\n\n'+again;pgPut(h+v.slice(a).replace(/^ +/,''),h.length);
+  /* 在一段的最前面按也一樣，前面多空一行 */
+  const p0=ln&&ln.parentNode,at0=ln&&p0.querySelector(':scope>.ln')===ln&&!(s0.nodeType===3?s0.parentNode:s0).closest('.aft'),r0=at0?rxOff(rv,p0,0):0;
+  if(at0&&!G.length&&!st.some(x=>/\{(?:enumerate|itemize)\}/.test(x.el.dataset.raw))&&!L.some(x=>pgVis(x)&&x.s>=r0&&x.s<a)){const h=v.slice(0,a)+'\\vspace{0.6cm}\n\n';pgPut(h+v.slice(a),h.length);PE.ent=!v.slice(a).trim();return;}
+  const h=v.slice(0,a)+shut+'\n\n'+again;pgPut(h+v.slice(a).replace(/^ +/,''),h.length);PE.ent=!v.slice(a).trim()&&!G.length;
 }
 /* 打進去的特殊符號要換成印得出來的寫法；正在自己打 $…$ 或指令時照原樣 */
 const PG_ESC={'%':'\\%','&':'\\&','#':'\\#','_':'\\_','{':'\\{','}':'\\}','~':'～','^':'\\textasciicircum{}','\\':'\\textbackslash{}'};
@@ -6998,10 +7002,16 @@ function pgOpen(id,k,p,q){
   if(mmReady&&[...rv.querySelectorAll('.rtm,.deco')].some(e=>!e.classList.contains('zw')&&/\\\(|\\\[|\\begin\{/.test(e.textContent)))typeset(rv);else{optFit(rv);hydrateFigs(rv);}
   const host=document.getElementById('pvHost'),d=el.getBoundingClientRect().top-top;if(Math.abs(d)>=1)host.scrollTop+=d;
   rv.focus({preventScroll:true});
-  if(q){const s=getSelection(),x=pgAt(p||q),y=pgAt(q);if(x&&y&&Math.hypot(p[0]-q[0],p[1]-q[1])>4)s.setBaseAndExtent(...x,...y);else if(y)s.collapse(...y);pgSync();pgSel(ta.selectionStart,ta.selectionEnd);}
+  if(q){const s=getSelection(),x=pgAt(p||q),y=pgAt(q);if(x&&y&&Math.hypot(p[0]-q[0],p[1]-q[1])>4)s.setBaseAndExtent(...x,...y);else if(y)s.collapse(...y);pgSync();if(pgUnder(q[1],p||q))ta._ssr(ta.value.length,ta.value.length);pgSel(ta.selectionStart,ta.selectionEnd);}
   else{const n=p===undefined?ta.value.length:p;ta._ssr(n,n);pgBuild();}
   lastFocusB=id;lastFocusF=k;userScrolled=false;pgBarSync();if(slimOn)slimFloat();pgFollow(b,k);
   return true;
+}
+/* 點在最後一樣東西的下面（框的下緣、表格或圖下面的空白）：瀏覽器會把游標放到最前面，改成放到最後面 */
+function pgUnder(y,p){
+  if(Math.abs(p[1]-y)>4)return false;let b=-1e9;
+  for(const n of PE.rv.childNodes)if(n.nodeType===1&&!n.classList.contains('zw')&&n.offsetHeight>0)b=Math.max(b,n.getBoundingClientRect().bottom);
+  return b>-1e9&&y>=b-1;
 }
 /* 畫面座標 → 最近的文字位置 */
 function pgAt([x,y]){
@@ -7025,6 +7035,8 @@ function pgClose(quiet){
     let w=rxEmpty(v);
     /* 只打了一個 $：當成一般的錢字號 */
     const L=rxParse(w,0,w.length),l=L[L.length-1];if(l&&l.t==='text'){const x=w.slice(l.s),i=x.search(/(?<!\\)\$/);if(i>=0)w=w.slice(0,l.s+i)+'\\$'+x.slice(i+1);}
+    /* 在最後面按 Enter 之後沒有打字就離開：那一行空白留著（空白行本身印不出來，要寫成間距） */
+    if(E.ent&&/\n\s*\n\s*$/.test(w)&&w.trim())w=w.replace(/\s+$/,'')+'\n\n\\vspace{0.6cm}';
     if(w!==v){b[k]=v=w;save();}
     pgLeft(E,true);
   }
@@ -7057,7 +7069,7 @@ function pgListen(E){
   };
   E.push=push;
   /* 內容變了：存進講義，左邊欄位稍後跟上 */
-  ta.addEventListener('input',()=>{E.dirty=true;E.arm=null;b[k]=ta.value;changed();pgLeft(E);if(!R.self&&!R.comp)pgBuild();});
+  ta.addEventListener('input',()=>{E.dirty=true;E.arm=null;E.ent=false;b[k]=ta.value;changed();pgLeft(E);if(!R.self&&!R.comp)pgBuild();});
   ta.addEventListener('focus',()=>{if(R.redir)return;R.redir=true;try{rv.focus({preventScroll:true});pgSel(ta.selectionStart,ta.selectionEnd);}finally{R.redir=false;}});
   ta.addEventListener('paste',e=>{figsPaste(ta,e);});
   rv.addEventListener('focus',()=>{try{window.MathEditor&&MathEditor.setLastField&&MathEditor.setLastField(ta);}catch(e){}lastRich=ta;});
@@ -7840,6 +7852,14 @@ function wrFlow(C){
     const r=W-x-d.w-WR_GAP*cm,l=x-WR_GAP*cm;d.s=Math.max(l,r)<WR_MIN*cm?'t':r>=l?'r':'l';
     for(const o of D)if(o.s!==d.s&&o.s!=='t'&&d.s!=='t'&&o.Y<d.Y+d.h&&d.Y<o.Y+o.h){const [a,b]=o.s==='r'?[o,d]:[d,o];if(b.x-WR_GAP*cm-(a.x+a.w+WR_GAP*cm)<WR_MIN*cm)a.s=b.s='t';}
     D.push(d);put();
+  }
+  /* 圖旁邊的清單：第一行有放大的字或分數時，編號往下對齊那一行 */
+  for(const e of its){
+    const l=e.querySelector(':scope>.lab'),c=e.querySelector(':scope>.ct');e.style.removeProperty('--lt');if(!l||!c)continue;
+    const t=document.createTreeWalker(c,5,{acceptNode:n=>n.nodeType===3?n.data.trim()?1:3:n.nodeName==='MJX-CONTAINER'?1:n.matches('.deco,.pv-item,.pv-fig,.pv-center,.pv-note,.pv-opts,table')?2:3}).nextNode();
+    if(!t||t.nodeType===1&&t.getAttribute('display')==='true')continue;
+    const mk=()=>{const x=document.createElement('span');x.className='deco';x.style.cssText='display:inline-block;width:0;height:0';return x;},a=mk(),b=mk();t.parentNode.insertBefore(a,t);l.style.display='block';l.append(b);
+    const d=(a.getBoundingClientRect().bottom-b.getBoundingClientRect().bottom)/z;a.remove();b.remove();l.style.display='';if(d>1)e.style.setProperty('--lt',d.toFixed(2)+'px');
   }
   if(!D.length)return;
   C.style.minHeight=Math.max(...D.map(d=>d.Y+d.h))+WR_B*cm+'px';
@@ -10876,10 +10896,11 @@ document.addEventListener('DOMContentLoaded',()=>{HIST.reset();AUTO.start();});
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-29 23:29:09';
-const HANDOUT_REV='101';
+const HANDOUT_BUILD='2026-12-29 23:41:13';
+const HANDOUT_REV='102';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '在版面上點表格、圖、算式或清單下面的空白，游標會落在最後面，可以接著打字；按幾次 Enter 就空幾行，PDF 也一樣。在一段的最前面按 Enter，前面會多空一行。清單裡第一行的字放大時，編號會和那一行對齊。',
   '「↶ 上一步」「↷ 下一步」變快：長講義原本每按一次都要重畫全部題目，現在只換有變的那幾題。按下去按鈕馬上變色並顯示「正在回到上一步…」，完成後會寫出改到哪裡；還沒看到結果前多按的幾下不算，不會一口氣退好幾步。',
   '從 Word 貼上連續幾行獨立的算式時，中間不再多出空的段落，上下間隔變小。已經貼好的內容不會變，要重新貼一次。',
   '從 Mac 的 Word 貼上時，剪貼簿裡同時有文字和一張圖：現在一定先用文字，不會整段變成圖。單獨複製的圖和螢幕截圖仍然會貼成圖。',
