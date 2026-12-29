@@ -105,11 +105,32 @@ function rareSetup(f,cs){
 }
 /* 算式裡的中文不會自動換字型，所以把這幾個字直接指到補充字型 */
 const rareMath=cs=>'\n'+cs.filter(c=>!rare.get(c)).map(c=>'\\Umathcode'+hexOf(c)+'="0 \\symhox '+hexOf(c)+'\\relax').join('')+'%\n';
+/* 字型檔裡有哪些字（讀 OpenType 的 cmap 表），編譯前先看講義有沒有引擎字型缺的漢字，免得整份編兩次 */
+function fontHas(u8){
+  const v=new DataView(u8.buffer,u8.byteOffset,u8.byteLength);let cm=0;
+  for(let i=0,n=v.getUint16(4);i<n;i++)if(v.getUint32(12+16*i)===0x636D6170)cm=v.getUint32(12+16*i+8);
+  let f12=0,f4=0;
+  for(let i=0,n=v.getUint16(cm+2);cm&&i<n;i++){const o=cm+v.getUint32(cm+4+8*i+4),f=v.getUint16(o);if(f===12)f12=o;else if(f===4)f4=o;}
+  if(f12){const n=v.getUint32(f12+12);return c=>{for(let i=0;i<n;i++){const o=f12+16+12*i;if(c<v.getUint32(o))return false;if(c<=v.getUint32(o+4))return v.getUint32(o+8)+c-v.getUint32(o)>0;}return false;};}
+  if(f4){const n=v.getUint16(f4+6)/2,E=f4+14,S=E+2*n+2,D=S+2*n,R=D+2*n;return c=>{if(c>0xFFFF)return false;for(let i=0;i<n;i++)if(c<=v.getUint16(E+2*i)){const a=v.getUint16(S+2*i);if(c<a)return false;const q=v.getUint16(R+2*i);return q?v.getUint16(R+2*i+q+2*(c-a))>0:((c+v.getUint16(D+2*i))&0xFFFF)>0;}return false;};}
+  return ()=>true;
+}
+let inFonts=null;
+function rareAhead(t){
+  if(bodyFont(t)==='kai')return [];
+  try{
+    inFonts=inFonts||['NotoSerifTC-Regular.otf','NotoSansTC-Regular.otf','NotoSansTC-Bold.otf'].map(n=>fontHas(files.find(f=>f.path===n).content));
+    return [...new Set(t.replace(/(^|[^\\])%.*$/gm,'$1').match(/[\u3400-\u9FFF\uF900-\uFAFF]|[\u{20000}-\u{323AF}]/gu)||[])].filter(c=>!rare.has(c)&&inFonts.some(h=>!h(c.codePointAt(0))));
+  }catch(e){console.error(e);return [];}
+}
 function patchTex(t){
   const cs=[...rare.keys()].filter(c=>t.includes(c)),s=patchFonts(t);if(!cs.length)return s;
   return s.replace('\\begin{document}',()=>rareSetup(bodyFont(t),cs)+'\\begin{document}'+rareMath(cs));
 }
-function patchFonts(t){
+/* PDF 壓縮用最快的一級：檔案大約一到兩成，轉檔時間省下八成。放在第一頁送出時才寫，不影響版面 */
+const FAST_PDF='\\AtBeginDvi{\\special{dvipdfmx:config z 1}}\n';
+function patchFonts(t){return setFonts(t).replace('\\begin{document}',()=>FAST_PDF+'\\begin{document}');}
+function setFonts(t){
   // 瀏覽器內沒有系統字型：改用隨附的字型檔
   // 範本只用到外框樣式與跨頁；[most] 會多載入引擎沒有附的套件
   t=t.replace('\\usepackage[most]{tcolorbox}','\\usepackage[skins,breakable]{tcolorbox}');
@@ -145,22 +166,53 @@ async function ensureRare(){
   }
   return rareFiles=out;
 }
+/* 字型和套件同時下載，也和引擎同時進行 */
+let filesJob=null,filesNow='';
+function loadFiles(){
+  return filesJob=filesJob||(async()=>{
+    const all=[...SUPPORT,...FONTS],out=[],left=[...all];let n=0,mb=0;
+    const one=async()=>{for(let f;(f=left.shift());){let was=0;const i=all.indexOf(f),content=await getBytes(base+(MINE.has(f)?'handout-files/':'files/')+f,f,g=>{mb+=g-was;was=g;filesNow=n+'／'+all.length+'　'+(mb/1e6).toFixed(1)+' MB';});out[i]={path:f,content};n++;}};
+    await Promise.all(Array.from({length:12},one));return out;
+  })().catch(e=>{filesJob=null;throw e;});
+}
 async function ensureEngine(){
+  const job=files?null:loadFiles();if(job)job.catch(()=>{});
   if(!runner){
     stat('正在載入編譯引擎…');sub('第一次使用要下載約 110 MB，之後會存在這台電腦的瀏覽器裡，不用再下載。');bar(8);
-    runner=new BusyTexRunner({busytexBasePath:base+'busytex',preloadDataPackages:[base+'busytex/texlive-slim.js'],verbose:false});
+    const r=new BusyTexRunner({busytexBasePath:base+'busytex',preloadDataPackages:[base+'busytex/texlive-slim.js'],verbose:false});
     const t0=performance.now();const tick=setInterval(()=>sub('載入編譯引擎中… 已經 '+Math.round((performance.now()-t0)/1000)+' 秒（第一次比較久）'),1000);
-    try{await runner.initialize(true);}finally{clearInterval(tick);}
+    try{await r.initialize(true);runner=r;}finally{clearInterval(tick);}
     bar(55);
   }
   if(!files){
-    files=[];let i=0;const all=[...SUPPORT,...FONTS];
-    for(const n of all){
-      stat('正在載入字型與套件（'+(i+1)+'／'+all.length+'）…');
-      const b=await getBytes(base+(MINE.has(n)?'handout-files/':'files/')+n,n,(g,t)=>sub(n+'　'+(g/1e6).toFixed(1)+(t?' / '+(t/1e6).toFixed(1):'')+' MB'));
-      files.push({path:n,content:b});i++;bar(55+25*i/all.length);
-    }
+    const show=()=>{stat('正在載入字型與套件…');sub(filesNow);};show();const tick=setInterval(show,300);
+    try{files=await job;}finally{clearInterval(tick);}
+    bar(80);
   }
+}
+/* 引擎卡住或出錯時整個丟掉，下次編譯重新載入 */
+function dropEngine(){if(runner){try{runner.terminate();}catch(e){}runner=null;}}
+/* 排版要排到「頁碼、目錄、引用」不再變動為止。這些資料存在 main.aux、main.toc 等檔案；
+   把上次的帶進去，排完一輪如果寫出來的和帶進去的一模一樣，就表示結果已經正確，不用再排第二輪。有任何不同就再排，最多四輪 */
+const AUX=/^main\.(aux|toc|lof|lot|out)$/,AUX_KEY='handout-staging-aux';
+let seeds={},seedLast=null;
+try{const o=JSON.parse(localStorage.getItem(AUX_KEY));if(Array.isArray(o)&&o.every(f=>AUX.test(f.path)&&typeof f.content==='string'))seedLast=o;}catch(e){}
+const auxText=l=>JSON.stringify([...l].sort((a,b)=>a.path<b.path?-1:1).map(f=>[f.path,f.content]));
+function keepAux(ver,l){
+  seeds[ver]=seedLast=l;
+  /* 記住最後一份，下次開編譯頁的第一次也能少排一輪；太大就不存，不佔講義的儲存空間 */
+  try{const t=JSON.stringify(l);if(t.length<100000)localStorage.setItem(AUX_KEY,t);else localStorage.removeItem(AUX_KEY);}catch(e){}
+}
+async function typeset(src,all,ver,seed){
+  const x=new XeLatex(runner),dec=new TextDecoder();let l=seed||[],r;
+  for(let i=0;i<4;i++){
+    try{r=await x.compile({input:src,rerun:false,additionalFiles:[...all,...l]});}catch(e){dropEngine();throw e;}
+    if(!r.success)return r;
+    const now=(await runner.readProjectFiles()).filter(f=>AUX.test(f.path)).map(f=>({path:f.path,content:dec.decode(f.content)}));
+    const same=auxText(now)===auxText(l);l=now;
+    if(same)break;
+  }
+  keepAux(ver,l);return r;
 }
 let pdfjs=null,openerOrigin='',showN=0;
 /* 三個版本：內容由工作台一次帶來，在這一頁換版本就重新編譯。檔名比照考卷：學生版不加字，其他加版本名稱 */
@@ -207,24 +259,25 @@ async function go(reuse){
   try{
     await ensureEngine();
     const extra=usesKai(text)?await ensureKai():[];
-    const run=async()=>{
+    const run=async seed=>{
       const src=patchTex(text),all=[...files,...extra,...([...rare.keys()].some(c=>text.includes(c))?await ensureRare():[]),...imgs];
       stat('編譯中…'+(ver?'（'+vName(ver)+'）':''));sub('通常 10～30 秒。');bar(85);
-      const x=new XeLatex(runner);
-      let r=await x.compile({input:src,additionalFiles:all});
-      /* 總頁數（LastPage）需要第二次編譯才會出現；引擎沒有自動補跑時，再編一次並帶上 aux */
-      if(r.success&&/Rerun to get|undefined references/.test(r.log||''))r=await x.compile({input:src,rerun:true,additionalFiles:all});
-      return r;
+      return typeset(src,all,ver,seed);
     };
     const t0=performance.now();rareFail=false;
-    let r=await run();
-    /* 有字印不出來：載入補充字型再編一次。補充字型下載或編譯失敗時，保留第一次的結果 */
+    let ahead=rareAhead(text);const seed=seeds[ver]||seedLast;
+    if(ahead.length)try{await ensureRare();for(const c of ahead)rare.set(c,false);}catch(e){console.error(e);rareFail=true;ahead=[];}
+    let r=await run(seed);
+    /* 上次的頁碼資料或補充字型讓它編不過時，都不帶再編一次，和以前的做法相同 */
+    if(!r.success&&(seed||ahead.length)){for(const c of ahead)rare.delete(c);r=await run(null);}
+    /* 其他印不出來的字（符號等）編完才知道：載入補充字型再編一次。補充字型下載或編譯失敗時，保留第一次的結果 */
     const add=[...missingIn(r.log)].filter(([c])=>!rare.has(c)&&canTry(c)&&text.includes(c));
     if(r.success&&r.pdf&&add.length){
       for(const [c,l] of add)rare.set(c,l);
-      let r2=null;try{r2=await run();}catch(e){console.error(e);rareFail=true;}
+      let r2=null;try{r2=await run(seeds[ver]);if(r2.success)rareFail=false;}catch(e){console.error(e);rareFail=true;}
       if(r2&&r2.success&&r2.pdf)r=r2;else for(const [c] of add)rare.delete(c);
     }
+    if(next)return; /* 編到一半工作台又送來新的內容：這份不用顯示，直接編新的 */
     lastLog=r.log||'';
     const sec=((performance.now()-t0)/1000).toFixed(1);
     if(r.success&&r.pdf){
@@ -242,28 +295,36 @@ async function go(reuse){
     }
     $('btnLog').style.display='';$('log').textContent=lastLog.slice(-20000);
   }catch(e){
-    bar(0);stat('出錯了');sub(String(e&&e.message||e));console.error(e);
-  }finally{busy=false;$('btnGo').disabled=false;verSync();}
+    bar(0);stat('出錯了');sub(String(e&&e.message||e));console.error(e);dropEngine();
+  }finally{busy=false;$('btnGo').disabled=false;verSync();if(next){const d=next;next=null;take(d);}}
 }
 $('btnGo').addEventListener('click',()=>go());
 $('btnLog').addEventListener('click',()=>{$('logCard').hidden=!$('logCard').hidden;});
 /* 內容由工作台用 postMessage 傳來（跨網址也可以）；也能自己貼 main.tex */
 const OK_ORIGIN=o=>o!=='null'&&(o===location.origin||o==='https://mathedu.tw'||o==='https://claude.ai'||/\.claudeusercontent\.com$/.test(new URL(o).hostname)||/^https:\/\/[a-z0-9-]+\.claude(mcp)?content\.com$/.test(o));
-let got=false;
+/* 工作台再按一次「編譯成 PDF」時會沿用這個分頁（訊息帶 run 編號），引擎不用重新載入 */
+let got=false,lastRun=0,next=null;
+const sameImgs=(a,b)=>a.length===b.length&&a.every((f,i)=>f.path===b[i].path&&f.content.length===b[i].content.length&&f.content.every((x,k)=>x===b[i].content[k]));
+function take(d){
+  const im=(d.imgs||[]).filter(f=>/^[A-Za-z0-9._-]+$/.test(f.path)&&f.content instanceof Uint8Array);
+  texs={};orig={};cur='';
+  if(d.texs&&typeof d.texs==='object')for(const [v] of VN)if(typeof d.texs[v]==='string')texs[v]=orig[v]=d.texs[v];
+  if(texs[d.cur]!==undefined)cur=d.cur;
+  $('verBox').style.display=cur?'flex':'none';verSync();
+  $('tex').value=cur?texs[cur]:d.tex;texSync();name=String(d.name||'講義').replace(/[\\/:*?"<>|]/g,'_').slice(0,60)||'講義';
+  if(!sameImgs(im,imgs))done.clear();else for(const t of [...done.keys()])if(!Object.values(texs).includes(t))done.delete(t);
+  imgs=im;go(true);
+}
 addEventListener('message',e=>{
   const d=e.data;if(!d||d.type!=='handout-tex'||typeof d.tex!=='string'||!OK_ORIGIN(e.origin))return;
   openerOrigin=e.origin;
-  e.source&&e.source.postMessage({type:'handout-tex-ok'},e.origin);
-  if(got)return;got=true;
-  if(d.texs&&typeof d.texs==='object')for(const [v] of VN)if(typeof d.texs[v]==='string')texs[v]=orig[v]=d.texs[v];
-  if(texs[d.cur]!==undefined){cur=d.cur;$('verBox').style.display='flex';verSync();}
-  $('tex').value=cur?texs[cur]:d.tex;name=String(d.name||'講義').replace(/[\\/:*?"<>|]/g,'_').slice(0,60)||'講義';
-  imgs=(d.imgs||[]).filter(f=>/^[A-Za-z0-9._-]+$/.test(f.path)&&f.content instanceof Uint8Array);
-  go();
+  e.source&&e.source.postMessage({type:'handout-tex-ok',run:d.run},e.origin);
+  if(d.run?d.run===lastRun:got)return;got=true;lastRun=d.run||0;
+  if(busy)next=d;else take(d);
 });
 $('srcCard').hidden=false;$('btnGo').disabled=false;stat('等待工作台傳送講義內容…');
 sub('如果一直沒有反應，請回到工作台再按一次「編譯成 PDF」，或把 main.tex 貼到下面的框裡按「重新編譯」。');
-let n=0;const ping=setInterval(()=>{if(got||++n>60)return clearInterval(ping);if(window.opener)window.opener.postMessage({type:'handout-compile-ready'},'*');},500);
+let n=0;const ping=setInterval(()=>{if(got||++n>60)return clearInterval(ping);if(window.opener)window.opener.postMessage({type:'handout-compile-ready',reuse:true},'*');},500);
 </script>
 </body>
 </html>
