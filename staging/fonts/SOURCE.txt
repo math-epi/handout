@@ -1,0 +1,12 @@
+楷體字型來源與授權（講義排版工作台測試站）
+
+檔案：TW-Kai.ttf.gz（gzip 壓縮的 TW-Kai.ttf，字型內容沒有修改）
+字型：全字庫正楷體，Version 11512.1
+原始檔：https://data.cns11643.gov.tw/opendata/Fonts_Kai.zip（版本 20261228，2026-12-29 下載）
+SHA-256（Fonts_Kai.zip）：adabef0b95ea06cc203c6e6a93fe406f6f8992ff8b910b34b7692ea51f5320b9
+資料集：https://data.gov.tw/dataset/5961
+
+顯名聲明
+數位發展部 [2026] [CNS11643中文標準交換碼全字庫，全字庫楷體字型檔 20261228 版]
+此開放資料依政府資料開放授權條款 (Open Government Data License) 進行公眾釋出，使用者於遵守本條款各項規定之前提下，得利用之。
+政府資料開放授權條款：https://data.gov.tw/license

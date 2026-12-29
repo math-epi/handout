@@ -67,11 +67,14 @@ const FONT_SETUP=`  font-sans = {NotoSansTC-Regular.otf}, font-sans-bold = {Noto
   font-serif = {NotoSerifTC-Regular.otf}, font-serif-bold = {NotoSansTC-Bold.otf},
   font-latin = {texgyretermes-regular.otf}, font-math = {STIXTwoMath-Regular.ttf},
 `;
-const KAI='TW-Kai-98_1.ttf',isKai=t=>/^[ \t]*\\kaifonttrue/m.test(t);
-const KAI_SETUP=String.raw`\setmainfont{texgyretermes-regular.otf}[BoldFont=texgyretermes-bold.otf,ItalicFont=texgyretermes-italic.otf]
-\setCJKmainfont{TW-Kai-98_1.ttf}[AutoFakeBold=2.5,AutoFakeSlant]
-\setCJKfallbackfamilyfont{\CJKrmdefault}[AutoFakeBold=2.5,AutoFakeSlant]{NotoSerifTC-Regular.otf}
-\xeCJKsetup{AutoFallBack=true}
+const KAI='TW-Kai.ttf',bodyFont=t=>(/^\\newcommand\{\\bodyfont\}\{(ming|kai|hei)\}/m.exec(t)||[])[1]||'',usesKai=t=>bodyFont(t)==='kai'||/\\kaitext\{/.test(t);
+const MAIN={ming:'{NotoSerifTC-Regular.otf}[BoldFont=NotoSansTC-Bold.otf,AutoFakeSlant]',hei:'{NotoSansTC-Regular.otf}[BoldFont=NotoSansTC-Bold.otf,AutoFakeSlant]',kai:'{'+KAI+'}[AutoFakeBold=2.5,AutoFakeSlant]'};
+/* 內文換了字型或有個別換字型的文字（main.tex 有 \bodyfont）時用這一段；楷體沒有的字用明體印 */
+const fontSetup=f=>String.raw`\setmainfont{texgyretermes-regular.otf}[BoldFont=texgyretermes-bold.otf,ItalicFont=texgyretermes-italic.otf]
+\setCJKmainfont`+MAIN[f]+String.raw`
+\setCJKfallbackfamilyfont{hokai}[AutoFakeBold=2.5,AutoFakeSlant]{NotoSerifTC-Regular.otf}
+`+(f==='kai'?String.raw`\setCJKfallbackfamilyfont{\CJKrmdefault}[AutoFakeBold=2.5,AutoFakeSlant]{NotoSerifTC-Regular.otf}
+`:'')+String.raw`\xeCJKsetup{AutoFallBack=true}
 \setCJKsansfont{NotoSansTC-Regular.otf}[BoldFont=NotoSansTC-Bold.otf]
 \setCJKmonofont{NotoSansTC-Regular.otf}
 `;
@@ -80,8 +83,8 @@ function patchTex(t){
   // 範本只用到外框樣式與跨頁；[most] 會多載入引擎沒有附的套件
   t=t.replace('\\usepackage[most]{tcolorbox}','\\usepackage[skins,breakable]{tcolorbox}');
   t=t.replace(/^[ \t]*\\set(?:CJK)?(?:main|sans|mono)font.*$/gm,'');
-  /* 內文選楷體（main.tex 有 \\kaifonttrue）才換字型；楷體沒有的字用明體印。沒選時和原本完全相同 */
-  if(isKai(t))return t.replace('\\begin{document}',()=>KAI_SETUP+'\\begin{document}');
+  /* 沒用到新字型的講義和原本完全相同 */
+  const f=bodyFont(t);if(f)return t.replace('\\begin{document}',()=>fontSetup(f)+'\\begin{document}');
   return t.replace('\\begin{document}','\\setmainfont{texgyretermes-regular.otf}[BoldFont=texgyretermes-bold.otf,ItalicFont=texgyretermes-italic.otf]\n\\setCJKmainfont{NotoSerifTC-Regular.otf}[BoldFont=NotoSansTC-Bold.otf,AutoFakeSlant]\n\\setCJKsansfont{NotoSansTC-Regular.otf}[BoldFont=NotoSansTC-Bold.otf]\n\\setCJKmonofont{NotoSansTC-Regular.otf}\n\\begin{document}');
 }
 async function getBytes(url,label,done){
@@ -159,7 +162,7 @@ async function go(reuse){
   busy=true;verSync();{const o=document.getElementById('errSum');if(o)o.remove();} $('btnGo').disabled=true;$('logCard').hidden=true;$('btnLog').style.display='none';
   try{
     await ensureEngine();
-    const extra=isKai(text)?await ensureKai():[];
+    const extra=usesKai(text)?await ensureKai():[];
     const src=patchTex(text);
     stat('編譯中…'+(ver?'（'+vName(ver)+'）':''));sub('通常 10～30 秒。');bar(85);
     const t0=performance.now();
