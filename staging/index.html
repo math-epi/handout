@@ -620,6 +620,7 @@ body.slim.pgtyping #floatAdd{opacity:0;pointer-events:none}body.slim #rxToast{bo
 .pop[hidden]{display:none}
 .popbox{width:100%;max-width:760px}
 .poph .hist-undo{margin-left:auto}
+.btn.hist-go,.btn.hist-go[disabled]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);opacity:1}
 .poph{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--accent);color:#fff;padding:9px 16px;border-radius:12px 12px 0 0}
 .popbox .card{border-radius:0 0 12px 12px;margin:0}
 .fx{position:fixed;inset:0;z-index:35;background:var(--bg,#f4f6fb);display:flex;flex-direction:column;padding:10px 14px;gap:8px}
@@ -3471,7 +3472,7 @@ function headField(b){
 function blockCard(b,num){
   const K={label:KIND_LAB[b.kind]?L(b.kind):KIND[b.hd?'head':b.kind].label};
   const body=h('div',{class:'blk-b'});
-  const refresh=()=>{const old=cards.get(b.id);const nc=blockCard(b,num);cards.set(b.id,nc);old.replaceWith(nc);};
+  const refresh=()=>{const old=cards.get(b.id);const nc=blockCard(b,counters()[b.id]);cards.set(b.id,nc);old.replaceWith(nc);};
   if(b.kind==='concept'){
     body.append(textInput(b,'title',L('concept')+'主題','例如：直線與圓的關係判定與弦長公式'),
       longField(b,'body',L('concept')+'內容',{what:'觀念講解內文（定理、公式、說明）',figs:true,rows:8,hint:'游標處按「＋小區塊」可插入觀念澄清、重點提示、解題技巧。'},refresh));
@@ -4277,7 +4278,8 @@ function renderPreviewMain(){
   const ids=[...parts.slice(0,parts.length-1-state.blocks.length).map(()=>0),...state.blocks.map(b=>b.id),0];
   let paper=host.querySelector(':scope>.pv-paper');
   if(!paper){pvDrop();host.innerHTML='<p class="pv-hint">近似版面預覽，實際以編譯出來的 PDF 為準</p><div class="pv-paper"></div>';paper=host.lastChild;}
-  const keep=paper.style.zoom;paper.setAttribute('style',pvVars());paper.style.zoom=keep;
+  /* 樣式沒變就不要重設：重設會先清掉寬度，整張紙要重新排兩次 */
+  const keep=paper.style.zoom,vars=pvVars();if(paper._vars!==vars){paper.setAttribute('style',vars);paper._vars=vars;paper.style.zoom=keep;}
   pvPatch(paper,parts,ids);
   pvFit();
   paper.querySelectorAll('.pv-wrap').forEach(C=>{if(!C._wr){C._wr=1;wrFlow(C);}});
@@ -7014,7 +7016,7 @@ function pgFollow(b,k){
   if(r.top<TOPH()+20||r.top>innerHeight*.7)window.scrollTo({top:Math.max(document.querySelector('.layout').offsetTop-TOPH(),scrollY+r.top-TOPH()-90),behavior:'smooth'});
   document.querySelectorAll('.blk.cur').forEach(e=>e.classList.remove('cur'));c.classList.add('cur');
 }
-function pgClose(){
+function pgClose(quiet){
   /* 輸入法還在選字就點到別處：先讓它把字放進來再收，不然這幾個字會不見 */
   if(PE&&PE.ta._rich.comp){const E=PE;E.rv.blur();if(PE===E&&E.ta._rich.comp){E.ta._rich.comp=false;E.cs=null;E.push();}}
   const E=PE;if(!E)return null;PE=null;const {b,k,ta,rv,el,part}=E,gone=blockById(E.id)!==b;let v=ta.value;
@@ -7028,6 +7030,7 @@ function pgClose(){
   clearTimeout(E.lt);const s=getSelection();if(s.rangeCount&&rv.contains(s.anchorNode))s.removeAllRanges();
   const pool=pgTake(rv,E.pool);
   el.replaceChildren(...E.was);el.classList.remove('on');delete el.dataset.fb;delete el.dataset.fk;part.html=E.html0;
+  if(quiet){pgBarSync();return {id:E.id,k,a:ta.selectionStart,pool};}
   if(E.dirty||E.html!==E.html0){pgPool=pool;clearTimeout(outT);try{renderOutput();}finally{pgPool=null;}}
   pgBarSync();return {id:E.id,k,a:ta.selectionStart};
 }
@@ -7109,7 +7112,7 @@ function pgListen(E){
     if(e.isComposing||R.comp||tbl(e))return;const mod=e.ctrlKey||e.metaKey,key=e.key.toLowerCase();
     if(e.key==='Enter'&&!mod&&!e.altKey){e.preventDefault();pgSync();if(ta.selectionEnd>ta.selectionStart){const c=pgCut(ta.value,ta.selectionStart,ta.selectionEnd);pgPut(c.v,c.a);}pgEnter(e.shiftKey);return;}
     if(e.key==='Escape'&&!(window.MathEditor&&MathEditor.isOpen&&MathEditor.isOpen())){e.preventDefault();pgClose();return;}
-    if(mod&&!e.altKey&&(key==='z'||key==='y')){e.preventDefault();if(key==='y'||e.shiftKey)HIST.redo();else HIST.undo();return;}
+    if(mod&&!e.altKey&&(key==='z'||key==='y')){e.preventDefault();if(key==='y'||e.shiftKey)HIST.redo(e);else HIST.undo(e);return;}
     if(mod&&!e.altKey&&/^[bu]$/.test(key)){e.preventDefault();pgSync();rxApply(ta,key==='b'?'textbf':'underline');return;}
     if(e.key==='Tab'&&!mod&&!e.altKey){e.preventDefault();pgSync();if(!pgLevel(e.shiftKey?-1:1))rxLine(ta,e.shiftKey?'out':'in');return;}
     if(!mod&&e.key==='ArrowLeft')skip(-1);else if(!mod&&e.key==='ArrowRight')skip(1);
@@ -9213,33 +9216,47 @@ const HIST=(()=>{
     clearTimeout(timer);timer=setTimeout(commit,600);
     if(snap().c!==cur.c)draw();else commit();
   }
-  /* 重畫全部題目很慢（六十題約一秒）：只動到題目內文或頁首、邊界這類設定時，沒變的卡片照留，只換有變的那幾張 */
-  const TEXT=new Set(['body','ans','sol','psol','blankH','blankFill']),LIGHT=new Set(['hdrLeft','hdrRight','ftrLeft','ftrRight','pageFmt','showTitle','keepUnit','keepHead','inlineTheme','boxes','bgs','headColor','blankMax','fillMin','fillMax','fillOne','mTop','mBottom','mLeft','mRight','mShow','fontNote','keyColor','smallSize','fs','fracGap','ls','ps','is','optLay']);
+  /* 重畫全部題目很慢（一百個區塊要兩三秒），所以沒變的區塊和圖沿用原本的物件和卡片，只換有變的。
+     LIGHT：改了也不影響左邊卡片的設定 */
+  const LIGHT=new Set(['hdrLeft','hdrRight','ftrLeft','ftrRight','pageFmt','showTitle','keepUnit','keepHead','inlineTheme','boxes','bgs','headColor','blankMax','fillMin','fillMax','fillOne','mTop','mBottom','mLeft','mRight','mShow','fontNote','keyColor','smallSize','fracGap','optLay']);
+  const flat=o=>core(Object.fromEntries(Object.entries(o).sort(([a],[b])=>a<b?-1:1))),cfgOf=(c,skip)=>flat(Object.fromEntries(Object.entries(c).filter(([k])=>!skip.has(k))));
   function reuse(old){
-    const no=(o,set)=>core(Object.fromEntries(Object.entries(o).filter(([k])=>!set.has(k)).sort(([a],[b])=>a<b?-1:1)));
-    if(old.blocks.length!==state.blocks.length||core(old.figs)!==core(state.figs)||no(old.cfg,LIGHT)!==no(state.cfg,LIGHT))return null;
-    if(!state.blocks.every((b,i)=>b.id===old.blocks[i].id&&cards.has(b.id)&&no(b,TEXT)===no(old.blocks[i],TEXT)))return null;
-    const changed=[];
-    state.figs=old.figs;
-    state.blocks=state.blocks.map((b,i)=>{const o=old.blocks[i];if([...TEXT].every(k=>b[k]===o[k]))return o;b.code=o.code;changed.push(b);return b;});
-    return changed;
+    const wasB=new Map(old.blocks.map(b=>[b.id,b])),wasF=new Map(old.figs.map(f=>[f.id,f])),redo=new Set(),figs=new Set();
+    state.figs=state.figs.map(f=>{const o=wasF.get(f.id);wasF.delete(f.id);if(o&&flat(o)===flat(f))return o;figs.add(String(f.id));return f;});
+    wasF.forEach((f,id)=>figs.add(String(id)));
+    state.blocks=state.blocks.map(b=>{const o=wasB.get(b.id);if(o&&flat(o)===flat(b))return o;if(o)b.code=o.code||b.code;redo.add(b.id);return b;});
+    const edit=[...redo],moved=state.blocks.length!==old.blocks.length||state.blocks.some((b,i)=>b.id!==old.blocks[i].id);
+    if(figs.size)for(const b of state.blocks)if(['body','ans','sol','psol'].some(k=>[...String(b[k]||'').matchAll(/\{\{fig:(\d+)\}\}/g)].some(m=>figs.has(m[1]))))redo.add(b.id);
+    const names=l=>l.map(f=>f.id+(f.name||'')).join('\n');
+    return {redo,edit,moved,figs,list:names(old.figs)!==names(state.figs),cards:cfgOf(old.cfg,LIGHT)===cfgOf(state.cfg,LIGHT),cfg:cfgOf(old.cfg,new Set())===cfgOf(state.cfg,new Set())};
   }
-  function redraw(only){
-    const all=window.renderBlocks;
-    window.renderBlocks=()=>{};
-    try{fullRender();}finally{window.renderBlocks=all;}
-    if(!only){renderBlocks();return;}
-    const nums=counters();
-    for(const b of only){
-      const was=cards.get(b.id),now=blockCard(b,nums[b.id]);
-      now.hidden=was.hidden;now.style.display=was.style.display;if(was.classList.contains('fx-cur'))now.classList.add('fx-cur');
-      cards.set(b.id,now);was.replaceWith(now);
-      now.querySelectorAll('button.needs-ai').forEach(x=>{x.disabled=!SAMPLE;});
+  /* pool：剛才在版面上打字的那一塊已經排好的算式，重畫時拿來用，不必重排 */
+  function redraw(R,pool){
+    const all=window.renderBlocks,lib=window.renderLib,out=window.renderOutput,pop=document.body.classList.contains('pop-open');
+    const top=()=>{clearTimeout(outT);pgPool=pool||null;try{renderOutput();}finally{pgPool=null;}};
+    if(!R){fullRender();return;}
+    /* 圖庫收著時不用畫，打開時會重畫 */
+    if(!R.cfg||pop){
+      window.renderBlocks=window.renderOutput=()=>{};if(!pop)window.renderLib=()=>{};
+      try{fullRender();}finally{window.renderBlocks=all;window.renderLib=lib;window.renderOutput=out;}
     }
+    top();
+    if(R.cards){patchBlocks(R.redo);if(R.list)document.querySelectorAll('#blocks .att-row').forEach(x=>x._ref&&x._ref());}else renderBlocks();
+    if(R.cards)try{updateFloat();}catch(e){}
   }
+  /* 這一步動到哪裡：讓老師知道退回了什麼，改的地方不在畫面上時也看得出來 */
+  function where(R,old){
+    if(!R)return '';
+    const now=new Set(state.blocks.map(b=>b.id)),gone=old.blocks.filter(b=>!now.has(b.id)),was=new Set(old.blocks.map(b=>b.id)),add=state.blocks.filter(b=>!was.has(b.id)),n=gone.length+R.edit.length;
+    if(gone.length)return n>1?n+' 個區塊':goneName;
+    if(add.length||R.edit.length)return n>1?n+' 個區塊':blkName(blockById(R.edit[0]));
+    return R.moved?'區塊順序':R.figs.size?'圖':R.cfg?'':'講義設定';
+  }
+  let goneName='';
   const words=()=>JSON.stringify([state.cfg.labels,state.cfg.notes,typeList().map(t=>t.name)]);
-  function apply(s){
+  function apply(s,pool){
     const old=state,w0=words(),same=s.m===meta,y=scrollY,fx=document.querySelector('.fx-edit'),fy=fx?fx.scrollTop:0;
+    let R=null;
     busy=true;
     try{
       if(window.MathEditor&&MathEditor.isOpen&&MathEditor.isOpen())MathEditor.close();
@@ -9256,21 +9273,47 @@ const HIST=(()=>{
       /* 用詞是所有講義共用的，另外存；不先同步，重畫時會被蓋回去 */
       if(words()!==w0&&window.syncWords)syncWords();
       const mf=old.cfg.mathFont!==state.cfg.mathFont||old.cfg.bodyFont!==state.cfg.bodyFont||old.cfg.fs!==state.cfg.fs;
-      redraw(same?reuse(old):null);refreshNoteSelects();if(mf)retypeset();
+      if(same){
+        const now=new Set(state.blocks.map(b=>b.id)),g=old.blocks.find(b=>!now.has(b.id));
+        if(g){const to=state;state=old;try{goneName=blkName(g);}finally{state=to;}}
+        R=reuse(old);
+      }
+      redraw(R,pool);if(!R||!R.cfg)refreshNoteSelects();if(mf)retypeset();
       save();
     }finally{busy=false;}
     window.scrollTo(0,y);if(fx)fx.scrollTop=fy;
     cur=snap();draw();
+    return where(R,old);
   }
   function move(back,msg,none){
-    const pe=PE&&{id:PE.id,k:PE.k,a:PE.ta.selectionStart,v:PE.ta.value};pgClose();
+    const pe=PE&&{id:PE.id,k:PE.k,a:PE.ta.selectionStart,v:PE.ta.value},shut=PE&&pgClose(true);
     const a=document.activeElement;if(a&&a!==document.body&&a.blur)a.blur();
     commit();
     const from=back?past:future;
-    if(!from.length){rxNote(none);if(pe)pgBackTo(pe,pe.v);return;}
-    (back?future:past).push(cur);apply(from.pop());rxNote(msg);if(pe)pgBackTo(pe,pe.v);
+    if(!from.length){if(shut){clearTimeout(outT);renderOutput();}rxNote(none);if(pe)pgBackTo(pe,pe.v);return;}
+    (back?future:past).push(cur);const at=apply(from.pop(),shut&&shut.pool);if(pe)pgBackTo(pe,pe.v);rxNote(msg+(at?'（'+at+'）':''));
   }
-  const undo=()=>move(true,'已回到上一步。','沒有上一步了。'),redo=()=>move(false,'已重做下一步。','沒有下一步了。');
+  /* 按下去先讓老師看到有按到，下一格畫面再動手。還沒看到結果之前又按的幾下不算，才不會一口氣退好幾步；
+     按的時間用事件本身的時間，畫面忙著時按的也認得出來 */
+  let going=false,shown=0;
+  function press(back,e){
+    if(going||(e&&e.timeStamp||performance.now())<shown)return;
+    going=true;
+    const btns=[...document.querySelectorAll(back?'.hist-undo':'.hist-redo')];
+    btns.forEach(b=>b.classList.add('hist-go'));
+    if(back?canUndo():canRedo())rxNote(back?'正在回到上一步…':'正在重做下一步…');
+    let ran=false;
+    const run=()=>{
+      if(ran)return;ran=true;
+      try{move(back,back?'已回到上一步':'已重做下一步',back?'沒有上一步了。':'沒有下一步了。');}
+      finally{
+        let ok=false;const end=()=>{if(ok)return;ok=true;shown=performance.now();going=false;btns.forEach(b=>b.classList.remove('hist-go'));};
+        requestAnimationFrame(()=>setTimeout(end,0));setTimeout(end,300);
+      }
+    };
+    requestAnimationFrame(()=>setTimeout(run,0));setTimeout(run,150); // 分頁在背景時 requestAnimationFrame 不會跑
+  }
+  const undo=e=>press(true,e),redo=e=>press(false,e);
   return {
     note,commit,undo,redo,
     /* 換成另一份講義：之前的步驟不留，免得退回到上一份的內容 */
@@ -9961,9 +10004,43 @@ function assocRow(b){
   return row;
 }
 const childKinds=b=>b.kind==='concept'?['example',...typeList().map(t=>'cat:'+t.id)]:b.kind==='example'?['practice',...typeList().map(t=>'cat:'+t.id)]:[];
+/* 卡片照留，只更新會跟著別的區塊變的地方：題號、位置、所屬、底下幾題、圖名。
+   用在上一步／下一步；卡片裡多了這一類的東西時，這裡也要加，否則退回後會顯示舊的 */
+/* 一樣就不換：每張卡片都動到的話，整個左欄要重新排版 */
+const swapIn=(old,now)=>{const v=e=>[...e.querySelectorAll('select')].map(x=>x.value).join('|');if(!old.isEqualNode(now)||v(old)!==v(now))old.replaceWith(now);};
+function cardFresh(b,num,all){
+  const card=cards.get(b.id),body=card.querySelector('.blk-b'),chip=card.querySelector('.blk-h .chip'),pos=card.querySelector('.blk-h .pos');
+  const name=(b.cat?bName(b):KIND_LAB[b.kind]?L(b.kind):KIND[b.hd?'head':b.kind].label)+(num?' '+num:''),moved=card._num!==num;
+  if(moved){chip.textContent=name;card._num=num;}
+  const at=String(state.blocks.indexOf(b)+1);if(pos.max!==String(all))pos.max=String(all);if(pos.value!==at)pos.value=at;
+  const sel=body.querySelector(':scope>.assoc>.lbl>.assoc-sel');if(sel)swapIn(sel.closest('.assoc'),assocRow(b));
+  const kid=body.querySelector(':scope>.assoc>.add-child');
+  if(kid){const n=state.blocks.filter(x=>x.parent===b.id).length,t=n?'已連結 '+n+' 個':'',e=kid.parentNode.lastElementChild;if(e.textContent!==t)e.textContent=t;}
+  const c=parentOf(b)?(b.kind==='practice'?'child2':'child1'):'';for(const x of ['child1','child2'])if(card.classList.contains(x)!==(x===c))card.classList.toggle(x,x===c);
+  if(moved&&layFields(b).length){card.querySelectorAll('details.lay').forEach(d=>d._draw());card.querySelectorAll('.att-row').forEach(x=>x._ref&&x._ref());}
+}
+/* 和 renderBlocks 結果相同，但只重做 redo 裡的區塊（和新增的、引用題號的），其他卡片照留 */
+function patchBlocks(redo){
+  const host=$('#blocks');
+  normalize();
+  if(booting||!state.blocks.length||!cards.size){renderBlocks();return;}
+  const nums=counters(),live=new Set(state.blocks.map(b=>b.id));
+  for(const [id,el] of cards)if(!live.has(id)){el.remove();cards.delete(id);}
+  [...host.children].forEach(e=>{if(!e.matches('.blk[data-bid]'))e.remove();});
+  let at=host.firstElementChild;
+  for(const b of state.blocks){
+    const was=cards.get(b.id),num=nums[b.id];let el=was;
+    if(!was||redo.has(b.id)||(was._num!==num&&b.showPv)||['body','ans','sol','psol'].some(k=>String(b[k]||'').includes('{{ref:'))){
+      el=blockCard(b,num);cards.set(b.id,el);
+      if(was){el.hidden=was.hidden;if(was.classList.contains('fx-cur'))el.classList.add('fx-cur');if(at===was)at=el;was.replaceWith(el);}
+      el.querySelectorAll('button.needs-ai').forEach(x=>{x.disabled=!SAMPLE;});
+    }else cardFresh(b,num,state.blocks.length);
+    if(el===at)at=at.nextElementSibling;else host.insertBefore(el,at);
+  }
+}
 const card0=blockCard;
 window.blockCard=function(b,num){
-  const card=withLabels(b,()=>card0(b,num)),body=card.querySelector('.blk-b');
+  const card=withLabels(b,()=>card0(b,num)),body=card.querySelector('.blk-b');card._num=num;
   if(b.kind==='example'||b.kind==='practice')body.append(h('div',{class:'blankrow'},blankCm({value:blankH(b),class:'bh'},'留白高度',v=>{if(v)b.blankH=v;else delete b.blankH;changed();}),
     h('div',{class:'hint'},'只用在留白版。空著＝和詳解一樣高（有設上限就不超過上限）；填 0＝這題不留空白。也可以在預覽拖曳留白的下緣。')));
   if(b.cat){
@@ -10565,6 +10642,11 @@ function withCodes(list,fn){
   try{return fn();}finally{list.forEach((b,i)=>{b.title=keep[i];});}
 }
 const bt1=window.blocksTex;window.blocksTex=function(){return withCodes(state.blocks,()=>bt1());};
+/* 沿用所屬題目的分類，要跟著所屬更新 */
+const fresh0=window.cardFresh;
+window.cardFresh=function(b,num,all){fresh0(b,num,all);const t=isQ(b)&&(parentOf(b)||!Array.isArray(b.tags))&&cards.get(b.id).querySelector('.tagrow');if(t)swapIn(t,tagRow(b));};
+const patch0=window.patchBlocks;
+window.patchBlocks=function(redo){assignCodes();patch0(redo);applyFilter();};
 const pv1=window.pvBlock;window.pvBlock=function(b,num){return withCodes([b],()=>pv1(b,num));};
 /* ---- 篩選 ---- */
 const flt={major:'',sub:'',q:''};
@@ -10784,7 +10866,7 @@ document.addEventListener('keydown',e=>{
   if(t&&t.closest&&t.closest('textarea,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([data-mg]),[contenteditable]:not([contenteditable="false"]),math-field'))return;
   if([...document.querySelectorAll('[aria-modal="true"]')].some(d=>d.getClientRects().length&&!d.matches('.fx')&&!d.querySelector('#secLayout,#secLib')))return;
   e.preventDefault();
-  if(k==='y'||e.shiftKey)HIST.redo();else HIST.undo();
+  if(k==='y'||e.shiftKey)HIST.redo(e);else HIST.undo(e);
 });
 HIST.reset();
 /* 卡片要等網頁就緒才畫，畫的時候會補上空的格式設定；畫完再記一次起點，否則一開頁「上一步」就能按 */
@@ -10797,6 +10879,7 @@ const HANDOUT_BUILD='2026-12-29 23:12:50';
 const HANDOUT_REV='99';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '「↶ 上一步」「↷ 下一步」變快：長講義原本每按一次都要重畫全部題目，現在只換有變的那幾題。按下去按鈕馬上變色並顯示「正在回到上一步…」，完成後會寫出改到哪裡；還沒看到結果前多按的幾下不算，不會一口氣退好幾步。',
   '從 Mac 的 Word 貼上時，剪貼簿裡同時有文字和一張圖：現在一定先用文字，不會整段變成圖。單獨複製的圖和螢幕截圖仍然會貼成圖。',
   '在版面上選取文字，旁邊會跳出常用工具：重點、粗體、底線、顏色、底色、字型、字級、清單、算式、清除格式。按 Esc 或點別處就收起來，上方的「文字」選單照舊。',
   ...(MATHFIG_URL?['畫數學圖形的視窗右上角多了「使用說明」，教怎麼用格子右邊的「∑」開啟數學式編輯器、在圖上輸入數學式。圖庫的「加入圖形」也看得到同一段說明。']:[]),
