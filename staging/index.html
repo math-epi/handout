@@ -555,7 +555,7 @@ body.slim.pgtyping #floatAdd{opacity:0;pointer-events:none}body.slim #rxToast{bo
 .fx{position:fixed;inset:0;z-index:35;background:var(--bg,#f4f6fb);display:flex;flex-direction:column;padding:10px 14px;gap:8px}
 body.fx-open{overflow:hidden}
 /* 專注寫講義蓋在最上面：收起左欄時的那一列不能擋住離開的按鈕 */
-body.fx-open .top{z-index:1!important}body.fx-open :is(#palFly,#pgInd){display:none!important}
+body.fx-open .top{z-index:1!important}body.fx-open :is(#palFly,#pgInd,#mgBar){display:none!important}
 body.fx-open #floatAdd,body.fx-open #wTag,body.fx-open .wtag{display:none!important}
 .fx-h{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.fx-h .sp{flex:1}
 .fx-h .btn[style],.fx-chips .btn{border-left:4px solid var(--kc)}
@@ -708,13 +708,13 @@ a.btn{text-decoration:none}
     <div><h1>講義排版工作台（測試站）</h1><p>輸入題目與解答，輸出可在 Overleaf 以 XeLaTeX 編譯的講義</p></div>
   </div>
   <div class="top-actions">
+    <button class="btn danger" id="btnReset" type="button" title="用範例內容取代目前的講義，換掉前會先問">載入範例</button>
     <button class="btn hist-undo" id="btnUndo" type="button" title="回到上一步（Ctrl+Z／⌘Z）" disabled>↶ 上一步</button>
     <button class="btn hist-redo" id="btnRedo" type="button" title="下一步：重做剛剛退回的動作（Ctrl+Shift+Z／⌘⇧Z）" disabled>↷ 下一步</button>
     <button class="btn primary" id="btnNew" type="button">新講義</button>
     <button class="btn" id="btnExport" type="button">列印 / 存檔</button>
     <button class="btn" id="btnOpen" type="button">開啟舊檔</button>
     <input type="file" id="fileImport" accept=".json,.zip,application/json,application/zip" hidden>
-    <button class="btn danger" id="btnReset" type="button" title="用範例內容取代目前的講義；按一次後需再按一次確認">載入範例</button>
   </div>
 </header>
 <div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mTitle">
@@ -3845,6 +3845,22 @@ function doNew(keepFigs){
   save();fullRender();HIST.reset();closeModal();window.scrollTo({top:0});
   const f=$('#cHdrLeft');if(f)f.focus();
 }
+/* 載入範例：目前有自己的內容時先問過 */
+function startSample(){
+  const key=s=>JSON.stringify(s.blocks.map(b=>['kind','title','body','ans','sol','psol'].map(k=>b[k]||'')));
+  const load=()=>{closeModal();HIST.replace(()=>{state=migrateState(defaultState());save();fullRender();});};
+  if(!hasContent()||key(state)===key(migrateState(defaultState()))){load();return;}
+  const go=()=>{load();rxNote('已載入範例。要回到剛才的講義，請按「↶ 上一步」。');};
+  openModal('要用範例換掉目前的講義嗎？','目前的講義還有內容。載入後可以按「↶ 上一步」回到現在的講義，但重新整理或關掉網頁後就退不回來，建議先存檔。',[
+    {label:'取消',primary:true,fn:closeModal},
+    {label:'存檔後載入範例',fn:async()=>{
+      const say=t=>{$('#mMsg').className='status';$('#mMsg').textContent=t;};
+      try{const r=await pickSave(fileBase()+'.json',new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));
+        if(r.ok)go();else if(r.why==='cancel')say('已取消存檔，目前的講義沒有變動。');else throw new Error('save');}
+      catch(e){say('這裡不能直接存檔，目前的講義沒有變動。請按「取消」，再用「列印 / 存檔」存起來。');}
+    }},
+    {label:'直接載入範例',fn:go}]);
+}
 function startNew(){
   if(!hasContent()){doNew(true);return;}
   const keep=h('input',{type:'checkbox',id:'mKeep'});
@@ -4194,7 +4210,7 @@ function initProject(){
   $('#fileImport').onchange=e=>{const f=e.target.files[0];if(!f)return;e.target.value='';importProject(f,null);};
   $('#btnOpen').onclick=openChooser;
   $('#btnNew').onclick=startNew;
-  twoClick($('#btnReset'),()=>HIST.replace(()=>{state=migrateState(defaultState());save();fullRender();}));
+  $('#btnReset').onclick=startSample;
 }
 /* 教師版／學生版／留白版：預覽上方、講義設定、列印 / 存檔共用同一個設定 */
 const psolHint=()=>'目前整份講義的類題解析：'+PSOL_TXT[state.cfg.psolMode]+'（在預覽上方切換）。';
@@ -5368,7 +5384,7 @@ function slimSet1(){
       S=h('div',{id:'slimBar'});top.insertBefore(S,document.querySelector('.top-actions'));
       const M=h('button',{type:'button',class:'btn small',id:'btnMore','aria-expanded':'false',title:'題庫、圖庫、設定、開啟舊檔、邊界設定',onclick:()=>slimMenu(!document.body.classList.contains('slimopen'))},'⋯ 更多');
       S.append(h('span',{class:'grow'}),M);
-      document.addEventListener('click',e=>{if(!e.target.closest('#btnMore')&&(!e.target.closest('.top-actions')||e.target.closest('.top-actions .btn:not(#btnReset)')))slimMenu(false);});
+      document.addEventListener('click',e=>{if(!e.target.closest('#btnMore')&&(!e.target.closest('.top-actions')||e.target.closest('.top-actions .btn')))slimMenu(false);});
       document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('slimopen')){e.stopPropagation();slimMenu(false);M.focus();}},true);
     }
     const mv=(q,to,bef)=>{const n=document.querySelector(q);if(!n||slimHome.has(n))return;const c=document.createComment('slim');n.replaceWith(c);slimHome.set(n,c);to.insertBefore(n,bef);};
@@ -8029,7 +8045,7 @@ const HIST=(()=>{
 
   /* 專注寫講義：把區塊清單移進大畫面，只顯示目前這一塊 */
   const FX=(()=>{
-    let ov=null,cur=null,tab='concept',home=null,nextSib=null,pv,chips,edit,tabs,addBtn,rel,mo,y=0,pvT=0;
+    let ov=null,cur=null,tab='concept',home=null,nextSib=null,pv,chips,edit,tabs,addBtn,rel,mo,y=0,pvT=0,full=false,leaving=false;const seen=new Set(),hs=new Map();
     const blocks=document.getElementById('blocks');
     const name=b=>bName(b);
     const TABS=()=>['concept','example','practice',...typeList().map(t=>'cat:'+t.id),'other'];
@@ -8061,6 +8077,7 @@ const HIST=(()=>{
       }
       rel.replaceChildren(...links);
       blocks.querySelectorAll('.blk').forEach(el=>{const on=+el.dataset.bid===cur;el.classList.toggle('fx-cur',on);if(on&&el.classList.contains('collapsed')){el.classList.remove('collapsed');const x=state.blocks.find(z=>z.id===cur);x.collapsed=false;}});
+      if(cur!=null)seen.add(cur);
       preview();
     };
     const go=id=>{const b=state.blocks.find(x=>x.id===id);if(!b)return;cur=id;tab=tabOf(b);lastFocusB=id;show();edit.scrollTop=0;};
@@ -8086,29 +8103,55 @@ const HIST=(()=>{
       tabs=h('div',{class:'fx-tabs',role:'tablist','aria-label':'要寫哪一種'});
       addBtn=h('button',{type:'button',class:'btn small',onclick:add});
       ov=h('div',{class:'fx tools-on',role:'dialog','aria-modal':'true','aria-label':'專注寫講義'},
-        h('div',{class:'fx-h'},h('b',{},'專注寫講義'),tabs,addBtn,h('span',{class:'sp'}),h('button',{type:'button',class:'btn small','aria-pressed':'true',title:'小區塊、圖形、表格、清單、AI 排版、∑ 符號、手寫稿等',onclick:e=>{const on=ov.classList.toggle('tools-on');e.currentTarget.setAttribute('aria-pressed',on);}},'插入工具'),...HIST.buttons(),h('button',{type:'button',class:'btn small',onclick:()=>openPop('lib')},'🖼 圖庫'),h('button',{type:'button',class:'btn small primary',title:'回到工作台（Esc）',onclick:close},'完成，回工作台（Esc）')),
+        h('div',{class:'fx-h'},h('b',{},'專注寫講義'),tabs,addBtn,h('span',{class:'sp'}),h('button',{type:'button',class:'btn small','aria-pressed':'true',title:'小區塊、圖形、表格、清單、AI 排版、∑ 符號、手寫稿等',onclick:e=>{const on=ov.classList.toggle('tools-on');e.currentTarget.setAttribute('aria-pressed',on);}},'插入工具'),...HIST.buttons(),h('button',{type:'button',class:'btn small',onclick:()=>openPop('lib')},'🖼 圖庫'),h('button',{type:'button',class:'btn small primary fx-leave',title:'回到工作台（Esc）',onclick:e=>leave(e.currentTarget)},'完成，回工作台（Esc）')),
         chips,rel,h('div',{class:'fx-main'},edit,h('div',{class:'fx-side'},h('div',{class:'hint'},'這一塊的排版預覽'),pv)));
+      hs.clear();for(const [id,el] of cards){const r=el.offsetHeight&&el.getBoundingClientRect().height;if(r){const c=getComputedStyle(el),n=k=>parseFloat(c[k])||0;hs.set(id,r-n('borderTopWidth')-n('borderBottomWidth')-n('paddingTop')-n('paddingBottom'));}}
       home=blocks.parentNode;nextSib=blocks.nextSibling;edit.append(blocks);
       document.body.append(ov);document.body.classList.add('fx-open');
-      mo=new MutationObserver(show);mo.observe(blocks,{childList:true});
+      full=false;seen.clear();mo=new MutationObserver(()=>{full=true;show();});mo.observe(blocks,{childList:true});
       edit.addEventListener('input',preview);edit.addEventListener('click',()=>setTimeout(preview,50));
       show();
+    };
+    /* 離開：先讓老師看到「正在回工作台…」再動手；連按的那幾下不要落到工作台同一個位置的按鈕上 */
+    let area=null,until=0;
+    const shield=e=>{if(!area||Date.now()>until||e.clientX<area.left-30||e.clientX>area.right+30||e.clientY<area.top-24||e.clientY>area.bottom+24||e.detail===0&&e.type==='click')return;e.preventDefault();e.stopImmediatePropagation();};
+    for(const t of ['pointerdown','mousedown','pointerup','mouseup','click','dblclick','touchstart','touchend'])window.addEventListener(t,shield,{capture:true,passive:false});
+    const soon=f=>{let d=false;const g=()=>{if(!d){d=true;f();}};requestAnimationFrame(()=>setTimeout(g,0));setTimeout(g,200);};
+    const leave=btn=>{
+      if(!ov||leaving)return;leaving=true;
+      const b=ov.querySelector('.fx-leave');b.style.minWidth=b.offsetWidth+'px';b.textContent='正在回工作台…';b.disabled=true;ov.setAttribute('aria-busy','true');
+      if(btn){area=b.getBoundingClientRect();until=Infinity;}
+      soon(()=>{try{close();}finally{leaving=false;soon(()=>{until=Date.now()+800;});}});
+    };
+    /* 長講義：先只排看得到的區塊，其餘照原本的高度占位，空檔時再一批一批排好，老師不用等 */
+    const lazy=()=>{
+      const l=[];for(const [id,el] of cards)if(!seen.has(id)&&hs.has(id)&&el.isConnected){el.style.containIntrinsicBlockSize=hs.get(id)+'px';el.style.contentVisibility='auto';l.push(el);}
+      const run=()=>{for(const el of l.splice(0,8)){el.style.contentVisibility='';el.style.containIntrinsicBlockSize='';}if(l.length)setTimeout(run,30);};
+      setTimeout(run,400);
     };
     const close=()=>{
       if(!ov)return;mo.disconnect();
       blocks.querySelectorAll('.fx-cur').forEach(c=>c.classList.remove('fx-cur'));
       home.insertBefore(blocks,nextSib);ov.remove();ov=null;document.body.classList.remove('fx-open');
-      renderBlocks();window.scrollTo(0,y);
+      if(!full&&cards.size>20)lazy();
+      /* 只重畫剛才寫過的那幾塊；有增刪、搬動時才整份重畫 */
+      if(full)renderBlocks();
+      else{
+        const nums=counters();
+        for(const id of seen){const b=state.blocks.find(x=>x.id===id),was=cards.get(id);if(!b||!was)continue;const now=blockCard(b,nums[id]);now.hidden=was.hidden;cards.set(id,now);was.replaceWith(now);now.querySelectorAll('button.needs-ai').forEach(x=>{x.disabled=!SAMPLE;});}
+        save();
+      }
+      window.scrollTo(0,y);if(!full)updateFloat();
     };
     window.fxGo=id=>{if(ov)go(id);};
-    return {open,close,get on(){return !!ov;}};
+    return {open,close,leave,get on(){return !!ov;}};
   })();
   document.addEventListener('keydown',e=>{
     if(e.key!=='Escape'||(window.MathEditor&&MathEditor.isOpen&&MathEditor.isOpen())||document.querySelector('.manual-ai'))return;
     if(document.body.classList.contains('pop-open')){closePop();return;}
     /* 專注寫講義：按 Esc 離開。選字中、或上面還開著別的視窗時先不動 */
     if(!FX.on||e.isComposing||e.keyCode===229||e.defaultPrevented||!document.getElementById('modal').hidden||[...document.querySelectorAll('[role="dialog"]')].some(x=>!x.matches('.fx')&&x.getClientRects().length))return;
-    FX.close();
+    FX.leave();
   });
   document.body.classList.toggle('rt-raw',!rtOn);
 })();
@@ -9473,10 +9516,11 @@ document.addEventListener('DOMContentLoaded',()=>HIST.reset());
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-29 21:36:31';
+const HANDOUT_BUILD='2026-12-29 21:49:41';
 const HANDOUT_REV='90';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '離開「專注寫講義」時，按鈕馬上變成「正在回工作台…」，連按的那幾下不會再按到工作台的按鈕；長講義回來也比較快。「載入範例」換到「上一步」左邊，講義有內容時會先問過、也可以先存檔。',
   '左欄打開時，版面上方的按鈕和「功能」長條排成一行，可以打字的版面變大。教師版、學生版、留白版一直在外面；放不下時，下載 PDF、邊界設定、縮放會收進「⋯ 更多」，更窄時「功能」長條只留圖示，滑鼠移上去會顯示名稱。',
   '修正：收起左欄時進「專注寫講義」，右上角的「完成，回工作台」會被上方那一列蓋住而出不來。現在按鈕一直看得到，按 Esc 也能離開。',
   '在編譯分頁按「重新編譯」或換版本時，會先向工作台拿最新的內容再編，不會再編到舊的。拿不到時會寫明這是幾點送來的內容。在那一頁自己改過的 main.tex 不會被蓋掉。',
