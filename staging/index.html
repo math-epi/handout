@@ -504,6 +504,14 @@ body:not(.texon) .texonly,body:not(.texon) #outTabs,body:not(.texon) .rtopt:has(
 
 #findDlg{position:fixed;right:16px;top:72px;z-index:3998;width:min(360px,calc(100vw - 32px));background:var(--panel,#fff);color:var(--ink,#1B2230);border:1px solid var(--line,#ccd2de);border-radius:12px;box-shadow:0 8px 28px rgba(20,26,40,.28);padding:12px 14px;display:flex;flex-direction:column;gap:8px}
 #findDlg .fh{display:flex;justify-content:space-between;align-items:center}#findDlg label.ft{display:flex;align-items:center;gap:8px}#findDlg label.ft span{flex:none;width:3.2em}#findDlg input[type=text]{flex:1;min-width:0;font:inherit;padding:5px 8px}#findDlg .row{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}#findDlg .fm{min-height:1.4em;font-size:.92em}
+#mfDlg{position:fixed;inset:0;z-index:99990;background:rgba(24,30,46,.7);padding:12px}
+.mf-card{height:100%;display:flex;flex-direction:column;background:var(--panel,#fff);color:var(--ink);border-radius:12px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.mf-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 14px;border-bottom:1px solid var(--line)}
+.mf-body{flex:1;min-height:0;position:relative}.mf-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+.mf-note{position:absolute;left:50%;top:24px;transform:translateX(-50%);width:max-content;max-width:90%;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 18px;border-radius:10px;background:var(--panel,#fff);color:var(--ink);border:1px solid var(--line);box-shadow:0 4px 18px rgba(0,0,0,.2)}
+.mf-note[hidden],.mf-note [hidden]{display:none}.mf-note.bad{color:#B42318;font-weight:700}
+@media print{#mfDlg{display:none!important}}
+@media (max-width:600px){#mfDlg{padding:0}.mf-card{border-radius:0}}
 #rxToast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1B2230;color:#fff;padding:8px 16px;border-radius:8px;z-index:100001;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
 #rxToast.on{opacity:1}
 .pop{position:fixed;inset:0;z-index:38;background:rgba(20,26,40,.45);display:flex;justify-content:center;align-items:flex-start;padding:5vh 14px;overflow:auto}
@@ -979,11 +987,69 @@ function migrateState(o){
     if(b.figs&&b.figs.length){for(const f of b.figs){if(!f.name)f.name='圖 '+f.id;o.figs.push(f);}}
     b.figs=[];
   }
+  for(const f of o.figs)if(f&&f.mf!==undefined){const m=mfClean(f.mf);if(m)f.mf=m;else delete f.mf;}
   return o;
 }
 if(!state)state=defaultState();
 migrateState(state);
 const findFig=id=>state.figs.find(f=>String(f.id)===String(id));
+
+/* ============ 數學繪圖工具畫的圖 © math.epi ============
+   工具：https://github.com/math-epi/math-figure ，約定見它的「介面說明.md」；圖存的樣子和考卷排版工作台相同。
+   這種圖和別的向量圖一樣放在圖庫，多一個欄位：
+     f.body     學生版的 TikZ（舊版工作台打開也只會印出學生版，不會漏答案）
+     f.mf.data  畫圖的條件，「再改這張圖」時交回給工具
+     f.mf.full  教師版的 TikZ；和學生版相同時沒有這一欄
+   沒有 f.mf 的圖（所有舊圖），存檔和輸出都和以前相同。
+   測試站一律用工具的測試版。正式站只能用工具的 stable：等 stable 上線、小恆同意後，把 MATHFIG_ON 改成 true 再發布；
+   MATHFIG_URL 是空的時候不出現任何按鈕，已經畫好的圖照樣能看、能印。 */
+const MATHFIG_ON=false;
+const MATHFIG_URL=/\/staging(\/|$)/.test(location.pathname)?'https://math-epi.github.io/math-figure/test/':MATHFIG_ON?'https://math-epi.github.io/math-figure/stable/':'';
+/* PDF 裡標籤的行距和分數間距：講義內文的行距比較寬，不還原的話分段函數、分數會比工具裡高，壓到旁邊的線 */
+const MATHFIG_TEX=String.raw`\providecommand{\mathfigset}{\linespread{1}\ifdefined\ifstixmath\ifstixmath\let\figfracold\frac
+  \def\figfracin##1##2##3##4{\figfracold{\lower\dimexpr##2-.05em\relax\hbox{$\csname##1\endcsname ##3$}}{\raise##2\hbox{$\csname##1\endcsname ##4$}}}%
+  \def\frac##1##2{\mathchoice{\figfracold{##1}{##2}}{\figfracin{scriptstyle}{.25em}{##1}{##2}}{\figfracin{scriptscriptstyle}{.1em}{##1}{##2}}{\figfracold{##1}{##2}}}\fi\fi}`;
+/* 只留下看得懂的欄位；不是工具的資料傳回 null */
+function mfClean(m){
+  const d=m&&m.data;if(!d||typeof d!=='object'||typeof d.kind!=='string'||!d.S||typeof d.S!=='object')return null;
+  return Object.assign({data:JSON.parse(JSON.stringify(d))},typeof m.full==='string'&&m.full.trim()?{full:m.full}:{});
+}
+const mfKey=f=>f&&f.mf?JSON.stringify([f.mf.data,f.mf.full||'']):'';
+/* 依目前的版本取圖：教師版的內容不同時傳回換好內容的副本，否則就是原本的圖 */
+const MFS=new Map();
+function mfSvg(body){if(!MFS.has(body)){let r='';try{r=tikzToSvg(body);}catch(e){}MFS.set(body,r||'');}return MFS.get(body);}
+const mfView=f=>f&&f.mf&&f.mf.full&&state.cfg.psolMode==='show'?Object.assign({},f,{body:f.mf.full,svg:mfSvg(f.mf.full)}):f;
+/* 工具的 TikZ 開頭固定是座標單位和標籤字級，收進圖庫後變成最外層的 scope */
+const MF_HEAD=/^\s*\\begin\{scope\}\[((?:[xyz]=(?:-?[\d.]+cm|\{\([^()]*\)\}),\s*)+)every node\/\.style=\{inner sep=0pt,\s*font=\\fontsize\{([\d.]+)\}\{[\d.]+\}\\selectfont\}\]\n([\s\S]*)\n\\end\{scope\}\s*$/;
+/* 工具畫的圖 → v：x、y、z 一單位的向量（公分）、fs：標籤字級（pt）、body：裡面的指令；其他的圖傳回 null */
+function mfHead(body){
+  const m=MF_HEAD.exec(String(body||''));if(!m)return null;const v=[[1,0],[0,1],[0,0]];
+  for(const x of m[1].matchAll(/([xyz])=(?:(-?[\d.]+)cm|\{\((-?[\d.]+)cm,\s*(-?[\d.]+)cm\)\})/g)){const i='xyz'.indexOf(x[1]);v[i]=x[2]!==undefined?(i?[0,+x[2]]:[+x[2],0]):[+x[3],+x[4]];}
+  return {v,fs:+m[2],body:m[3]};
+}
+/* 線段 a—b 落在區域裡的部分（loops 是一圈或多圈頂點，奇偶規則）。預覽畫斜線塗色用 */
+function mfInside(a,b,loops){
+  const dx=b[0]-a[0],dy=b[1]-a[1],t=[];
+  loops.forEach(L=>L.forEach((p,i)=>{
+    const q=L[(i+1)%L.length],s1=dx*(p[1]-a[1])-dy*(p[0]-a[0]),s2=dx*(q[1]-a[1])-dy*(q[0]-a[0]);if((s1>0)===(s2>0))return;
+    const k=s1/(s1-s2),x=p[0]+(q[0]-p[0])*k,y=p[1]+(q[1]-p[1])*k;t.push(((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy));
+  }));
+  t.sort((m,n)=>m-n);const out=[],at=k=>[a[0]+dx*k,a[1]+dy*k];
+  for(let i=0;i+1<t.length;i+=2){const m=Math.max(0,t[i]),n=Math.min(1,t[i+1]);if(n-m>1e-6)out.push([at(m),at(n)]);}
+  return out;
+}
+/* 標籤的實際寬高（em）：圖框照它算，預覽和 PDF 的圖才會一樣大。MathJax 還沒量過時傳回 undefined，先用估的 */
+const MFW=new Map(),mfSize=tex=>MFW.get(state.cfg.mathFont+'|'+tex);
+async function mfMeasure(figs){
+  if(!(window.MathJax&&MathJax.tex2svgPromise))return false;
+  const L=figs.filter(f=>f&&f.mf),font=state.cfg.mathFont,todo=new Set(),el=document.createElement('textarea');
+  for(const f of L)for(const s of [f.svg,f.mf.full&&mfSvg(f.mf.full)])for(const m of String(s||'').matchAll(/ data-mid="[^"]*" data-tex="([^"]*)"/g)){el.innerHTML=m[1];if(!MFW.has(font+'|'+el.value))todo.add(el.value);}
+  if(!todo.size)return false;
+  for(const t of todo){let v;try{const b=(await MathJax.tex2svgPromise(t,{display:false})).querySelector('svg').getAttribute('viewBox').split(/\s+/).map(Number);v=[b[2]/1000,b[3]/1000];}catch(e){}MFW.set(font+'|'+t,v);}
+  let diff=false;const old=new Map(MFS);MFS.clear();
+  for(const f of L){const was=f.svg;f.svg='';figEnsureSvg(f);if(f.svg!==was||f.mf.full&&mfSvg(f.mf.full)!==old.get(f.mf.full))diff=true;}
+  return diff;
+}
 let saveT=null;
 function save(){clearTimeout(saveT);saveT=setTimeout(()=>{let bad=false;try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){bad=true;}const w=document.getElementById('saveWarn');if(w)w.hidden=!bad;},300);}
 const ui={}; // 各欄位的手稿圖片與選項（不存檔）
@@ -1045,7 +1111,8 @@ const cutBtn=f=>canCut(f)?h('button',{type:'button',class:'btn small cutb',title
 function figCore(f,g){
   const w=midW(f),pct=Math.max(5,Math.min(100,parseFloat(f.width)||60)),[x,y]=nudgeOf(f);
   let t=f.kind==='image'?imgTex(f,w?w+'cm':(g&&g.length>1?rowPct(f,g):pct)/100+'\\linewidth')
-    :'\\begin{tikzpicture}[scale='+(f.scale||1)+',>=Stealth,line cap=round,line join=round]\n'+trimNl(f.body)+'\n\\end{tikzpicture}';
+    :'\\begin{tikzpicture}[scale='+(f.scale||1)+',>=Stealth,line cap=round,line join=round]\n'+trimNl(mfView(f).body)+'\n\\end{tikzpicture}';
+  if(f.mf)t='{\\mathfigset\n'+t+'}';
   if(w)t='\\fitwidth{'+(f.kind==='image'?t:'\\resizebox{'+w+'cm}{!}{%\n'+t+'}')+'}';
   return x||y?'\\fignudge{'+(x||0)+'cm}{'+(y||0)+'cm}{%\n'+t+'}':t;
 }
@@ -1069,7 +1136,7 @@ const figIds=g=>g.figs.map(f=>f.id).join('+');
 function figBox(f){
   let r=.7,w=6;
   if(f.kind==='image'){const c=cutOf(f);if(c)r=c[3]/c[2];else if(f.w>0&&f.h>0)r=f.h/f.w;w=(parseFloat(f.width)||60)*.17;}
-  else{const m=/viewBox="[\d.eE+-]+[ ,]+[\d.eE+-]+[ ,]+([\d.]+)[ ,]+([\d.]+)"/.exec(f.svg||'');if(m&&+m[1])r=m[2]/m[1];}
+  else{const m=/viewBox="[\d.eE+-]+[ ,]+[\d.eE+-]+[ ,]+([\d.]+)[ ,]+([\d.]+)"/.exec(mfView(f).svg||'');if(m&&+m[1]){r=m[2]/m[1];if(f.mf)w=m[1]/40*(parseFloat(f.scale)||1);}}
   w=parseFloat(sideW(f))||w;return {w,h:w*r};
 }
 /* 這段文字排成一欄大約多高（公分） */
@@ -1596,6 +1663,7 @@ function blocksTex(){
   if(tex.includes('\\circnum*'))defs.push('\\makeatletter\n\\providecommand{\\circnumber}[1]{\\ifcase#1'+[...CIRC].map(c=>'\\or '+c).join('')+'\\fi}\n\\providecommand{\\circnum}[1]{\\expandafter\\circnumber\\csname c@#1\\endcsname}\n\\AddEnumerateCounter{\\circnum}{\\circnumber}{⑩}\n\\makeatother');
   if(is)defs.push('% 清單的項目間距\n\\setlist{itemsep='+is+'pt}');
   for(const [n,d] of TXT_DEFS)if(new RegExp('\\\\'+n+'(?![a-zA-Z])').test(tex))defs.push(d);
+  if(tex.includes('{\\mathfigset\n'))defs.push('% 數學繪圖工具畫的圖：標籤的行距和分數間距\n'+MATHFIG_TEX);
   if(tex.includes('\\cutpic{'))defs.push('% \\cutpic{寬度}{左}{下}{右}{上}{圖檔}：裁掉圖四周的白邊，數字是佔原圖的比例\n'+CUT_TEX);
   if(tex.includes('\\choices{'))defs.push('% 選擇題的選項：\\choices{排法}{\\choice{(A)}{…}…}，排法 a 自動、1 一行、2 兩欄、v 一項一行\n'+OPTS_TEX);
   if(tex.includes('\\headroom{'))defs.push('% 標題不單獨留在頁尾\n'+HEADROOM_TEX);
@@ -2567,9 +2635,10 @@ function mathSvg(svgText){
       const inner=document.importNode(node,true);
       inner.removeAttribute('style');
       inner.setAttribute('x',an==='middle'?x-w/2:an==='end'?x-w:x);
-      inner.setAttribute('y',y+vb[1]/1000*fs);
+      const mid=t.getAttribute('data-mid');   // 數學繪圖工具的標籤：算式的正中央放在這個高度
+      inner.setAttribute('y',mid==null?y+vb[1]/1000*fs:+mid-hh/2);
       inner.setAttribute('width',w);inner.setAttribute('height',hh);inner.setAttribute('overflow','visible');
-      inner.style.color='#111';
+      inner.style.color=mid!=null&&t.getAttribute('fill')||'#111';
       t.replaceWith(inner);
     }catch(e){}
   });
@@ -2578,9 +2647,11 @@ function mathSvg(svgText){
   return document.importNode(svg,true);
 }
 async function hydrateFigs(root){
-  for(const box of root.querySelectorAll('.pv-fig[data-fig],.pv[data-lib]')){
-    const f=findFig(box.getAttribute('data-fig')||box.getAttribute('data-lib'));
-    if(f&&f.svg&&f.svg.includes('data-tex')){const src=f.svg,el=await mathSvgReady(src);if(el&&f.svg===src)box.replaceChildren(el);}
+  const L=[...root.querySelectorAll('.pv-fig[data-fig],.pv[data-lib]')],of=box=>findFig(box.getAttribute('data-fig')||box.getAttribute('data-lib'));
+  if(L.some(b=>(of(b)||{}).mf)&&await mfMeasure(L.map(of)))scheduleOutput();
+  for(const box of L){
+    const f=mfView(of(box));
+    if(f&&f.svg&&f.svg.includes('data-tex')){const src=f.svg,el=await mathSvgReady(src);if(el&&f.svg===src&&(!f.mf||mfView(of(box)).svg===src))box.replaceChildren(el);}
   }
 }
 function cleanSvg(svg){
@@ -2669,21 +2740,23 @@ function renderLib(){
     const sc=h('input',{type:'number',min:'0.4',max:'1.6',step:'0.1',value:f.scale||1,'aria-label':'縮放',style:'width:80px'});
     sc.oninput=()=>{f.scale=Math.max(0.4,Math.min(1.6,parseFloat(sc.value)||1));changed();};
     const code=h('textarea',{class:'code',rows:6,spellcheck:'false','aria-label':'TikZ 程式碼'});
-    code.value=f.body;code.oninput=()=>{f.body=code.value;changed();};
+    code.value=mfView(f).body;code.oninput=()=>{f.body=code.value;changed();};
+    if(f.mf){code.readOnly=true;code.oninput=null;code.title='要改請按「再改這張圖」';}
     const cp=h('button',{type:'button',class:'btn small'},'複製代號');
     cp.onclick=async()=>{const ok=await copyText('{{fig:'+f.id+'}}');cp.textContent=ok?'已複製':'請手動複製';setTimeout(()=>{cp.textContent='複製代號';},1500);};
     const dl=h('button',{type:'button',class:'btn small',hidden:!DL||!f.svg},'下載 SVG');
-    dl.onclick=async()=>{const el=await mathSvgReady(f.svg);saveFile((f.name||'figure')+'.svg',el?new XMLSerializer().serializeToString(el):f.svg,'image/svg+xml').catch(()=>{});};
+    dl.onclick=async()=>{const sv=mfView(f).svg,el=await mathSvgReady(sv);saveFile((f.name||'figure')+'.svg',el?new XMLSerializer().serializeToString(el):sv,'image/svg+xml').catch(()=>{});};
     const del=h('button',{type:'button',class:'btn small danger'},'刪除');
     twoClick(del,()=>{state.figs=state.figs.filter(x=>x!==f);save();renderLib();scheduleOutput();});
     const used=figUsage(f.id);
     return h('div',{class:'figcard'},
-      h('div',{class:'pv','data-lib':f.id},f.svg?h('img',{src:svgUrl(f.svg),alt:'圖 '+f.id}):h('span',{class:'hint'},'沒有預覽圖')),
+      h('div',{class:'pv','data-lib':f.id},f.svg?h('img',{src:svgUrl(mfView(f).svg),alt:'圖 '+f.id}):h('span',{class:'hint'},'沒有預覽圖')),
       h('div',{class:'meta'},
         h('div',{class:'tools-row'},h('b',{},'圖 '+f.id),h('span',{class:'token'},'{{fig:'+f.id+'}}'),h('span',{class:'hint'},used?'已使用 '+used+' 次':'尚未使用')),
         h('div',{class:'tools-row'},name),
         h('div',{class:'tools-row'},h('span',{class:'lbl'},'縮放'),sc,cp,dl,del),
         go(f),
+        f.mf?h('div',{class:'tools-row'},mfAgainBtn(f),f.mf.full?h('span',{class:'hint'},'有只印在教師版的部分：學生版、留白版不會印。'):null):null,
         f.notes?h('div',{class:'hint'},'AI 說明：'+f.notes):null,
         h('details',{},h('summary',{class:'hint',style:'cursor:pointer'},'TikZ 程式碼'),code)));
   }));
@@ -2988,7 +3061,7 @@ function layPanel(b){
   const seg=(opts,cur,lab,on)=>h('div',{class:'seg lay-seg',role:'group','aria-label':lab},...opts.map(([v,n])=>h('button',{type:'button','aria-pressed':String(v===cur),'data-v':v,onclick:()=>on(v)},n)));
   const row=x=>{
     const {f,k}=x,pos=layPos(b,k,x),side=pos==='r'||pos==='l',re=()=>{d._draw();figTouched(f,d);};
-    const src=f.kind==='image'?(/^data:image/.test(f.data)?figSrc(f):''):(f.svg?svgUrl(f.svg):'');
+    const src=f.kind==='image'?(/^data:image/.test(f.data)?figSrc(f):''):(mfView(f).svg?svgUrl(mfView(f).svg):'');
     const nd=h('span',{class:'lay-nd'}),show=()=>{const [dx,dy]=nudgeOf(f).map(Number);nd.textContent=dx||dy?[dx?(dx>0?'右 ':'左 ')+Math.abs(dx):'',dy?(dy>0?'上 ':'下 ')+Math.abs(dy):''].filter(Boolean).join('、')+' 公分':'沒有移動';};
     const mv=(p,q)=>e=>{const s=e.shiftKey?.5:.1;for(const [n,z,m] of [['dx',p,NDX],['dy',q,NDY]])if(z){const v=Math.round(Math.max(-m,Math.min(m,(parseFloat(f[n])||0)+z*s))*10)/10;if(v)f[n]=v;else delete f[n];}show();changed();};
     const nb=(t,lab,p,q)=>h('button',{type:'button',class:'btn small nd-'+lab,'aria-label':'往'+lab+'移 0.1 公分',title:'往'+lab+'移 0.1 公分（按住 Shift 移 0.5）',onclick:mv(p,q)},t);
@@ -3001,7 +3074,7 @@ function layPanel(b){
     return h('div',{class:'lay-fig','data-fig-id':f.id},
       h('div',{class:'lay-pic'},src?h('img',{src,alt:''}):h('span',{class:'hint'},'無預覽')),
       h('div',{class:'lay-set'},
-        h('div',{class:'lay-nm'},figTitle(f,b,k)+'　',h('span',{class:'hint'},'圖 '+f.id+(n>1?'，用在 '+n+' 個地方，會一起改':''))),
+        h('div',{class:'lay-nm'},figTitle(f,b,k)+'　',h('span',{class:'hint'},'圖 '+f.id+(n>1?'，用在 '+n+' 個地方，會一起改':'')),mfAgainBtn(f)),
         h('div',{class:'lay-r'},seg([...(canSide(b)?['c','r','l']:['c']),...(x.prev?['p']:[])].map(v=>[v,POS_NAME[v]]),pos,'圖的位置',v=>{if(v===pos)return;figSetPos(b,x,v);re();}),
           cmIn(f,side?'sideW':'midW','圖寬','原寬','0.5',changed)),
         h('div',{class:'lay-r'},h('span',{class:'lay-t'},'微調'),h('span',{class:'lay-pad'},nb('←','左',-1,0),nb('↑','上',0,1),nb('↓','下',0,-1),nb('→','右',1,0)),nd,h('button',{type:'button',class:'btn small',onclick:()=>{delete f.dx;delete f.dy;show();changed();}},'歸零'),cutBtn(f)),
@@ -3499,10 +3572,11 @@ function renderBody(t){
 let pvKey='';  // 正在畫哪一題的哪一欄，讓預覽上的圖找得到自己
 /* 本站畫的 TikZ 預覽圖：40px＝1 公分，四周各多留 10px。w＝編譯後的寬度（公分），q＝圖的本體佔預覽圖的比例 */
 function figNat(f){
-  const m=f.kind==='image'?null:/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 ([\d.]+) [\d.]+" width="\1" height="[\d.]+"><defs>/.exec(f.svg||''),W=m?+m[1]:0;
+  const m=f.kind==='image'?null:/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 ([\d.]+) [\d.]+" width="\1" height="[\d.]+"><defs>/.exec(mfView(f).svg||''),W=m?+m[1]:0;
   return W>24?{w:(W-20)/40*(parseFloat(f.scale)||1),q:(W-20)/W}:null;
 }
 function figHtml(f,o){
+  f=mfView(f);
   const N=figNat(f),w0=o.side?sideW(f):midW(f),w=N?((Number(w0)||N.w)/N.q).toFixed(2):w0,[x,y]=nudgeOf(f),cm=n=>'calc(var(--cm,34.4px)*'+n+')',st=[];
   if(x||y)st.push('transform:translate('+cm(x||0)+','+cm(-(y||0))+')');
   if(w)st.push('--fw:'+cm(w));else if(o.g&&f.kind==='image')st.push('width:'+rowPct(f,o.g)+'%');
@@ -4702,7 +4776,7 @@ function rxAtom(g){
   const a=g.m,raw=a[0],mk=(cls,...k)=>h('span',{class:'rtm atom '+cls,contenteditable:'false','data-raw':raw,'data-ok':'1'},...k);
   if(raw.includes('\\end{tabular}')&&/^\\begin\{(?:center|tabular)\}/.test(raw)){const el=mk('tbl');tbMount(el);return el;}
   if(raw.startsWith('{{ref:'))return mk('figc refc','↪ '+refText(raw.slice(6,-2)));
-  if(a[1]){const f=findFig(a[1]);const src=f&&(f.kind==='image'?(/^data:image/.test(f.data)?figSrc(f):''):(f.svg?svgUrl(f.svg):''));return mk('figc',src?h('img',{src,alt:''}):'▣ ',' 圖 '+a[1]+(!f?'（找不到）':f.pair?'・並排':f.side==='l'?'・文字左邊':f.side?'・文字右邊':''));}
+  if(a[1]){const f=findFig(a[1]);const src=f&&(f.kind==='image'?(/^data:image/.test(f.data)?figSrc(f):''):(mfView(f).svg?svgUrl(mfView(f).svg):''));return mk('figc',src?h('img',{src,alt:''}):'▣ ',' 圖 '+a[1]+(!f?'（找不到）':f.pair?'・並排':f.side==='l'?'・文字左邊':f.side?'・文字右邊':''));}
   if(a[2]){const t=(a[3]||'').slice(1,-1);return mk('blockish '+(a[2]==='note'?'nb':''),a[2]==='note'?'┌ ★ 小區塊：'+(t||L('note')):a[2]==='center'?'┌ 置中':a[2]==='enumerate'?'┌ 步驟／編號清單':'┌ 項目清單');}
   if(a[4])return mk('blockish '+(a[4]==='note'?'nb':''),a[4]==='note'?'└ 小區塊結束':'└ 結束');
   if(raw==='\\item')return mk('item','●');
@@ -6080,7 +6154,7 @@ function pgRestart(){
 function pgDo(k,x){
   if(k==='li'){pgList(x);return true;}
   if(k==='l'&&(x==='in'||x==='out'))return pgLevel(x==='in'?1:-1);
-  if(k==='pg'){({restart:pgRestart,reset:()=>indReset(),math:()=>openMM(PE.ta),note:()=>pgIns('\\begin{note}['+L('note')+']\n','\n\\end{note}'),
+  if(k==='pg'){({restart:pgRestart,draw:mfHere,reset:()=>indReset(),math:()=>openMM(PE.ta),note:()=>pgIns('\\begin{note}['+L('note')+']\n','\n\\end{note}'),
     ans:()=>pgIns('\\textbf{Ans：}','\\\\\n\\textbf{提示：}'),opts:()=>pgIns('(A) ','\\quad (B) \\quad (C) \\quad (D) ')}[x]||(()=>{}))();return true;}
   return false;
 }
@@ -6275,7 +6349,7 @@ function palBody(){
     sec('p','段落與清單',row(b('l:left','靠左'),b('l:acen','置中'),b('l:aright','靠右'),b('l:out','⇤','減少縮排；在清單裡是退回上一層'),b('l:in','⇥','增加縮排；在清單裡是縮到下一層'),b('l:first','首行縮排','這一段的第一行往右縮兩個字，再按一次取消')),
       grp('編號和項目清單',row(...[['dot','•','項目符號'],['num','1.'],['paren','(1)'],['parenA','(A)'],['circ','①'],['zh','一、'],['step','步驟 1：']].map(([k,n,t])=>b('li:'+k,n,t||'從游標這一行開始編號')),b('li:none','取消清單')),row(b('pg:restart','從 1 重新編號','從游標這一項開始重新編號'),b('pg:reset','縮排恢復預設'))),
       h('p',{},'游標放在要編號的那一行再按。清單裡按 Tab 縮到下一層，Shift＋Tab 退回；平板用 ⇥、⇤。左右拖文字旁邊的光點，可以調縮排。')),
-    sec('i','插入',row(b('pg:math','∑ 算式','開啟數學式編輯器（'+KEY_ALT+'+M）'),b('pg:note','重點小區塊','框起來的提示，有選字時會把選到的字放進去'),b('pg:opts','選項 (A)～(D)'),b('pg:ans','Ans／提示'))),
+    sec('i','插入',row(b('pg:math','∑ 算式','開啟數學式編輯器（'+KEY_ALT+'+M）'),...(MATHFIG_URL?[b('pg:draw','畫數學圖形','選圖形、填條件就畫好，放在游標所在的地方')]:[]),b('pg:note','重點小區塊','框起來的提示，有選字時會把選到的字放進去'),b('pg:opts','選項 (A)～(D)'),b('pg:ans','Ans／提示'))),
     sec('x','會用 LaTeX 的老師',(()=>{const c=h('input',{type:'checkbox',id:'texSw'});c.checked=texOn;c.addEventListener('change',()=>texSet(c.checked));return h('label',{class:'ck'},c,'顯示 LaTeX，讓我手動微調');})(),row(h('button',{type:'button',class:'texonly','data-src':'1'},'改這一欄的原始碼')),h('p',{},'平常不用打開，畫面上不會出現指令。打開後可以看 main.tex、改每一欄的原始碼；改壞了按「上一步」就能復原。')));
   if(palK)palOpen(palK,palPin);pgBarSync();
 }
@@ -6465,7 +6539,7 @@ function pgMark(){
     h('div',{},...[...(canSide(i.b)?['c','r','l']:['c']),...(prevEl()?['p']:[])].map(v=>btn(POS_NAME[v],'圖放在'+POS_NAME[v]+'，文字會讓開',act(o=>pgPos(o,v,prevEl())),i.pos===v)),btn('✕','關閉',pgOff)),
     h('div',{},h('span',{},'拖的方式'),btn('文字讓位','靠右、靠左、置中或移到別段，文字自動讓開',mode('flow'),PG.mode==='flow'),btn('自由擺放','放哪裡就在哪裡，文字不動，可能蓋到字',mode('free'),PG.mode==='free'),btn('－','縮小',size(1/1.08)),btn('＋','放大',size(1.08))),
     h('div',{},h('span',{},'微調'),...[['←','左',-1,0],['↑','上',0,1],['↓','下',0,-1],['→','右',1,0]].map(([t,l,p,q])=>btn(t,'往'+l+'移 0.1 公分（按住 Shift 移 0.5）',e=>pgNudge(p,q,e.shiftKey))),
-      i.f.org?btn('回到原來','取消在預覽上改過的位置和大小',()=>pgReset(pgInfo(PG.el))):null,cutBtn(i.f),btn('更多排版','到左邊「這題排版」',()=>{const c=i.b;if(document.querySelector('.fx-pv')===el.closest('.fx-pv')||!el.closest('.fx-pv'))layShow(c);})),
+      i.f.org?btn('回到原來','取消在預覽上改過的位置和大小',()=>pgReset(pgInfo(PG.el))):null,cutBtn(i.f),mfAgainBtn(i.f),btn('更多排版','到左邊「這題排版」',()=>{const c=i.b;if(document.querySelector('.fx-pv')===el.closest('.fx-pv')||!el.closest('.fx-pv'))layShow(c);})),
     n>1?h('div',{class:'hint'},'這張圖用在 '+n+' 個地方，會一起改'):null,
     h('div',{class:'hint pghid',hidden:true},'圖有一部分會被下面的框蓋住，預覽和 PDF 都一樣。請往上移、縮小，或把圖改放在解答欄。'));
   document.body.append(PG.bar);pgPlace();
@@ -6600,6 +6674,7 @@ document.addEventListener('keydown',e=>{
 initAddBar();initOrderBar();initLib();initOutput();initProject();initLayoutPanel();initFolds();initRT();initPvClick();initHoverLink();initFloat();
 /* ====== TikZ 預覽（純 JS，不需 MathJax 以外的東西） © math.epi ====== */
 function tikzToSvg(src){
+  const mf=mfHead(src);if(mf)src=mf.body;   // 數學繪圖工具的圖：座標單位、標籤和箭頭照工具的規則畫
   const U=40,FS=15,PT=0.03515;
   const fail=m=>{throw new Error(m);};
   const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -6684,6 +6759,11 @@ function tikzToSvg(src){
       if(m){const mx=parseFloat(m[1])||255;return '#'+[m[2],m[3],m[4]].map(x=>Math.max(0,Math.min(255,Math.round(parseFloat(x)/mx*255))).toString(16).padStart(2,'0')).join('');}}
     const p=sp.split('!');
     const b=CN[p[0]];if(!b)return null;
+    if(mf){ /* 藍!80!黑!22：每兩段混一次，最後沒寫的是白色。xcolor 的 green 是正綠色、violet 紅藍各半 */
+      const X=k=>({green:[0,255,0],violet:[128,0,128]})[k]||CN[k];let c=X(p[0]);
+      for(let k=1;k<p.length;k+=2){const t=parseFloat(p[k])/100,w=p[k+1]?X(p[k+1]):[255,255,255];if(!isFinite(t)||!w)return null;c=c.map((x,i)=>x*t+w[i]*(1-t));}
+      return '#'+c.map(x=>Math.round(x).toString(16).padStart(2,'0')).join('');
+    }
     if(p.length===1)return '#'+b.map(x=>x.toString(16).padStart(2,'0')).join('');
     const pct=parseFloat(p[1]);if(!isFinite(pct))return null;
     const o=p[2]?CN[p[2]]:[255,255,255];if(!o)return null;
@@ -6746,6 +6826,7 @@ function tikzToSvg(src){
     return out+sub(s.slice(i));
   }
 
+  const MF_W={'very thin':.3,'thin':.4,'semithick':.6,'thick':.8,'very thick':1.2,'ultra thick':1.6};   // TikZ 的線寬（pt）；very thin 其實是 .2，螢幕上太淡，畫粗一點
   function parseOpts(str,base){
     const o=Object.assign({},base);
     splitTop(str||'',',').forEach(raw=>{
@@ -6782,13 +6863,22 @@ function tikzToSvg(src){
       if(key==='samples'){o.smp=Math.max(2,Math.min(500,Math.round(ev(val))));return;}
       if(key==='variable'){o.pv=val.replace(/[\\{}\s]/g,'');return;}
       if(t==='smooth'){o.smooth=true;return;}
+      if(mf&&eq<0&&t==='even odd rule'){o.eo=true;return;}
+      if(mf&&/^(\{.*\})?-(\{.*\})?$/.test(t)){
+        const g=(k,d)=>{const q=new RegExp(k+'=([\\d.]+)pt').exec(t);return q?+q[1]*PT*U:d;};
+        const L=g('length',10);o.tip={L,W:g('width',7)/2,I:g('inset',0),open:/Straight Barb/.test(t)};
+        o.aS=t[0]==='{';o.aE=t[t.length-1]==='}';return;
+      }
       const am=t.match(/^(<|[A-Za-z]+|\{[^}]*\})?-(>+|[A-Za-z]+|\{[^}]*\})?$/);
       if(eq<0&&am&&(am[1]||am[2])){o.aS=!!am[1];o.aE=!!am[2];return;}
       if(eq<0&&t==='<->'){o.aS=o.aE=true;return;}
+      if(mf&&t==='dashed'){o.dash=f2(3*PT*U)+' '+f2(3*PT*U);return;}
       if(/^(densely |loosely )?dashed$/.test(t)){o.dash='6 4';return;}
+      if(mf&&key==='dash pattern'){const q=/^on ([\d.]+)pt off ([\d.]+)pt$/.exec(val);if(!q)fail('虛線格式不支援');o.dash=f2(q[1]*PT*U)+' '+f2(q[2]*PT*U);return;}
       if(/^(densely |loosely )?dotted$/.test(t)){o.dash='1.5 3';return;}
       if(t==='solid'){o.dash='';return;}
       if(key==='line cap'&&eq>=0){o.cap=val==='rect'?'square':val==='butt'?'butt':'round';return;}
+      if(mf&&MF_W[t]){o.w=MF_W[t]*PT*U;return;}
       const W={'ultra thin':0.4,'very thin':0.6,'thin':0.9,'semithick':1.5,'thick':1.9,'very thick':2.5,'ultra thick':3.4};
       if(eq<0&&t in W){o.w=W[t];return;}
       if(key==='line width'){const v=ev(val);o.w=Math.max(0.3,v/PT*0.4*3);return;}
@@ -6810,7 +6900,7 @@ function tikzToSvg(src){
   let guard=0;
   for(;;){
     const i=s.indexOf('\\foreach');if(i<0)break;
-    if(++guard>40)fail('迴圈太多');
+    if(++guard>(mf?300:40))fail('迴圈太多');
     let k=i+8;const vm=s.slice(k).match(/^\s*((?:\\[A-Za-z]+\s*\/?\s*)+)(\[[^\]]*\])?\s*in\s*/);if(!vm)fail('foreach 格式不支援');
     const vars=[...vm[1].matchAll(/\\([A-Za-z]+)/g)].map(x=>x[1]);
     const cm=vm[2]&&/count\s*=\s*\\([A-Za-z]+)(?:\s+from\s+(-?\d+))?/.exec(vm[2]);
@@ -6830,10 +6920,10 @@ function tikzToSvg(src){
       const step=di>=2?a-ev(items[di-2]):(b>=a?1:-1);
       if(!step)fail('foreach 步長為 0');
       const arr=items.slice(0,di-1).map(x=>String(ev(x)));
-      for(let x=a,n=0;(step>0?x<=b+1e-9:x>=b-1e-9)&&n<200;x+=step,n++)arr.push(String(Math.round(x*1e6)/1e6));
+      for(let x=a,n=0;(step>0?x<=b+1e-9:x>=b-1e-9)&&n<(mf?500:200);x+=step,n++)arr.push(String(Math.round(x*1e6)/1e6));
       items=arr;
     }
-    if(items.length>60)fail('foreach 次數太多');
+    if(items.length>(mf?500:60))fail('foreach 次數太多');
     if(vars.length===1&&items.some(x=>x.includes('/')))fail('foreach 清單含 /（多變數請寫 \\x/\\y）');
     const plain=v=>/^\d+(\.\d+)?$/.test(v)?v:'('+v+')';
     const exp=items.map((it,ix)=>{
@@ -6841,6 +6931,7 @@ function tikzToSvg(src){
       const parts=vars.length>1?splitTop(it,'/').map(x=>x.trim()):[it];
       vars.forEach((vn,vi)=>{
         const v=parts[vi]!==undefined?parts[vi]:parts[parts.length-1];
+        if(mf)out=out.replace(new RegExp('\\{\\$\\\\'+vn+'\\$\\}','g'),()=>'{$'+v+'$}');   // 標籤照原樣，不加括號
         const rep=/^\d+(\.\d+)?$/.test(v)?v:/^-\d+(\.\d+)?$/.test(v)?'('+v+')':/^[\d.+\-*\/^() ]+$/.test(v)?'('+v+')':v;
         out=out.replace(new RegExp('\\\\'+vn+'(?![A-Za-z])','g'),()=>rep);
       });
@@ -6868,6 +6959,9 @@ function tikzToSvg(src){
     if(/^[A-Za-z_][\w']*$/.test(t)){if(!named[t])fail('找不到座標 '+t);return curInv?applyM(curInv,named[t]):named[t].slice();}
     if(/^[A-Za-z_][\w']*\.[a-z ]+$/.test(t))fail('不支援錨點座標');
     const parts=splitTop(t,',');
+    if(mf&&parts.length>1){ /* 有單位的分量是公分，沒有單位的乘上座標單位 */
+      const P=[0,0];parts.forEach((q,k)=>{const v=ev(q);if(/\d\s*(cm|mm|pt)\b/.test(q))P[k]+=v;else{P[0]+=v*mf.v[k][0];P[1]+=v*mf.v[k][1];}});return P;
+    }
     if(parts.length===2)return [ev(parts[0]),ev(parts[1])];
     if(parts.length===3)fail('不支援三維座標');
     const pc=t.split(':');
@@ -6897,6 +6991,15 @@ function tikzToSvg(src){
     return acc;
   }
 
+  /** 工具的標籤：正中央（left＝右緣）就在那一點，字級和顏色照工具設的。data-mid 讓 mathSvg 用算式的實際高度置中。 */
+  function mfLabel(tex,x,y,left,opts){
+    tex=tex.replace(/\\colon(?![a-zA-Z])\s*/g,'\\mskip2mu{:}\\mskip6mu ');   // 冒號的間距和 PDF 相同
+    const fs=mf.fs*PT*U,z=mfSize(tex),w=z?z[0]*fs:Math.min(fs*6,tex.replace(/\\[a-zA-Z]+/g,'m').length*fs*0.5),hh=z?z[1]*fs:fs,x0=left?x-w:x-w/2;
+    const c=(/(?:^|,)\s*text=(\{[^}]*\}|[^,]+)/.exec(opts||'')||[])[1],col=c&&colorOf(c)||'#111';
+    grow(x0,y-hh/2,0);grow(x0+w,y+hh/2,0);
+    labels.push('<text x="'+f2(x)+'" y="'+f2(y+fs*0.32)+'" font-size="'+f2(fs)+'" font-family="serif" fill="'+col+'" text-anchor="'+(left?'end':'middle')+'" data-mid="'+f2(y)+'" data-tex="'+esc(tex)+'">'+esc(tex.replace(/\\[a-zA-Z]+/g,'').replace(/[{}]/g,''))+'</text>');
+  }
+
   // © math.epi
   function textLabel(txt,x,y,opts,pxAt){
 
@@ -6906,6 +7009,7 @@ function tikzToSvg(src){
       if(/^(above|below|left|right)( (above|below|left|right))*$/.test(key))words=words.concat(key.split(' '));
       else if(key==='anchor'){const m={north:'below',south:'above',east:'left',west:'right'};v.split(' ').forEach(w=>{if(m[w])words.push(m[w]);});}
     });
+    if(mf){mfLabel(String(txt).trim().replace(/^\$|\$$/g,''),x,y,words.includes('left'),opts);return;}
     const up=words.includes('above'),dn=words.includes('below'),lf=words.includes('left'),rt=words.includes('right');
     let anchor='middle',px=x,py=y,by;
     if(rt){anchor='start';px=x+(up||dn?4:7);}else if(lf){anchor='end';px=x-(up||dn?4:7);}
@@ -6923,6 +7027,13 @@ function tikzToSvg(src){
     labels.push('<text x="'+f2(px)+'" y="'+f2(by)+'" font-size="'+FS+'" font-family="serif" text-anchor="'+anchor+'"'+(tex?' data-tex="'+esc(tex)+'"':'')+'>'+esc(plain||tex)+'</text>');
   }
 
+  /** 工具的箭頭：大小固定，不跟著圖縮放（data-tip 記尖端的位置，見 figSvgText）。 */
+  function mfArrow(tip,tx,ty,dx,dy,col,sw){
+    const L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,at=(l,w)=>[tx-ux*l-uy*w,ty-uy*l+ux*w];
+    const p=tip.open?[at(tip.L,tip.W),[tx,ty],at(tip.L,-tip.W)]:[[tx,ty],at(tip.L,tip.W),at(tip.L-tip.I,0),at(tip.L,-tip.W)];
+    p.forEach(q=>grow(q[0],q[1],0));
+    return '<'+(tip.open?'polyline':'polygon')+' data-tip="'+f2(tx)+' '+f2(ty)+'" points="'+p.map(q=>f2(q[0])+','+f2(q[1])).join(' ')+'" '+(tip.open?'fill="none" stroke="'+col+'" stroke-width="'+f2(sw)+'"':'fill="'+col+'"')+'/>';
+  }
   function arrowPoly(tx,ty,dx,dy,col){
     const L=Math.hypot(dx,dy)||1;const ux=dx/L,uy=dy/L,nx=-uy,ny=ux;const len=8,wd=3.2;
     const bx=tx-ux*len,by=ty-uy*len;
@@ -6948,7 +7059,7 @@ function tikzToSvg(src){
     };
     const addShape=(rx,ry)=>{
       const R=shapeR(rx,ry),c0=TX(cur);
-      if(R){shapes.push({k:'e',c:c0,rx:R[0],ry:R[1]});grow(c0[0]*U,-c0[1]*U,Math.max(R[0],R[1])*U+sw);return;}
+      if(R){shapes.push({k:'e',c:c0,rx:R[0],ry:R[1]});if(mf){grow((c0[0]-R[0])*U,(-c0[1]-R[1])*U,sw/2);grow((c0[0]+R[0])*U,(-c0[1]+R[1])*U,sw/2);}else grow(c0[0]*U,-c0[1]*U,Math.max(R[0],R[1])*U+sw);return;}
       const pts=[];for(let q=0;q<96;q++){const a=q/96*2*Math.PI;pts.push(TX([cur[0]+rx*Math.cos(a),cur[1]+ry*Math.sin(a)]));}
       pts.forEach(p=>grow(p[0]*U,-p[1]*U,sw));shapes.push({k:'p',pts});
     };
@@ -6956,7 +7067,7 @@ function tikzToSvg(src){
     const shapes=[];
     let conn=null;
     const rel=()=>ref||[0,0];
-    const pushPt=(op,pts)=>{pts=pts.map(TX);if(!sp){sp={ops:[]};subs.push(sp);}sp.ops.push({op,pts});pts.forEach(p=>grow(p[0]*U,-p[1]*U,sw));};
+    const pushPt=(op,pts)=>{pts=pts.map(TX);if(!sp){sp={ops:[]};subs.push(sp);}sp.ops.push({op,pts});if(!o.inside)pts.forEach(p=>grow(p[0]*U,-p[1]*U,sw));};
 
     function goTo(p,c){
       if(c==null||c==='move'){sp=null;pushPt('M',[p]);start=p;}
@@ -7009,7 +7120,8 @@ function tikzToSvg(src){
       else if(m=rest.match(/^circle\b/)){
         i+=6;ws();let rx,ry;
         if(body[i]==='['){const e=matchEnd(body,i,'[',']');const op=body.slice(i+1,e);i=e+1;ws();
-          const mm=op.match(/radius\s*=\s*([^,]+)/);if(!mm)fail('circle 選項不支援');rx=ry=ev(mm[1]);}
+          const mm=op.match(/radius\s*=\s*([^,]+)/);if(!mm)fail('circle 選項不支援');rx=ry=ev(mm[1]);
+          const my=mf&&/y radius\s*=\s*([^,]+)/.exec(op);if(my)ry=ev(my[1]);}
         else if(body[i]==='('){const e=matchEnd(body,i,'(',')');const inner=body.slice(i+1,e);i=e+1;rx=ry=ev(inner);}
         else fail('circle 缺半徑');
         if(!cur)fail('circle 沒有圓心');
@@ -7025,6 +7137,11 @@ function tikzToSvg(src){
         if(body[i]==='['){
           const s0=i,e=matchEnd(body,i,'[',']');const kv={};i=e+1;
           splitTop(body.slice(s0+1,e),',').forEach(x=>{const q=x.indexOf('=');if(q>0)kv[x.slice(0,q).trim().replace(/\s+/g,' ')]=x.slice(q+1).trim();});
+          if(mf){ /* 圓弧、橢圓弧都用折線畫 */
+            const rx=ev(kv.radius||kv['x radius']),ry=ev(kv.radius||kv['y radius']),a0=ev(kv['start angle'])*Math.PI/180,a1=ev(kv['end angle'])*Math.PI/180,c=[cur[0]-rx*Math.cos(a0),cur[1]-ry*Math.sin(a0)];
+            for(let q=1;q<=60;q++){const t=a0+(a1-a0)*q/60;goTo([c[0]+rx*Math.cos(t),c[1]+ry*Math.sin(t)],'--');}
+            continue;
+          }
           const rr=kv.radius||(kv['x radius']&&kv['x radius']===kv['y radius']?kv['x radius']:null);
           if(!rr)fail('arc 只支援 radius（圓弧）');r=ev(rr);
           if(kv['start angle']!=null)a=ev(kv['start angle']);if(kv['end angle']!=null)b=ev(kv['end angle']);
@@ -7078,7 +7195,7 @@ function tikzToSvg(src){
           const re=new RegExp('\\\\'+(po.pv||'x')+'(?![A-Za-z])','g');
           for(let q=0;q<n;q++){
             const xv=dom[0]+(dom[1]-dom[0])*q/(n-1);const sub=z=>z.replace(re,'('+xv+')');
-            try{const px=ev(sub(ex[0])),py=ev(sub(ex[1]));if(Math.abs(px)>1e4||Math.abs(py)>1e4)P.push(null);else P.push([px,py]);}
+            try{const px=ev(sub(ex[0])),py=ev(sub(ex[1]));if(Math.abs(px)>1e4||Math.abs(py)>1e4)P.push(null);else P.push(mf?[px*mf.v[0][0]+py*mf.v[1][0],px*mf.v[0][1]+py*mf.v[1][1]]:[px,py]);}
             catch(err){if(/算式不是數字/.test(err.message))P.push(null);else throw err;}
           }
         }else fail('plot 格式不支援（只支援函數或 coordinates）');
@@ -7093,6 +7210,14 @@ function tikzToSvg(src){
       else fail('不支援的指令：'+rest.slice(0,12));
     }
 
+    if(mf&&o.inside){ /* 斜線塗色：只畫落在區域裡的部分（不用 clipPath，量圖的大小才會準） */
+      subs.forEach(sb=>{const p=sb.ops.flatMap(q=>q.pts);if(p.length===2)mfInside(p[0],p[1],o.inside).forEach(([a,b])=>{const A=PX(...a),B=PX(...b);grow(A[0],A[1]);grow(B[0],B[1]);els.push('<path d="M'+f2(A[0])+' '+f2(A[1])+'L'+f2(B[0])+' '+f2(B[1])+'" fill="none" stroke="'+strokeC+'" stroke-width="'+f2(sw)+'"/>');});});
+      return;
+    }
+    if(mf&&cmd==='fill'&&!shapes.length){ /* 塗色區域：多圈時中間挖空，要合成一條路徑 */
+      emit('<path d="'+subs.map(sb=>'M'+sb.ops.flatMap(q=>q.pts).map(p=>PX(...p).map(f2).join(' ')).join('L')+'Z').join('')+'" fill="'+fillC+'" fill-rule="'+(o.eo?'evenodd':'nonzero')+'" stroke="none"/>');
+      return;
+    }
     if(doDraw||doFill){
       const arrowC=strokeC;
       subs.forEach(sb=>{
@@ -7106,8 +7231,11 @@ function tikzToSvg(src){
           if(o.aE){const t=pl[pl.length-1];let pv=pl[pl.length-2];if(last.op==='C')pv=PX(last.pts[1][0],last.pts[1][1]);tail=[t,pv];}
           if(o.aS){const t=pl[0];let nx=pl[1];if(sb.ops[1]&&sb.ops[1].op==='C')nx=PX(sb.ops[1].pts[0][0],sb.ops[1].pts[0][1]);head=[t,nx];}
         }
+        const cut=(p,e)=>{const l=Math.hypot(e[0][0]-e[1][0],e[0][1]-e[1][1]),c=o.tip.open?sw/2:o.tip.L-o.tip.I-.4;return l>c?[p[0]-(e[0][0]-e[1][0])/l*c,p[1]-(e[0][1]-e[1][1])/l*c]:p;};
         sb.ops.forEach((op,k)=>{
           let pts=op.pts.map(p=>PX(p[0],p[1]));
+          if(mf&&o.tip){if(head&&k===0)pts=[cut(pts[0],head)];if(tail&&k===sb.ops.length-1&&op.op==='L')pts=[cut(pts[0],tail)];}
+          else
           if(k===sb.ops.length-1&&tail&&op.op==='L'){const L=Math.hypot(tail[0][0]-tail[1][0],tail[0][1]-tail[1][1]);if(L>9){const ux=(tail[0][0]-tail[1][0])/L,uy=(tail[0][1]-tail[1][1])/L;pts=[[pts[0][0]-ux*5.5,pts[0][1]-uy*5.5]];}}
           if(k===1&&head&&op.op==='L'&&sb.ops[0].op==='M'){}
           if(op.op==='M')d+='M'+f2(pts[0][0])+' '+f2(pts[0][1]);
@@ -7118,6 +7246,7 @@ function tikzToSvg(src){
         });
         const attr=' fill="'+(doFill?fillC:'none')+'"'+(doFill&&o.op!=null?' fill-opacity="'+o.op+'"':'')+(doDraw?' stroke="'+strokeC+'" stroke-width="'+sw+'" stroke-linejoin="round" stroke-linecap="'+(o.cap||'round')+'"'+(o.dash?' stroke-dasharray="'+o.dash+'"':''):' stroke="none"');
         emit('<path d="'+d+'"'+attr+'/>');
+        if(mf&&o.tip){[tail,head].forEach(e=>{if(e)emit(mfArrow(o.tip,e[0][0],e[0][1],e[0][0]-e[1][0],e[0][1]-e[1][1],arrowC,sw));});return;}
         if(tail)emit(arrowPoly(tail[0][0],tail[0][1],tail[0][0]-tail[1][0],tail[0][1]-tail[1][1],arrowC));
         if(head)emit(arrowPoly(head[0][0],head[0][1],head[0][0]-head[1][0],head[0][1]-head[1][1],arrowC));
       });
@@ -7148,6 +7277,11 @@ function tikzToSvg(src){
     let m=t.match(/^\\clip\b\s*(\[(?:[^\[\]]|\[[^\]]*\])*\])?\s*([\s\S]*)$/);
     if(m){
       const oc=parseOpts(m[1]?m[1].slice(1,-1):'',base),TT=oc.T||MI;curInv=oc.T?invM(TT):null;
+      if(mf){ /* 多邊形，可以有好幾圈 */
+        const loops=[[]],q=m[2];
+        for(let k=0;k<q.length;k++){if(q[k]==='('){const e=matchEnd(q,k,'(',')');loops[loops.length-1].push(coordOf(q.slice(k+1,e)));k=e;}else if(q.startsWith('cycle',k)){loops.push([]);k+=4;}}
+        base.inside=loops.filter(l=>l.length>2);return;
+      }
       const mm=m[2].trim().match(/^\(([^()]*)\)\s*rectangle\s*\(([^()]*)\)$/);
       if(!mm)fail('\\clip 只支援 (座標) rectangle (座標)');
       const a=coordOf(mm[1]),b=coordOf(mm[2]);
@@ -7232,7 +7366,7 @@ function tikzPicOnly(f){
 
 // © math.epi
 function tikzStandalone(f){
-  const body=String(f.body||'').split('\n').map(l=>l.replace(/(^|[^\\])%.*$/,'$1')).join('\n').trim();
+  const body=String(mfView(f).body||'').split('\n').map(l=>l.replace(/(^|[^\\])%.*$/,'$1')).join('\n').trim();
   const libs=[...new Set(TIKZ_LIBS.split(',').concat(f.libs||[]))].join(',');
   const needVv=/\\vv(?![a-zA-Z])/.test(body),cjk=/[\u3000-\u9fff\uff00-\uffef]/.test(body);
   return ['%!TEX program = xelatex','\\documentclass[tikz,border=5pt]{standalone}','\\usepackage{amsmath,amssymb}',
@@ -7265,10 +7399,73 @@ function figEnsureSvg(f){
   if(!f||f.kind==='image'||f.svg||!f.body)return;
   try{const s=tikzToSvg(f.body);if(s){f.svg=s;FIGWHY.delete(f);}else FIGWHY.set(f,'沒有可畫的內容');}catch(e){FIGWHY.set(f,e.message||'未知原因');}
 }
+/* ====== 畫數學圖形：數學繪圖工具的視窗 © math.epi ======
+   工具是另一個網頁（MATHFIG_URL），放在 iframe 裡用 postMessage 交換資料，只收這個視窗、這個網址送來的訊息 */
+const MF_WAIT=20000; // 等工具打開的時間（毫秒）
+/* 工具送回的內容 → 圖庫的一張圖；內容不對時傳回 null */
+function mfFromSave(m){
+  const str=v=>typeof v==='string'?v:'',teacher=str(m.tikz),student=str(m.tikzStudent)||teacher,ok=t=>t.length<400000&&/^\s*\\begin\{tikzpicture\}[\s\S]*\\end\{tikzpicture\}\s*$/.test(t);
+  if(!ok(teacher)||!ok(student))return null;
+  const a=parseTikzText(student),b=parseTikzText(teacher),libs=(Array.isArray(m.libs)?m.libs:[]).map(String).filter(l=>/^[A-Za-z0-9_.\-]+$/.test(l)&&!TIKZ_LIBS.split(',').includes(l)),mf=mfClean({data:m.data,full:b.body!==a.body?b.body:''});
+  return mf&&a.body?{name:str(m.title).trim().slice(0,40)||'數學圖形',body:a.body,svg:'',notes:'',scale:1,libs,mf}:null;
+}
+/* 打開工具。data＝舊圖的條件（新圖不給）；onSave(圖) 在老師按下按鈕後呼叫一次；onQuit 在沒放圖就關掉時呼叫 */
+function mfOpen(data,onSave,onQuit){
+  if(!MATHFIG_URL||document.getElementById('mfDlg'))return;
+  const url=new URL(MATHFIG_URL),back=document.activeElement;let ready=false,timer=0,busy=false;
+  const frame=h('iframe',{title:'數學繪圖工具',allow:'clipboard-write'}),msg=h('span',{}),again=h('button',{type:'button',class:'btn small',hidden:true,onclick:()=>load()},'再試一次'),note=h('div',{class:'mf-note',role:'status'},msg,again);
+  const say=(t,bad)=>{note.hidden=!t;note.classList.toggle('bad',!!bad);msg.textContent=t;again.hidden=!bad||ready;};
+  const fail=()=>{if(!ready)say('打不開畫圖工具，請確認網路後再試一次。講義內容沒有改變，已經放進講義的圖也不受影響。',true);};
+  const load=()=>{ready=false;clearTimeout(timer);timer=setTimeout(fail,MF_WAIT);say('正在打開畫圖工具…');frame.src=url.href;};
+  const close=()=>{clearTimeout(timer);removeEventListener('message',onMsg);removeEventListener('keydown',onKey,true);ov.remove();};
+  const quit=()=>{close();if(onQuit)onQuit();else try{if(back&&back.isConnected)back.focus({preventScroll:true});}catch(e){}};
+  const x=h('button',{class:'btn small',type:'button',id:'mfClose'},'關閉'),ov=h('div',{id:'mfDlg',role:'dialog','aria-modal':'true','aria-label':'畫數學圖形'},h('div',{class:'mf-card'},h('div',{class:'mf-head'},h('b',{},data?'再改這張圖':'畫數學圖形'),x),h('div',{class:'mf-body'},frame,note)));
+  /* 畫到一半時要按兩次才關 */
+  x.onclick=()=>{if(!ready||x.classList.contains('armed'))return quit();x.classList.add('armed');x.textContent='還沒放進講義的圖會不見，再按一次關閉';setTimeout(()=>{x.classList.remove('armed');x.textContent='關閉';},4000);};
+  /* 視窗開著時，快速鍵不會動到後面的講義 */
+  const onKey=e=>{e.stopImmediatePropagation();if(e.key==='Escape'){e.preventDefault();x.click();}};
+  const onMsg=async e=>{
+    if(e.source!==frame.contentWindow||e.origin!==url.origin||!e.data||busy)return;const m=e.data;
+    if(m.type==='math-figure:ready'){ready=true;clearTimeout(timer);say('');frame.contentWindow.postMessage(Object.assign({type:'math-figure:open',label:data?'改好了':'放進講義'},data?{data}:{}),url.origin);frame.focus();}
+    else if(m.type==='math-figure:cancel')quit();
+    else if(m.type==='math-figure:save'){
+      const f=mfFromSave(m);if(!f){say('這張圖的資料不完整，沒有放進講義。請再按一次；還是不行請告訴我們。',true);setTimeout(()=>say(''),6000);return;}
+      busy=true;figEnsureSvg(f);await Promise.race([mfMeasure([f]).catch(()=>{}),new Promise(r=>setTimeout(r,3000))]);
+      if(ov.isConnected){close();onSave(f);}
+    }
+  };
+  /* 網頁載入完還沒有回應，就是打不開（斷線、被擋） */
+  frame.addEventListener('load',()=>{if(!ready){clearTimeout(timer);timer=setTimeout(fail,4000);}});
+  addEventListener('message',onMsg);addEventListener('keydown',onKey,true);document.body.append(ov);x.focus();load();
+}
+function mfAdd(f){const id=state.nextFig++;state.figs.push(Object.assign({id},f));return id;}
+/* 畫一張新圖放進圖庫；use(圖號) 再把它放進欄位 */
+function mfNew(use){mfOpen(null,f=>{HIST.commit();const id=mfAdd(f);use(id);save();renderLib();scheduleOutput();HIST.commit();});}
+/* 再改這張圖：圖號、圖名、位置和大小不變，用到它的地方都換成新的 */
+function mfAgain(f){
+  mfOpen(f.mf.data,n=>{
+    const cur=findFig(f.id);if(!cur)return;HIST.commit();
+    Object.assign(cur,{body:n.body,svg:n.svg,libs:n.libs,mf:n.mf});figTouched(cur);renderLib();HIST.commit();pgFx();
+    const k=figUsage(cur.id);rxNote('已改好圖 '+cur.id+(k>1?'，用到它的 '+k+' 個地方都會換成新的。':'。'));
+  });
+}
+/* 版面上打字時，把圖放在游標所在那一段的後面 */
+function mfHere(){
+  const {id,k,b}=PE,v0=PE.ta.value,a=PE.ta.selectionStart;
+  if(b.hd){rxNote('標題裡不能放圖，請先點一下其他區塊的文字。');return;}
+  pgClose();
+  mfOpen(null,f=>{
+    HIST.commit();const n=mfAdd(f),me='{{fig:'+n+'}}',v=String(b[k]||''),S=figStops(v),to=v===v0?S.find(s=>s>=a):undefined;
+    pgText(b,k,to===undefined||!v.trim()?v.trimEnd()+(v.trim()?'\n':'')+me:figMoveTo(v+'\n'+me,n,to));
+    PG.sel=id+':'+k+':'+n;save();renderLib();clearTimeout(outT);renderOutput();pgMark();HIST.commit();
+  },()=>pgOpen(id,k,a));
+}
+function mfNewBtn(use){return MATHFIG_URL?h('button',{class:'btn primary mf-new',type:'button',title:'選圖形、填條件就畫好：函數、向量、三角形、立體圖形、統計圖…',onclick:()=>mfNew(use)},'畫數學圖形…'):null;}
+function mfAgainBtn(f){return MATHFIG_URL&&f&&f.mf?h('button',{class:'btn small mf-again',type:'button',title:'打開畫圖工具，從上次填的條件接著改',onclick:()=>mfAgain(f)},'再改這張圖…'):null;}
 (function(){
   const FIGTOK=/\{\{fig:(\d+)\}\}/g;
   const clampSc=x=>Math.max(0.4,Math.min(1.6,parseFloat(x)||1));
-  const sameBody=(a,b)=>a.kind!=='image'&&b.kind!=='image'&&a.body.trim()===b.body.trim()&&(a.scale||1)===(b.scale||1);
+  const sameBody=(a,b)=>a.kind!=='image'&&b.kind!=='image'&&a.body.trim()===b.body.trim()&&(a.scale||1)===(b.scale||1)&&mfKey(a)===mfKey(b);
   /* 匯入：圖形資料 JSON、整份或單段 TikZ；相同的圖不重複加入 */
   window.importFigs=function(text){
     text=String(text||'').trim();window.importErr='';
@@ -7291,12 +7488,13 @@ function figEnsureSvg(f){
         if(!x||typeof x.body!=='string'||!x.body.trim()||(x.type!=='handout-figure'&&!x.body.includes('\\')))continue;
         let body=x.body,scale=x.scale,libs=Array.isArray(x.libs)?x.libs.map(String):[];
         if(/\\begin\{tikzpicture\}|\\documentclass/.test(body)){const r=parseTikzText(body);body=r.body;if(r.scale!==1)scale=r.scale;libs=libs.concat(r.libs);}
-        items.push({name:x.name,body,svg:x.svg,scale,libs,notes:x.notes});
+        items.push({name:x.name,body,svg:x.svg,scale,libs,notes:x.notes,mf:x.mf});
       }
     }
     const ids=[];let fresh=0;
     for(const x of items){
       const f={id:0,name:String(x.name||''),body:x.body,svg:cleanSvg(x.svg),notes:String(x.notes||''),scale:clampSc(x.scale),libs:[...new Set((x.libs||[]).filter(Boolean))]};
+      const mf=mfClean(x.mf);if(mf)f.mf=mf;
       const dup=state.figs.find(g=>sameBody(g,f));
       if(dup){ids.push(dup.id);continue;}
       f.id=state.nextFig++;if(!f.name)f.name='圖 '+f.id;
@@ -7319,7 +7517,7 @@ function figEnsureSvg(f){
     rows.forEach(r=>r._ref&&r._ref());
   };
   const detach=(ta,id)=>setVal(ta,ta.value.replace(new RegExp('\\n?\\{\\{fig:'+id+'\\}\\}','g'),'').replace(/^\n+/,''));
-  const thumb=f=>f.kind==='image'?(/^data:image/.test(f.data)?figSrc(f):''):(f.svg?svgUrl(f.svg):'');
+  const thumb=f=>f.kind==='image'?(/^data:image/.test(f.data)?figSrc(f):''):(mfView(f).svg?svgUrl(mfView(f).svg):'');
   /* 圖的位置：和「這題排版」同一份設定，這裡只放最常用的 */
   function sidePick(f,b,key,prev){
     const x={f,k:key,prev},cur=layPos(b,key,x),side=cur==='r'||cur==='l',wk=side?'sideW':'midW';
@@ -7361,7 +7559,7 @@ function figEnsureSvg(f){
         list,
         h('label',{class:'lbl'},'從圖庫選圖（可以放兩張以上）'),sel,
         h('div',{class:'hint'},'圖庫在上方「🖼 圖庫」，可貼上手繪圖轉向量圖的資料、TikZ 或圖檔。'),
-        h('div',{class:'tools-row'},tblBtn,h('button',{type:'button',class:'btn small',onclick:()=>{pasteBox.hidden=!pasteBox.hidden;if(!pasteBox.hidden)paste.focus();}},'貼上圖形／TikZ')),
+        h('div',{class:'tools-row'},mfNewBtn(id=>{const t=ta.isConnected?ta:layTa(b,key);if(t)attachFigs(t,[id]);}),tblBtn,h('button',{type:'button',class:'btn small',onclick:()=>{pasteBox.hidden=!pasteBox.hidden;if(!pasteBox.hidden)paste.focus();}},'貼上圖形／TikZ')),
         pasteBox,drop,conv,msg));
     const ref=()=>{
       const ids=idsIn(ta.value);
@@ -7372,6 +7570,7 @@ function figEnsureSvg(f){
           src?h('img',{src,alt:'圖 '+id}):h('span',{class:'att-ph'},f?'無預覽':'找不到'),
           h('span',{class:'att-nm'},'圖 '+id+(f?'｜'+figTitle(f,b,key):'')),
           f?sidePick(f,b,key,findFig(ids[i-1])):null,
+          mfAgainBtn(f),
           h('button',{type:'button',class:'btn small',title:'從這個欄位移除（圖仍留在圖庫）',onclick:()=>detach(ta,id)},'移除'));
       }));
       const open=state.figs.filter(f=>!ids.includes(String(f.id)));
@@ -7410,10 +7609,10 @@ function figEnsureSvg(f){
         h('button',{type:'button',class:'btn small',onclick:e=>cp(e,tikzPicOnly(f),'tikzpicture')},'複製 tikzpicture'),
         h('button',{type:'button',class:'btn small',onclick:()=>saveFile((f.name||'figure').replace(/[^\w一-鿿-]+/g,'_')+'.tex',tikzStandalone(f),'text/plain').catch(()=>{})},'另存 .tex'),
         h('button',{type:'button',class:'btn small',onclick:e=>cp(e,figData(f),'圖形資料')},'複製圖形資料'),
-        h('a',{class:'btn small',target:'_blank',rel:'noopener',href:FIGS2_URL+figsEdition()},'✦ 用轉換頁修改'));
+        f.mf?null:h('a',{class:'btn small',target:'_blank',rel:'noopener',href:FIGS2_URL+figsEdition()},'✦ 用轉換頁修改'));
       row.after(outs);
       const code=card.querySelector('textarea.code'),pv=card.querySelector('.pv');
-      if(code)code.addEventListener('input',()=>{
+      if(code&&!f.mf)code.addEventListener('input',()=>{
         f.svg='';figEnsureSvg(f);
         pv.replaceChildren(f.svg?h('img',{src:svgUrl(f.svg),alt:'圖 '+f.id}):h('span',{class:'hint'},figWhy(f)));
         f.svg&&hydrateFigs(card);
@@ -7427,7 +7626,7 @@ function figEnsureSvg(f){
     b.textContent=ok?'已複製':'請手動複製';setTimeout(()=>{b.textContent=t0;},1500);
     if(!ok)rxNote('無法自動複製，請改按「另存 .tex」');
   }
-  const figData=f=>JSON.stringify({type:'handout-figure',v:1,name:f.name||'',scale:f.scale||1,libs:f.libs||[],body:f.body,svg:f.svg||'',notes:f.notes||''});
+  const figData=f=>JSON.stringify({type:'handout-figure',v:1,name:f.name||'',scale:f.scale||1,libs:f.libs||[],body:f.body,svg:f.svg||'',notes:f.notes||'',...(f.mf?{mf:f.mf}:{})});
   window.tikzStandaloneFig=f=>tikzStandalone(f);
   /* ---- 接收轉換頁送回的圖 ----
      三個版本（正式／測試／作者）在同一個網站上，共用一條頻道；
@@ -7573,7 +7772,7 @@ function figEnsureSvg(f){
       const go=h('a',{class:'btn primary att-conv',target:'_blank',rel:'noopener',href:FIGS2_URL+figsEdition()},'✦ 手繪圖轉向量圖：前往 Claude版轉換 ↗');
       ta.placeholder='把「手繪圖轉向量圖」複製出來的圖形資料（JSON）貼在這裡；也可以直接貼 TikZ 程式碼（整份文件或只有 tikzpicture）。';
       ta.rows=3;
-      const c1=card('01','加入圖形',[go,p,ta,tr,drop]);
+      const c1=card('01','加入圖形',[...(MATHFIG_URL?[h('div',{class:'tools-row'},mfNewBtn(id=>rxNote('已加入圖 '+id+'，到區塊欄位下方的「附圖／表格」選用。')),h('span',{class:'hint'},'函數、向量、三角形、立體圖形、統計圖…選好圖形、填條件就畫好。'))]:[]),go,p,ta,tr,drop]);
       const c2=card('02','圖庫',[h('div',{class:'hint'},'圖要放進講義，請到區塊欄位下方的「附圖／表格」選用。每張圖可複製完整 TikZ、另存 .tex，或回轉換頁修改。'),list]);
       sec.append(c1,c2);
     }
@@ -8838,7 +9037,7 @@ function toEntry(b){
   for(const id of used){const f=findFig(id);if(f)e.figs.push(JSON.parse(JSON.stringify(f)));}
   return e;
 }
-const sameFig=(a,b)=>['kind','data','body','svg','width','scale','side','sideW','midW','pair','dx','dy','gap','tg','by'].every(k=>a[k]===b[k]);
+const sameFig=(a,b)=>['kind','data','body','svg','width','scale','side','sideW','midW','pair','dx','dy','gap','tg','by'].every(k=>a[k]===b[k])&&mfKey(a)===mfKey(b);
 function fromEntry(e){
   let kind=e.kind;
   if(e.type){
@@ -9131,10 +9330,11 @@ document.addEventListener('DOMContentLoaded',()=>HIST.reset());
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-29 14:12:24';
-const HANDOUT_REV='81';
+const HANDOUT_BUILD='2026-12-29 16:35:20';
+const HANDOUT_REV='82';
 (function(){
 const LOG=[{v:'1.3',items:[
+  ...(MATHFIG_URL?['可以直接畫數學圖形：在欄位下方的「附圖／表格」、圖庫，或「功能」長條的「插入」按「畫數學圖形」，選圖形、填條件，再按「放進講義」。有函數（含塗色、分段）、向量、三角形、圓、圓錐曲線、立體圖形、統計圖等。畫好的圖之後可以按「再改這張圖」，從上次填的條件接著改；設成「只印在教師版」的部分，學生版和留白版不會印。原本的圖和舊講義不受影響。']:[]),
   '新增「會用 LaTeX 的老師」開關，在「功能」長條的「LaTeX」。平常是關的：畫面上不會出現指令，工作台還沒有按鈕的指令改用文字說明，內容原樣保留，PDF 不變。打開後可以看 main.tex、改每一欄的原始碼、看小標籤的指令；改壞了按「上一步」就能復原。開關只影響畫面，不會改到講義內容。',
   '版面上方改成「功能」長條：滑到「加區塊、文字、段落與清單、插入」上面就會打開，點一下會固定；可以拖到別的地方。加區塊時可以拖到要放的位置，或點一下再點版面上的藍線。段落清單從游標所在的那一行開始編號；清單裡按 Tab 縮到下一層並換另一種編號，Shift＋Tab 退回。段落和清單旁邊有光點，左右拖就能調縮排，會自動對齊上一層的字，連按兩下恢復預設。舊講義的清單位置不變，調過才會改。',
   '可以直接在右邊的版面上打字：點文字就能改，點算式會打開數學式編輯器，點表格可以直接改格子；粗體、顏色、字級、字型、置中、清單等文字工具在版面上方。Enter 是新的一段，在空的一段再按 Enter 會空出一行的高度，Shift＋Enter 只換行；清單裡按 Enter 接下一項。百分號、底線這些符號直接打就印得出來。左邊的輸入欄照舊，兩邊改的是同一份內容；按「◂ 收起左欄」可以只留版面。舊講義照常打開，沒改到的內容存檔後不變。',
