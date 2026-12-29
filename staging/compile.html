@@ -41,6 +41,7 @@ textarea{width:100%;height:160px;font:12px/1.4 ui-monospace,Menlo,monospace;box-
   <div id="stat">準備中…</div>
   <div id="bar"><i></i></div>
   <div id="sub"></div>
+  <div id="lost" role="alert" hidden style="background:#FFF7ED;color:#8A3B06;border:1px solid #F5C99B;border-radius:8px;padding:8px 12px;margin-top:8px;font-size:14px"></div>
   <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
     <span id="verBox" style="display:none;gap:6px;align-items:center"><span style="font-size:13px;color:#5B6577">版本：</span><span id="vers" role="group" aria-label="講義版本" style="display:flex;gap:6px"></span></span>
     <button class="btn primary" id="btnGo" type="button" disabled>重新編譯</button>
@@ -53,7 +54,7 @@ textarea{width:100%;height:160px;font:12px/1.4 ui-monospace,Menlo,monospace;box-
 </div>
 <div class="card" id="logCard" hidden><pre id="log"></pre></div>
 <div id="pdf" hidden aria-label="PDF 預覽"></div>
-<footer style="font-size:12px;color:#5B6577;text-align:right;padding:8px 0 18px">本編譯頁使用 TeXlyre-BusyTeX，本頁程式依 <a href="../licenses/AGPL-3.0.txt" target="_blank" rel="noopener">AGPL-3.0-or-later</a> 提供，不附任何擔保。　楷體字型：數位發展部全字庫正楷體（<a href="fonts/SOURCE.txt" target="_blank" rel="noopener">來源與授權</a>）　·　<a href="https://github.com/math-epi/handout" target="_blank" rel="noopener">原始碼</a>　·　<a href="../third-party.html" target="_blank" rel="noopener">第三方元件聲明</a></footer>
+<footer style="font-size:12px;color:#5B6577;text-align:right;padding:8px 0 18px">本編譯頁使用 TeXlyre-BusyTeX，本頁程式依 <a href="../licenses/AGPL-3.0.txt" target="_blank" rel="noopener">AGPL-3.0-or-later</a> 提供，不附任何擔保。　楷體字型：數位發展部全字庫正楷體、補充字型：取自 Noto CJK（<a href="fonts/SOURCE.txt" target="_blank" rel="noopener">來源與授權</a>）　·　<a href="https://github.com/math-epi/handout" target="_blank" rel="noopener">原始碼</a>　·　<a href="../third-party.html" target="_blank" rel="noopener">第三方元件聲明</a></footer>
 </main>
 <script type="module">
 import {BusyTexRunner,XeLatex} from '../wasm/lib/index.js';
@@ -78,7 +79,37 @@ const fontSetup=f=>String.raw`\setmainfont{texgyretermes-regular.otf}[BoldFont=t
 \setCJKsansfont{NotoSansTC-Regular.otf}[BoldFont=NotoSansTC-Bold.otf]
 \setCJKmonofont{NotoSansTC-Regular.otf}
 `;
+/* 補充字型：引擎附的思源宋體、思源黑體是精簡版，沒有「堃、喆、峯」這類字。編完發現有字印不出來，才下載補充字型再編一次；沒有這些字的講義完全不受影響。
+   rare：字 → 是不是英文字型缺的（例如 ≒，要改歸中文字型印） */
+const rare=new Map(),XF=['SerifExtra-Regular.otf','SansExtra-Regular.otf','SansExtra-Bold.otf'];
+const hexOf=c=>'"'+c.codePointAt(0).toString(16).toUpperCase();
+/* 編譯記錄裡印不出來的字。nullfont 是 TikZ 的正常訊息；控制字元、變體選擇符本來就看不到 */
+function missingIn(log){
+  const m=new Map();
+  for(const x of (log||'').matchAll(/Missing character: There is no [^\n]*?\((?:U\+|")([0-9A-Fa-f]{4,6})\) in font ([^\n]*)/g)){
+    const c=String.fromCodePoint(parseInt(x[1],16));if(/^nullfont/.test(x[2])||/[\p{C}\p{Z}\uFE00-\uFE0F]/u.test(c))continue;
+    m.set(c,m.get(c)||!/NotoS|TW-Kai|SerifExtra|SansExtra|STIXTwoMath/.test(x[2]));
+  }
+  return m;
+}
+/* 表情符號補充字型也沒有，不必為它下載 */
+const canTry=c=>{const n=c.codePointAt(0);return n>0x2AF&&!(n>=0x1F000&&n<0x20000);};
+function rareSetup(f,cs){
+  const X=',{[AutoFakeBold=2.5,AutoFakeSlant]{STIXTwoMath-Regular.ttf}}'; // ≒ 等符號思源字型沒有，用數學字型的
+  const S='{[BoldFont=SansExtra-Bold.otf,AutoFakeSlant]{SerifExtra-Regular.otf}}'+X,H='{[BoldFont=SansExtra-Bold.otf,AutoFakeSlant]{SansExtra-Regular.otf}}'+X,K='{[AutoFakeBold=2.5,AutoFakeSlant]{NotoSerifTC-Regular.otf}},{[AutoFakeBold=2.5,AutoFakeSlant]{SerifExtra-Regular.otf}}'+X;
+  const latin=cs.filter(c=>rare.get(c)).map(hexOf);
+  return (latin.length?'\\xeCJKDeclareCharClass{CJK}{'+latin.join(',')+'}\n':'')
+    +'\\setCJKfallbackfamilyfont{\\CJKrmdefault}{'+(f==='kai'?K:f==='hei'?H:S)+'}\n\\setCJKfallbackfamilyfont{\\CJKsfdefault}{'+H+'}\n\\setCJKfallbackfamilyfont{\\CJKttdefault}{'+H+'}\n'
+    +(f?'\\setCJKfallbackfamilyfont{homing}{'+S+'}\n\\setCJKfallbackfamilyfont{hokai}{'+K+'}\n':'')
+    +'\\xeCJKsetup{AutoFallBack=true}\n\\newfontfamily\\hoxmfont[NFSSFamily=hoxm]{'+(f==='hei'?XF[1]:XF[0])+'}\n\\DeclareSymbolFont{hox}{TU}{hoxm}{m}{n}\n';
+}
+/* 算式裡的中文不會自動換字型，所以把這幾個字直接指到補充字型 */
+const rareMath=cs=>'\n'+cs.filter(c=>!rare.get(c)).map(c=>'\\Umathcode'+hexOf(c)+'="0 \\symhox '+hexOf(c)+'\\relax').join('')+'%\n';
 function patchTex(t){
+  const cs=[...rare.keys()].filter(c=>t.includes(c)),s=patchFonts(t);if(!cs.length)return s;
+  return s.replace('\\begin{document}',()=>rareSetup(bodyFont(t),cs)+'\\begin{document}'+rareMath(cs));
+}
+function patchFonts(t){
   // 瀏覽器內沒有系統字型：改用隨附的字型檔
   // 範本只用到外框樣式與跨頁；[most] 會多載入引擎沒有附的套件
   t=t.replace('\\usepackage[most]{tcolorbox}','\\usepackage[skins,breakable]{tcolorbox}');
@@ -102,6 +133,17 @@ async function ensureKai(){
   const gz=await getBytes(new URL('fonts/'+KAI+'.gz',location.href).href,'楷體字型',(g,t)=>sub('全字庫正楷體　'+(g/1e6).toFixed(1)+(t?' / '+(t/1e6).toFixed(1):'')+' MB（第一次比較久）'));
   const b=await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   return [kaiFile={path:KAI,content:new Uint8Array(b)}];
+}
+let rareFiles=null,rareFail=false;
+async function ensureRare(){
+  if(rareFiles)return rareFiles;
+  const out=[];
+  for(const n of XF){
+    stat('講義裡有少用字，正在載入補充字型（'+(out.length+1)+'／'+XF.length+'）…');
+    const gz=await getBytes(new URL('fonts/'+n+'.gz',location.href).href,'補充字型',(g,t)=>sub((g/1e6).toFixed(1)+(t?' / '+(t/1e6).toFixed(1):'')+' MB（三個檔共約 13 MB，第一次比較久）'));
+    out.push({path:n,content:new Uint8Array(await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())});
+  }
+  return rareFiles=out;
 }
 async function ensureEngine(){
   if(!runner){
@@ -154,26 +196,40 @@ function showPdf(bytes,file,ver){
   if(window.opener)window.opener.postMessage({type:'handout-pdf',name:file,pdf:bytes.slice()},openerOrigin||'*');
   const dl=$('btnDl');dl.href=pdfUrl;dl.download=file+'.pdf';dl.textContent='下載 PDF'+(ver?'（'+vName(ver)+'）':'');dl.style.display='';
 }
+/* 補充字型也沒有的字，列出來提醒，免得印出去才發現 */
+function showLost(cs){const e=$('lost');e.hidden=!cs.length;e.textContent=cs.length?'⚠ 這 '+cs.length+' 個字印不出來，PDF 裡會是空白或方框，'+(rareFail?'因為補充字型沒有載入成功，請按「重新編譯」再試一次：':'請換別的字：')+cs.slice(0,40).map(c=>c+'（U+'+hexOf(c).slice(1)+'）').join('、')+(cs.length>40?'…':''):'';}
 async function go(reuse){
   if(busy)return;
   const ver=cur,text=$('tex').value,old=reuse===true&&done.get(text);
   $('btnDl').style.display='none';showN++;$('pdf').hidden=true;
-  if(old){const o=document.getElementById('errSum');if(o)o.remove();$('logCard').hidden=true;$('log').textContent=old.log;$('btnLog').style.display='';showPdf(old.pdf,outName(ver),ver);bar(100);stat('完成 ✓（'+vName(ver)+'，剛才編好的）');sub('內容沒有改，直接顯示剛才編好的 PDF。要再編一次請按「重新編譯」。');return;}
-  busy=true;verSync();{const o=document.getElementById('errSum');if(o)o.remove();} $('btnGo').disabled=true;$('logCard').hidden=true;$('btnLog').style.display='none';
+  if(old){const o=document.getElementById('errSum');if(o)o.remove();$('logCard').hidden=true;$('log').textContent=old.log;showLost(old.lost);$('btnLog').style.display='';showPdf(old.pdf,outName(ver),ver);bar(100);stat('完成 ✓（'+vName(ver)+'，剛才編好的）');sub('內容沒有改，直接顯示剛才編好的 PDF。要再編一次請按「重新編譯」。');return;}
+  busy=true;verSync();showLost([]);{const o=document.getElementById('errSum');if(o)o.remove();} $('btnGo').disabled=true;$('logCard').hidden=true;$('btnLog').style.display='none';
   try{
     await ensureEngine();
     const extra=usesKai(text)?await ensureKai():[];
-    const src=patchTex(text);
-    stat('編譯中…'+(ver?'（'+vName(ver)+'）':''));sub('通常 10～30 秒。');bar(85);
-    const t0=performance.now();
-    const x=new XeLatex(runner);
-    let r=await x.compile({input:src,additionalFiles:[...files,...extra,...imgs]});
-    /* 總頁數（LastPage）需要第二次編譯才會出現；引擎沒有自動補跑時，再編一次並帶上 aux */
-    if(r.success&&/Rerun to get|undefined references/.test(r.log||''))r=await x.compile({input:src,rerun:true,additionalFiles:[...files,...extra,...imgs]});
+    const run=async()=>{
+      const src=patchTex(text),all=[...files,...extra,...([...rare.keys()].some(c=>text.includes(c))?await ensureRare():[]),...imgs];
+      stat('編譯中…'+(ver?'（'+vName(ver)+'）':''));sub('通常 10～30 秒。');bar(85);
+      const x=new XeLatex(runner);
+      let r=await x.compile({input:src,additionalFiles:all});
+      /* 總頁數（LastPage）需要第二次編譯才會出現；引擎沒有自動補跑時，再編一次並帶上 aux */
+      if(r.success&&/Rerun to get|undefined references/.test(r.log||''))r=await x.compile({input:src,rerun:true,additionalFiles:all});
+      return r;
+    };
+    const t0=performance.now();rareFail=false;
+    let r=await run();
+    /* 有字印不出來：載入補充字型再編一次。補充字型下載或編譯失敗時，保留第一次的結果 */
+    const add=[...missingIn(r.log)].filter(([c])=>!rare.has(c)&&canTry(c)&&text.includes(c));
+    if(r.success&&r.pdf&&add.length){
+      for(const [c,l] of add)rare.set(c,l);
+      let r2=null;try{r2=await run();}catch(e){console.error(e);rareFail=true;}
+      if(r2&&r2.success&&r2.pdf)r=r2;else for(const [c] of add)rare.delete(c);
+    }
     lastLog=r.log||'';
     const sec=((performance.now()-t0)/1000).toFixed(1);
     if(r.success&&r.pdf){
-      done.set(text,{pdf:r.pdf,log:lastLog.slice(-20000)});
+      const lost=[...missingIn(lastLog).keys()];
+      if(!rareFail)done.set(text,{pdf:r.pdf,log:lastLog.slice(-20000),lost});showLost(lost);
       showPdf(r.pdf,outName(ver),ver);
       bar(100);stat('完成 ✓（'+(ver?vName(ver)+'，':'')+'編譯 '+sec+' 秒）');sub('PDF 檔 '+(r.pdf.length/1024).toFixed(0)+' KB，用 XeLaTeX 編譯，和 Overleaf 同一套排版引擎。');
     }else{
