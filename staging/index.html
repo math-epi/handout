@@ -318,9 +318,9 @@ html.bodyfont .pv-paper .pv-sf svg text[font-family="serif"]{font-family:'Noto S
 .ordbar .rtopt{display:inline-flex;gap:6px;align-items:center;font-size:13px;cursor:pointer}
 .ordbar .rtopt input{width:auto}
 /* 右邊預覽：可以點，點了左邊會跳到對應位置；目前編輯的區塊會標出來 */
-#pvHost [data-pb],#pvHost [data-ph]{cursor:pointer}
-#pvHost [data-pb]:hover,#pvHost [data-ph]:hover{outline:2px solid color-mix(in srgb,var(--accent) 28%,transparent);outline-offset:1px}
-#pvHost .pcur,#pvHost .pcur:hover{outline:3px solid var(--pk,var(--accent));outline-offset:2px}
+#pvHost [data-ph]:not(.pgv){cursor:pointer}#pvHost [data-pb]{cursor:text}#pvHost :is(.hd,.ttl,.pv-tab,.pv-ans,.pv-hidden,.pv-break){cursor:pointer}body.noedit #pvHost :is(.hd,.ttl,.pv-tab,.pv-ans,.pv-hidden,.pv-break){cursor:default}
+#pvHost [data-ph]:not(.pgv):hover{outline:2px solid color-mix(in srgb,var(--accent) 28%,transparent);outline-offset:1px}
+/* 選到的區塊只在框外左邊亮一條線，框本身和印出來的一樣（左欄收起或打開都相同） */
 #pvHost .pv-concept{--pk:var(--pc)}
 #pvHost .pv-example,#pvHost .pv-solution{--pk:var(--pe)}
 #pvHost .pv-practice,#pvHost .pv-psol{--pk:var(--pp)}
@@ -346,9 +346,8 @@ html.bodyfont .pv-paper .pv-sf svg text[font-family="serif"]{font-family:'Noto S
 .rtv .rtm:hover{background:color-mix(in srgb,var(--kc,var(--accent)) 12%,transparent);outline:1px solid color-mix(in srgb,var(--kc,var(--accent)) 60%,transparent)}
 .blk.phov{box-shadow:0 0 0 2px color-mix(in srgb,var(--kc) 45%,transparent)}
 /* 預覽：目前/懸停的區塊用該區塊的顏色，並加色塊與左側粗線 */
-#pvHost [data-pb]:hover,#pvHost [data-ph]:hover{outline:2px solid color-mix(in srgb,var(--pk,var(--accent)) 45%,transparent)}
-#pvHost .pcur,#pvHost .pcur:hover{outline:3px solid var(--pk,var(--accent));box-shadow:-7px 0 0 var(--pk,var(--accent));background-image:linear-gradient(color-mix(in srgb,var(--pk,var(--accent)) 11%,transparent),color-mix(in srgb,var(--pk,var(--accent)) 11%,transparent))}
-#pvHost .pvhov{outline:2px dashed var(--pk,var(--accent));outline-offset:2px}
+#pvHost [data-pb]:not(.pgv):not([data-pb] [data-pb]):hover,#pvHost .pvhov{box-shadow:-5px 0 0 #fff,-8px 0 0 #0AA5E855}
+#pvHost .pcur:not(.pgv):not(.pcur .pcur),#pvHost [data-pb]:not(.pgv):has(.pgv):not([data-pb] [data-pb]){box-shadow:-5px 0 0 #fff,-8px 0 0 #0AA5E8!important}
 /* ====== 直接顯示排版效果、視窗、專注寫講義 ====== */
 .rte{cursor:text;outline:none;min-height:96px;max-height:max(240px,62vh);overflow-y:auto}
 .rte:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(60,110,200,.18)}
@@ -437,7 +436,7 @@ body.rt-raw .rtv{display:none}
 .pgv .zw{display:none}.pgv .deco{user-select:none;-webkit-user-select:none}
 .pgv.empty::before{content:attr(data-ph);color:#9aa3b2;position:absolute;pointer-events:none;font-size:13px}
 .pgv .rtm:not(.gl):not(.tbl){-webkit-user-select:all;user-select:all}
-.pgv .rtm[data-raw^="$"],.pgv .laychip,.pgv .ptbl{cursor:pointer;border-radius:4px}
+.pgv .rtm[data-raw^="$"],.pgv .laychip{cursor:pointer;border-radius:4px}
 .pgv .rtm[data-raw^="$"]:hover,.pgv .laychip:hover,.pgv .ptbl:hover{background:rgba(10,165,232,.1);box-shadow:0 0 0 1px rgba(10,165,232,.45)}
 .pgv .rtd{display:block}.pgv .vsp{display:block;border-radius:4px}.pgv .vsp:hover{background:rgba(10,165,232,.1)}
 .pv-item>.ct>p:first-of-type{margin-top:0}
@@ -446,7 +445,6 @@ body.rt-raw .rtv{display:none}
 .pgv p:has(>.ln:last-child>.aft:last-child){margin-bottom:0}
 .pgv .arm{outline:2px solid #DC2626;outline-offset:2px;border-radius:4px}
 .pgv .pv-opts.m .oc{white-space:nowrap}.pgv .rtf.pv-al{white-space:pre-wrap}
-#pvHost [data-pb].pcur:has(.pgv),#pvHost [data-pb]:hover:has(.pgv){outline:1px solid color-mix(in srgb,#0AA5E8 60%,transparent);outline-offset:3px;box-shadow:none;background-image:none}
 body.noedit .layout{grid-template-columns:minmax(0,1fr)}body.noedit .col-edit,body.noedit .rzh{display:none}
 /* ---- LaTeX 開關 ---- */
 body:not(.texon) .texonly,body:not(.texon) #outTabs,body:not(.texon) .rtopt:has(#rtToggle),body:not(.texon) .mm-modes button[data-m=text]:not([aria-pressed=true]):not(.on),body:not(.texon) #mmLx{display:none!important}
@@ -9330,10 +9328,11 @@ document.addEventListener('DOMContentLoaded',()=>HIST.reset());
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-29 16:35:20';
-const HANDOUT_REV='82';
+const HANDOUT_BUILD='2026-12-29 17:48:57';
+const HANDOUT_REV='83';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '在版面上打字時，游標改成直線；縮排的光點上是左右箭頭。選到的區塊改成在框外左邊亮一條藍線，框本身和印出來的一樣，左欄收起或打開都相同。',
   ...(MATHFIG_URL?['可以直接畫數學圖形：在欄位下方的「附圖／表格」、圖庫，或「功能」長條的「插入」按「畫數學圖形」，選圖形、填條件，再按「放進講義」。有函數（含塗色、分段）、向量、三角形、圓、圓錐曲線、立體圖形、統計圖等。畫好的圖之後可以按「再改這張圖」，從上次填的條件接著改；設成「只印在教師版」的部分，學生版和留白版不會印。原本的圖和舊講義不受影響。']:[]),
   '新增「會用 LaTeX 的老師」開關，在「功能」長條的「LaTeX」。平常是關的：畫面上不會出現指令，工作台還沒有按鈕的指令改用文字說明，內容原樣保留，PDF 不變。打開後可以看 main.tex、改每一欄的原始碼、看小標籤的指令；改壞了按「上一步」就能復原。開關只影響畫面，不會改到講義內容。',
   '版面上方改成「功能」長條：滑到「加區塊、文字、段落與清單、插入」上面就會打開，點一下會固定；可以拖到別的地方。加區塊時可以拖到要放的位置，或點一下再點版面上的藍線。段落清單從游標所在的那一行開始編號；清單裡按 Tab 縮到下一層並換另一種編號，Shift＋Tab 退回。段落和清單旁邊有光點，左右拖就能調縮排，會自動對齊上一層的字，連按兩下恢復預設。舊講義的清單位置不變，調過才會改。',
