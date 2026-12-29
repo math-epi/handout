@@ -645,6 +645,8 @@ body.fx-open #floatAdd,body.fx-open #wTag,body.fx-open .wtag{display:none!import
 .brow{border:1px solid #d7dce5;border-radius:8px;padding:8px;margin:8px 0;display:flex;flex-direction:column;gap:4px}.bmeta,.bact,.bfoot{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.bex{font-size:13px;overflow-wrap:anywhere}
 .bankcard{margin:0;border-radius:0 0 12px 12px;padding:12px 16px}
 #updBar{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);z-index:100000;display:flex;gap:10px;align-items:center;background:#fff;color:#1f2430;border:1px solid #c9d1e0;border-top:4px solid #1e407c;border-radius:10px;padding:10px 14px;box-shadow:0 8px 30px rgba(0,0,0,.25);max-width:calc(100vw - 24px)}
+#autoBar{position:fixed;left:50%;bottom:140px;transform:translateX(-50%);z-index:100000;display:flex;gap:10px;align-items:center;background:#fff;color:#1f2430;border:1px solid #c9d1e0;border-top:4px solid #1e407c;border-radius:10px;padding:10px 14px;box-shadow:0 8px 30px rgba(0,0,0,.25);max-width:calc(100vw - 24px)}
+.findlist{display:flex;flex-direction:column;gap:8px;margin:10px 0}.finditem{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:8px 10px}.findtxt{flex:1;min-width:0}.findtxt b{overflow-wrap:anywhere}.findpeek{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .boxset .boxrow{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;border-top:1px dashed var(--line);padding-top:8px}
 .boxset .boxrow b{flex:0 0 100%;font-size:13px}
 .boxset .boxrow label{display:flex;align-items:center;gap:4px;font-size:12px}
@@ -1048,8 +1050,233 @@ $$\left(\sum_{i=1}^{n} a_i^2\right)\left(\sum_{i=1}^{n} b_i^2\right) \ge \left(\
 
 /* ============ 狀態與儲存 ============ */
 const KEY='handout-staging-v1';
-let state=null;
-try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&o.v===1&&o.cfg&&Array.isArray(o.blocks))state=o;}}catch(e){}
+/* ============ 自動暫存：每份講義各存各的（做法比照考卷排版工作台）© math.epi ============
+   同一份內容存三個地方：
+     sessionStorage  這個分頁自己的。重新整理、瀏覽器恢復分頁時用，別的分頁碰不到。
+     localStorage    全部分頁共用一格（KEY），放最後修改的那份。新開的分頁用；內容和舊版相同，退回舊版也讀得到。
+     IndexedDB       每份講義一格。分頁關掉、或在同一個分頁換成別份以後，到「開啟舊檔」→「找回講義」拿得回來。
+   前兩處旁邊的 MARK 記著內容屬於哪一格、什麼時候改的，和內容的檢查碼 h。檢查碼不合，表示內容是舊版程式（v1.3.92 以前）寫的，
+   要蓋掉它之前先另外留底（oldKeep）。big＝內容太大放不進去，要到那一格去讀。
+   開著的分頁用 navigator.locks 占住自己那一格：複製出來的分頁占不到，就換新的一格，不會互相蓋掉。 */
+const AUTO=(()=>{
+  const MARK=KEY+'-slot',DB=KEY+'-slots',KEEP=20,WAIT=1500,RELAY=/^#fig=/.test(location.hash)||!!window.opener;
+  const area=n=>{try{return window[n];}catch(e){return null;}},TAB=area('sessionStorage'),ALL=area('localStorage');
+  let doc={id:'',ready:null,free:null},from=null,read0='',chg=0,exp=0,last='',live=false,timer=0,typed=false,fromFile=false,oldLast='',oldT=0,newer='';
+  const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  const hash=t=>{let a=2166136261;for(let i=0;i<t.length;i++)a=Math.imul(a^t.charCodeAt(i),16777619);return t.length.toString(36)+'.'+(a>>>0).toString(36);};
+  const parse=t=>{try{const o=JSON.parse(t);return o&&o.v===1&&o.cfg&&Array.isArray(o.blocks)?o:null;}catch(e){return null;}};
+  /* old：有內容，但不是新版寫的 */
+  function read(A){
+    try{
+      const text=A.getItem(KEY)||'';let m=null;try{m=JSON.parse(A.getItem(MARK));}catch(e){}
+      return m&&m.h===hash(text)?{text,id:m.id||'',chg:+m.chg||0,exp:+m.exp||0,big:!!m.big}:{text,id:'',chg:0,exp:0,big:false,old:!!text};
+    }catch(e){return {text:'',id:'',chg:0,exp:0,big:false};}
+  }
+  const mark=(A,h,big)=>A.setItem(MARK,JSON.stringify(Object.assign({id:doc.id,chg,exp,h},big?{big:1}:{})));
+  /* 放不下就清掉（自己的）或留著原本的（共用的），並記下要到哪一格去讀 */
+  function writeTab(text,h){
+    try{TAB.setItem(KEY,text);mark(TAB,h);return true;}catch(e){try{TAB.removeItem(KEY);mark(TAB,hash(''),true);}catch(_){}return false;}
+  }
+  function writeAll(text,h){
+    oldKeep();
+    try{ALL.setItem(KEY,text);mark(ALL,h);return true;}catch(e){try{mark(ALL,hash(ALL.getItem(KEY)||''),true);}catch(_){}return false;}
+  }
+  /* ---- IndexedDB ---- */
+  const run=(mode,fn)=>new Promise((ok,no)=>{
+    const t=setTimeout(()=>no(new Error('timeout')),8000),fail=e=>{clearTimeout(t);no(e);},rq=indexedDB.open(DB,1);
+    rq.onupgradeneeded=()=>rq.result.createObjectStore('s',{keyPath:'id'});
+    rq.onerror=()=>fail(rq.error);
+    rq.onsuccess=()=>{
+      const db=rq.result,tx=db.transaction('s',mode),out=fn(tx.objectStore('s'));
+      tx.oncomplete=()=>{clearTimeout(t);db.close();ok(out&&out.result);};
+      tx.onerror=tx.onabort=()=>{db.close();fail(tx.error);};
+    };
+  });
+  const all=()=>run('readonly',s=>s.getAll()),get=id=>run('readonly',s=>s.get(id));
+  /* 占住一格直到分頁關掉或換成別份；重新整理時舊頁面可能慢一點才放開，所以等一下 */
+  const lockOf=id=>DB+'-'+id;
+  const hold=(d,id)=>!navigator.locks?Promise.resolve(true):new Promise(res=>{
+    const c=new AbortController(),t=setTimeout(()=>c.abort(),WAIT);
+    navigator.locks.request(lockOf(id),{signal:c.signal},()=>{clearTimeout(t);res(true);return new Promise(r=>{d.free=r;});}).catch(()=>{clearTimeout(t);res(false);});
+  });
+  /* ---- 一格的內容 ---- */
+  const filled=st=>st.blocks.filter(b=>!isBlank(b));
+  const same=st=>JSON.stringify([st.cfg.hdrLeft,st.blocks.map(b=>['kind','title','body','ans','sol','psol'].map(k=>b[k]||''))]);
+  let sample='';
+  /* 空白的、沒改過的範例不用留 */
+  const worth=st=>filled(st).length>0&&same(st)!==(sample=sample||same(migrateState(defaultState())));
+  const titleOf=st=>cleanName(st.fileName)||cleanName(st.cfg.hdrLeft)||'講義';
+  const record=(st,data,c,x)=>{const L=filled(st),b=L[0];return {id:'',chg:c,exp:x,title:titleOf(st),n:L.length,peek:b?plainTitle(b.title||b.body||'',60):'',data};};
+  const waiting=new Map();let queue=Promise.resolve(false),okLast=false;
+  function put(text){
+    const d=doc;if(!worth(state))return Promise.resolve(false);
+    waiting.set(d,record(state,text,chg,exp));
+    return queue=queue.then(async()=>{
+      const r=waiting.get(d);if(!r)return okLast;
+      await d.ready;if(waiting.get(d)!==r)return okLast;
+      waiting.delete(d);r.id=d.id;
+      try{await run('readwrite',s=>s.put(r));okLast=true;}catch(e){okLast=false;}
+      return okLast;
+    });
+  }
+  const warn=on=>{const w=document.getElementById('saveWarn');if(w)w.hidden=!on;};
+  /* 立刻暫存。傳回 Promise：重新整理以後讀得到才是 true */
+  function now(exported){
+    clearTimeout(timer);timer=0;
+    if(!live)return Promise.resolve(true);
+    const text=JSON.stringify(state);
+    if(text===last&&!exported&&!fromFile)return Promise.resolve(true);
+    chg=Math.max(Date.now(),chg+1);if(exported||fromFile)exp=chg;fromFile=false;last=text;
+    const h=hash(text),a=writeTab(text,h),b=writeAll(text,h),p=put(text).then(ok=>{const good=a||b||ok;if(last===text)warn(!good);return good;});
+    if(a||b)warn(false);
+    return p;
+  }
+  /* ---- 還開著舊版的分頁 ---- */
+  /* 同一份接著改：標題相同，而且最多一個區塊不同。其他都當成不同的講義，寧可多留一份 */
+  function oldSame(a,b){
+    if(titleOf(a)!==titleOf(b))return false;
+    const f=st=>filled(st).map(x=>JSON.stringify(['kind','title','body','ans','sol','psol'].map(k=>x[k]||''))),A=f(a),B=f(b);
+    if(A.filter(x=>!B.includes(x)).length>1||B.filter(x=>!A.includes(x)).length>1)return false;
+    if(A.some(x=>B.includes(x)))return true;
+    const [p,q]=[A[0]||'',B[0]||''];let i=0;while(i<p.length&&p[i]===q[i])i++;
+    return i*2>=Math.min(p.length,q.length);
+  }
+  /* 替舊版分頁寫進共用那一格的講義留底。要在蓋掉以前呼叫：內容當場讀好，寫入可以慢一點 */
+  function oldKeep(){
+    const o=read(ALL);if(!o.old||o.text===read0||o.text===oldLast)return;
+    let st=parse(o.text);if(!st)return;st=migrateState(st);if(!worth(st))return;
+    oldLast=o.text;const rec=record(st,o.text,Date.now(),0);
+    const go=async()=>{
+      const L=await all();if(L.some(r=>r.data===rec.data))return;
+      const was=L.find(r=>r.id.startsWith('old-')&&oldSame(migrateState(JSON.parse(r.data)),st));
+      rec.id=was?was.id:'old-'+newId();if(was&&was.told)rec.told=true;
+      await run('readwrite',s=>s.put(rec));
+      if(!was)tell('有一份講義是舊版網頁存的，已經另外留底。');
+    };
+    (navigator.locks?navigator.locks.request(DB+'-old',go):go()).catch(()=>{oldLast='';});
+  }
+  /* ---- 開網頁 ---- */
+  /* 先用這個分頁自己的，沒有才用最後修改的那份 */
+  function load(){
+    const t=read(TAB),a=read(ALL),use=(o,own)=>{const st=parse(o.text);if(!st)return null;from={...o,own};return st;};
+    let st=null;
+    if(t.big&&t.id){st=parse(a.text);from={...t,own:true};}
+    else st=use(t,true)||use(a,false);
+    if(!st&&a.big&&a.id)from={...a,own:false};
+    if(from){read0=from.text;if(from.big)from.chg=-1;chg=Math.max(0,from.chg);exp=from.exp;}
+    return st;
+  }
+  /* 把一格的內容放到畫面上 */
+  function show(r){
+    state=migrateState(JSON.parse(r.data));chg=r.chg;exp=r.exp;fullRender();HIST.reset();last=JSON.stringify(state);
+  }
+  /* 決定這個分頁用哪一格。那一格比讀到的內容還新（放不進前兩處，或瀏覽器當掉過）就改用它 */
+  async function claim(d){
+    const id=from&&from.id;let held=false,r=null;
+    if(id){held=await hold(d,id);try{r=await get(id);}catch(e){}}
+    const ahead=!!r&&r.chg>from.chg&&(held||from.big);
+    if(ahead&&!typed&&doc===d)show(r);
+    if(held&&(!ahead||!typed)){d.id=id;return;}
+    if(held){d.free();newer=id;}
+    const n=newId();await hold(d,n);d.id=n;
+  }
+  async function settle(d){
+    if(doc!==d)return;
+    const text=JSON.stringify(state),h=hash(text),o=read(ALL);last=text;
+    writeTab(text,h);
+    /* 共用的那一格還是讀進來的那份：補上是哪一格的。別的分頁寫的不動 */
+    if(o.text&&!o.big&&(o.text===read0||o.text===text)&&(!o.id||o.id===d.id))try{ALL.setItem(KEY,text);mark(ALL,h);}catch(e){}
+    let L=[];try{L=await all();}catch(e){}
+    const drop=L.filter(r=>r.id.startsWith('old-')&&r.id!==d.id&&r.data===read0);
+    if(!L.some(r=>r.id===d.id?r.chg>=chg:from&&r.id===from.id||!drop.includes(r)&&(r.data===text||r.data===read0))){
+      if(!await put(text)&&worth(state))return;
+    }
+    if(drop.length)await run('readwrite',s=>{drop.forEach(r=>s.delete(r.id));});
+  }
+  /* 其他的格子，新的在前；open＝有分頁開著 */
+  async function others(){
+    const L=await all(),on=new Set();
+    if(navigator.locks)(await navigator.locks.query()).held.forEach(x=>on.add(x.name));
+    return L.filter(r=>r.id!==doc.id).map(r=>({...r,open:on.has(lockOf(r.id))})).sort((a,b)=>b.chg-a.chg);
+  }
+  /* 太舊的刪掉；新開的分頁如果有沒存檔就關掉的講義，提醒一次 */
+  async function tidy(){
+    const L=(await others()).filter(r=>!r.open),cur=JSON.stringify(state);
+    const lost=L.slice(0,KEEP).filter(r=>r.chg>r.exp&&!r.told&&r.data!==cur),say=lost.length>0&&(!!newer||!from||!from.own);
+    await run('readwrite',s=>{L.slice(KEEP).forEach(r=>s.delete(r.id));if(say)lost.forEach(({open,...r})=>s.put({...r,told:true}));});
+    if(say)tell('有 '+lost.length+' 份暫存的講義還沒存成講義檔，可以拿回來。');
+  }
+  function start(){
+    if(live)return;live=true;last=JSON.stringify(state);
+    document.addEventListener('input',()=>{typed=true;},{capture:true,once:true});
+    const d=doc;d.ready=claim(d).catch(()=>{d.id=d.id||newId();});
+    d.ready.then(()=>settle(d)).then(()=>{
+      oldKeep();
+      addEventListener('storage',e=>{if(e.key!==KEY&&e.key!==MARK)return;clearTimeout(oldT);oldT=setTimeout(oldKeep,250);});
+      if(!RELAY)return tidy();
+    }).catch(()=>{});
+    addEventListener('pagehide',()=>{if(timer)now();});
+  }
+  /* 這個分頁要換成另一份：原本的留在它自己那一格，新的用另一格。file：新的是從檔案開的，不用再提醒存檔 */
+  const park=()=>{now();const d=doc;queue=queue.then(async()=>{await d.ready;if(d.free)d.free();return okLast;});};
+  function leave(file){
+    if(!live)return;
+    park();
+    doc={id:newId(),ready:null,free:null};doc.ready=hold(doc,doc.id);chg=exp=0;last='';fromFile=!!file;typed=true;
+  }
+  /* 拿回一份：搬到這個分頁來，原本那份留在它自己那一格 */
+  async function take(id){
+    const old=id.startsWith('old-'),d={id:old?newId():id,ready:Promise.resolve(),free:null};
+    if(!await hold(d,d.id))return '這份講義在別的分頁開著，請到那個分頁改。';
+    let r=null;try{r=await get(id);}catch(e){}
+    if(!r||!parse(r.data)){if(d.free)d.free();return '這份講義讀不出來。';}
+    park();doc=d;typed=true;show(r);last='';
+    const c=exp>=chg;if(await now(c)&&old)try{await run('readwrite',s=>s.delete(id));}catch(e){}
+    return '';
+  }
+  /* ---- 畫面 ---- */
+  const ago=t=>{const m=Math.floor((Date.now()-t)/60000),H=Math.floor(m/60);return m<1?'剛剛':m<60?m+' 分鐘前':H<24?H+' 小時前':Math.floor(H/24)+' 天前';};
+  function tell(t){
+    const was=document.getElementById('autoBar');if(was)was.remove();
+    const bar=h('div',{id:'autoBar',role:'status'},h('span',{},t),
+      h('button',{type:'button',class:'btn primary small',onclick:()=>{bar.remove();find();}},'找回講義'),
+      h('button',{type:'button',class:'btn small','aria-label':'關閉這個提醒',title:'關閉這個提醒',onclick:()=>bar.remove()},'✕'));
+    document.body.append(bar);
+  }
+  async function find(){
+    if(document.getElementById('findPop'))return;
+    now();
+    const msg=h('div',{class:'hint',role:'status'}),list=h('div',{class:'findlist'},'讀取中…');
+    const close=()=>{ov.remove();document.removeEventListener('keydown',key);},key=e=>{if(e.key==='Escape')close();};
+    const x=h('button',{type:'button',class:'btn small',onclick:close},'關閉');
+    const ov=h('div',{class:'pop',id:'findPop'},h('div',{class:'popbox',role:'dialog','aria-modal':'true','aria-label':'找回講義'},
+      h('div',{class:'poph'},h('b',{},'找回講義'),x),
+      h('div',{class:'card bankcard'},h('div',{class:'hint'},'每份講義會各自暫存在這個瀏覽器，關掉分頁或換成別份以後可以從這裡拿回來。沒有分頁開著的最多留 '+KEEP+' 份，要長久保存請存成講義檔。'),list,msg)));
+    ov.addEventListener('mousedown',e=>{if(e.target===ov)close();});document.addEventListener('keydown',key);document.body.append(ov);x.focus();
+    const draw=async()=>{
+      let L;try{await queue;const cur=same(state);L=(await others()).filter(r=>r.open||same(JSON.parse(r.data))!==cur);}catch(e){list.textContent='這個瀏覽器不能讀取暫存的講義。';return;}
+      list.replaceChildren(...L.map(r=>{
+        const del=h('button',{type:'button',class:'btn small danger'},'刪除');
+        twoClick(del,async()=>{try{await run('readwrite',s=>s.delete(r.id));}catch(e){}draw();},'確定刪除');
+        return h('div',{class:'finditem'},
+          h('div',{class:'findtxt'},h('b',{},r.title),r.peek?h('div',{class:'findpeek'},r.peek):null,
+            h('div',{class:'hint'},ago(r.chg)+'修改・'+r.n+' 個區塊'+(r.open?'':r.chg>r.exp?'・還沒存成講義檔':'・已存檔'))),
+          r.open?h('span',{class:'hint'},'在另一個分頁開著'):h('button',{type:'button',class:'btn small primary',onclick:async e=>{
+            const b=e.currentTarget;b.disabled=true;const t=await take(r.id);if(t){b.disabled=false;msg.textContent=t;return;}
+            close();rxNote('已拿回「'+r.title+'」。');}},'拿回來'),
+          r.open?null:del);
+      }));
+      if(!L.length)list.textContent='沒有其他暫存的講義。';
+    };
+    draw();
+  }
+  return {load,start,now,leave,find,tell,
+    save(){clearTimeout(timer);timer=setTimeout(now,300);},
+    /* 轉送圖的分頁用不到講義：放開那一格，別的分頁才拿得回來 */
+    rest(){const d=doc;if(d.ready)d.ready.then(()=>{if(d.free)d.free();});},
+    exported(){now(true);}};
+})();
+let state=AUTO.load();
 function migrateState(o){
   o.figs=o.figs||[];
   o.cfg=o.cfg||{};if(!['show','hide','blank'].includes(o.cfg.psolMode))o.cfg.psolMode=(o.cfg.showPsol===false?'hide':'show');o.cfg.showPsol=o.cfg.psolMode==='show';o.cfg.showAns=o.cfg.showAns===true;o.cfg.ansBlankOnly=o.cfg.ansBlankOnly===true;o.cfg.keepHead=o.cfg.keepHead===true;o.cfg.smallSize=o.cfg.smallSize==='body'?'body':'';o.cfg.fracGap=o.cfg.fracGap==='wide'?'wide':'';o.cfg.blankMax=o.cfg.blankMax||'';if(!/^#[0-9a-f]{6}$/i.test(o.cfg.keyColor||''))o.cfg.keyColor=KEY_DEF;
@@ -1124,8 +1351,7 @@ async function mfMeasure(figs){
   for(const f of L){const was=f.svg;f.svg='';figEnsureSvg(f);if(f.svg!==was||f.mf.full&&mfSvg(f.mf.full)!==old.get(f.mf.full))diff=true;}
   return diff;
 }
-let saveT=null;
-function save(){clearTimeout(saveT);saveT=setTimeout(()=>{let bad=false;try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){bad=true;}const w=document.getElementById('saveWarn');if(w)w.hidden=!bad;},300);}
+function save(){AUTO.save();}
 const ui={}; // 各欄位的手稿圖片與選項（不存檔）
 
 /* ============ LaTeX 產生 ============ */
@@ -4034,7 +4260,7 @@ function openModal(title,text,buttons,extra){
 }
 function closeModal(){$('#modal').hidden=true;}
 function doNew(keepFigs){
-  const old=state;
+  AUTO.leave();const old=state;
   Object.keys(ui).forEach(k=>delete ui[k]);
   state={v:1,nextId:old.nextId+1,nextFig:old.nextFig,figs:keepFigs?old.figs:[],fold:old.fold||{},
     cfg:Object.assign({},old.cfg,{hdrLeft:'',custom:Object.assign({},old.cfg.custom),mathFont:'stix',bodyFont:''}),blocks:[]};
@@ -4046,10 +4272,10 @@ function doNew(keepFigs){
 /* 載入範例：目前有自己的內容時先問過 */
 function startSample(){
   const key=s=>JSON.stringify(s.blocks.map(b=>['kind','title','body','ans','sol','psol'].map(k=>b[k]||'')));
-  const load=()=>{closeModal();HIST.replace(()=>{state=migrateState(defaultState());save();fullRender();});};
+  const load=()=>{closeModal();AUTO.leave();HIST.replace(()=>{state=migrateState(defaultState());save();fullRender();});};
   if(!hasContent()||key(state)===key(migrateState(defaultState()))){load();return;}
   const go=()=>{load();rxNote('已載入範例。要回到剛才的講義，請按「↶ 上一步」。');};
-  openModal('要用範例換掉目前的講義嗎？','目前的講義還有內容。載入後可以按「↶ 上一步」回到現在的講義，但重新整理或關掉網頁後就退不回來，建議先存檔。',[
+  openModal('要用範例換掉目前的講義嗎？','目前的講義還有內容。載入後可以按「↶ 上一步」回到現在的講義，重新整理或關掉網頁後，到「開啟舊檔」的「找回講義」也拿得回來。',[
     {label:'取消',primary:true,fn:closeModal},
     {label:'存檔後載入範例',fn:async()=>{
       const say=t=>{$('#mMsg').className='status';$('#mMsg').textContent=t;};
@@ -4064,7 +4290,7 @@ function startNew(){
   const keep=h('input',{type:'checkbox',id:'mKeep'});
   const extra=state.figs.length?h('label',{class:'check'},keep,'保留圖庫中的圖形（'+state.figs.length+' 張）'):'';
   const keepVal=()=>state.figs.length?keep.checked:true;
-  openModal('開始新講義','目前的講義還有內容。要先存檔嗎？講義檔（.json）之後可以用「開啟舊檔」叫回來。',[
+  openModal('開始新講義','目前的講義還有內容。要先存檔嗎？講義檔（.json）之後可以用「開啟舊檔」叫回來。不存檔也會暫存在這個瀏覽器，到「開啟舊檔」的「找回講義」拿得回來。',[
     {label:'存檔後開新講義',primary:true,fn:async()=>{
       const kv=keepVal(),json=JSON.stringify(state,null,2);
       try{
@@ -4104,7 +4330,9 @@ const fileBase=()=>cleanName(state.fileName)||titleName();
 const SAVE_TYPES={json:['講義檔','application/json'],zip:['zip 壓縮檔','application/zip'],tex:['LaTeX 檔','application/x-tex'],pdf:['PDF','application/pdf']};
 const canPick=()=>!!window.showSaveFilePicker&&!window.claude;
 /* 能選位置的瀏覽器（電腦版 Chrome、Edge）跳出另存新檔；其他的直接下載 */
-async function pickSave(name,blob){
+/* 存成講義檔（或含講義檔的 zip）以後，「找回講義」就不用再提醒 */
+async function pickSave(name,blob){const r=await pickSave0(name,blob);if(r.ok&&/\.(json|zip)$/i.test(name))AUTO.exported();return r;}
+async function pickSave0(name,blob){
   if(canPick()){
     const ext=name.split('.').pop(),t=SAVE_TYPES[ext];
     try{
@@ -4291,7 +4519,7 @@ function openDrive(mode){
     const name=h('input',{type:'text',id:'gdName',style:'width:100%;box-sizing:border-box;margin-top:4px'});
     name.value=(state.gd&&state.gd.name)||fileBase()+'.json';
     const fname=()=>(cleanName(name.value)||fileBase())+'.json';
-    const saveNew=async folder=>{say('上傳中…');const f=await gdCreate(fname(),projectText(),folder&&folder.id);gdLink(f);name.value=f.name;say('已存到雲端硬碟'+(folder?'的「'+folder.name+'」資料夾':'（我的雲端硬碟）')+'：'+f.name);};
+    const saveNew=async folder=>{say('上傳中…');const f=await gdCreate(fname(),projectText(),folder&&folder.id);gdLink(f);AUTO.exported();name.value=f.name;say('已存到雲端硬碟'+(folder?'的「'+folder.name+'」資料夾':'（我的雲端硬碟）')+'：'+f.name);};
     kids.push(h('div',{class:'savewarn',role:'note'},h('b',{},'⚠ 講義檔含全部解答，'),'請不要放在和學生共用的資料夾。'));
     if(state.gd){
       let seen='';
@@ -4303,7 +4531,7 @@ function openDrive(mode){
           if(!m||m.trashed){say('雲端上的原檔已刪除、在垃圾桶，或目前登入的帳號打不開。請用下面的「另存新檔」。',true);return;}
           const cur=(state.gd&&state.gd.id===link.id)?state.gd.mt:link.mt;
           if(cur&&m.modifiedTime!==cur&&seen!==m.modifiedTime){seen=m.modifiedTime;say('雲端上的這個檔在別處改過（'+new Date(m.modifiedTime).toLocaleString('zh-TW')+'）。確定要用目前畫面的內容蓋掉，請再按一次「更新」。',true);return;}
-          say('上傳中…');const f=await gdUpdate(link.id,projectText());gdLink(f);say('已更新雲端硬碟的「'+f.name+'」。');
+          say('上傳中…');const f=await gdUpdate(link.id,projectText());gdLink(f);AUTO.exported();say('已更新雲端硬碟的「'+f.name+'」。');
         })),
         h('div',{style:'margin-top:14px;padding-top:10px;border-top:1px solid var(--line);font-weight:700'},'另存新檔'));
     }
@@ -4337,10 +4565,10 @@ function openDrive(mode){
 
 /* 開啟舊檔：本機或雲端硬碟；蓋掉目前內容前先詢問 */
 function openChooser(){
-  if(!GD_ON){$('#fileImport').click();return;}
-  openModal('開啟舊檔','要從哪裡開啟之前存的講義檔？',[
+  openModal('開啟舊檔','要從哪裡開啟？「找回講義」是這個瀏覽器自動暫存的其他講義。',[
     {label:'本機',primary:true,fn:()=>{closeModal();$('#fileImport').click();}},
-    {label:'Google 雲端硬碟',fn:()=>{closeModal();openDrive('open');}},
+    ...(GD_ON?[{label:'Google 雲端硬碟',fn:()=>{closeModal();openDrive('open');}}]:[]),
+    {label:'找回講義',fn:()=>{closeModal();AUTO.find();}},
     {label:'取消',fn:closeModal}]);
 }
 async function importProject(file,gd){
@@ -4348,9 +4576,9 @@ async function importProject(file,gd){
     const txt=/\.zip$/i.test(file.name)?await zipProject(await file.arrayBuffer()):await file.text();
     const o=JSON.parse(txt);if(!o||o.v!==1||!o.cfg||!Array.isArray(o.blocks))throw new Error('格式不符');
     delete o.gd;if(gd)o.gd=gd;
-    const go=()=>{closeModal();state=migrateState(o);save();fullRender();HIST.reset();rxNote('已開啟「'+file.name+'」');};
+    const go=()=>{closeModal();AUTO.leave(true);state=migrateState(o);save();fullRender();HIST.reset();rxNote('已開啟「'+file.name+'」');};
     if(!hasContent()){go();return;}
-    openModal('要開啟「'+file.name+'」嗎？','開啟後會取代目前編輯中的講義。需要保留的話，請先取消，用「列印 / 存檔」存起來。',[
+    openModal('要開啟「'+file.name+'」嗎？','開啟後會換掉畫面上的講義。原本那份會暫存在這個瀏覽器，到「開啟舊檔」的「找回講義」拿得回來；要長久保存，請先取消，用「列印 / 存檔」存起來。',[
       {label:'開啟（取代目前講義）',primary:true,fn:go},{label:'取消',fn:closeModal}]);
   }catch(err){rxNote('開啟失敗：'+err.message);}
 }
@@ -8165,7 +8393,7 @@ function mfAgainBtn(f){return MATHFIG_URL&&f&&f.mf?h('button',{class:'btn small 
   }
   async function receiveFig(txt){
     if(figDone)return;figDone=true;clearTimeout(figWait);figBanner('');
-    if(await handOver(txt)){                        /* 圖已交給原本的分頁：這個轉送分頁自己關掉；瀏覽器不准關才顯示說明卡 */
+    if(await handOver(txt)){AUTO.rest();                        /* 圖已交給原本的分頁：這個轉送分頁自己關掉；瀏覽器不准關才顯示說明卡 */
       try{window.close();}catch(e){}
       setTimeout(()=>{if(!window.closed)doneCard();},500);return;}
     if(!takeFig(txt).length)rxNote('這份資料裡沒有可用的圖。');
@@ -9871,15 +10099,16 @@ document.addEventListener('keydown',e=>{
 });
 HIST.reset();
 /* 卡片要等網頁就緒才畫，畫的時候會補上空的格式設定；畫完再記一次起點，否則一開頁「上一步」就能按 */
-document.addEventListener('DOMContentLoaded',()=>HIST.reset());
+document.addEventListener('DOMContentLoaded',()=>{HIST.reset();AUTO.start();});
 })();
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-29 22:10:48';
-const HANDOUT_REV='92';
+const HANDOUT_BUILD='2026-12-29 22:44:42';
+const HANDOUT_REV='93';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '每份講義各自暫存：同時開好幾個分頁寫不同的講義，不會再互相蓋掉，重新整理會回到這個分頁自己的那一份。關掉分頁，或按「新講義」「開啟舊檔」換成別份以後，到「開啟舊檔」→「找回講義」拿得回來。圖很多的大講義也存得下。原本暫存的講義會自動轉過來。',
   '小螢幕（1366×768、1280×720、1024×768）看得到的版面變大：左下角的「新增」列收成一顆「＋ 新增區塊」，按了才展開；上方標題變矮，按鈕維持一列。深色模式下「接在…之後」和左欄的區塊標題改成看得清楚的顏色。','圖的「文字讓位」可以拖到版面任意位置，旁邊的文字會自動避開，編譯出來的 PDF 也一樣；要圖壓在文字上，用「自由擺放」。舊講義裡已經放好的圖不會動。',
   '離開「專注寫講義」時，按鈕馬上變成「正在回工作台…」，連按的那幾下不會再按到工作台的按鈕；長講義回來也比較快。「載入範例」換到「上一步」左邊，講義有內容時會先問過、也可以先存檔。',
   '左欄打開時，版面上方的按鈕和「功能」長條排成一行，可以打字的版面變大。教師版、學生版、留白版一直在外面；放不下時，下載 PDF、邊界設定、縮放會收進「⋯ 更多」，更窄時「功能」長條只留圖示，滑鼠移上去會顯示名稱。',
@@ -10019,8 +10248,8 @@ function show(ver,build){
   hide();
   const msg=h('span',{},'有新版本 v'+ver);
   bar=h('div',{id:'updBar',role:'status'},msg,
-    h('button',{type:'button',class:'btn primary small',onclick:()=>{
-      try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){msg.textContent='瀏覽器存不了目前的內容。請先按「列印 / 存檔」存成講義檔，再重新整理。';return;}
+    h('button',{type:'button',class:'btn primary small',onclick:async()=>{
+      if(!await AUTO.now()){msg.textContent='瀏覽器存不了目前的內容。請先按「列印 / 存檔」存成講義檔，再重新整理。';return;}
       msg.textContent='更新中…';location.reload();}},'按這裡更新'),
     h('button',{type:'button',class:'btn small','aria-label':'這次先不更新',title:'這次先不更新',onclick:()=>{later=build;hide();}},'✕'));
   document.body.append(bar);
