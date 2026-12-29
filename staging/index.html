@@ -5960,7 +5960,7 @@ const WD=(()=>{
     const L=[],mx=[];for(let j=0;j<t.nc;j++){const n={l:0,c:0,r:0};al.forEach((r,i)=>{if(r[j]&&C[i][j])n[r[j]]++;});L[j]=['c','l','r'].sort((a,b)=>n[b]-n[a])[0];mx[j]=Math.max(1,...C.map(r=>lenOf(r[j])));long+=mx[j]*.43+.5;}
     /* 字多到排不進一頁時，照 Word 的欄寬比例折行 */
     let w=Array(t.nc).fill('');
-    if(long>15){const q=mx.map((m,j)=>t.wd[j]||Math.min(m,30)*14),sum=q.reduce((a,b)=>a+b,0),k=Math.min(2.54/96*sum||15,15.5)/sum;w=q.map(x=>String(Math.max(.8,Math.round(x*k*10)/10)));}
+    if(long>15){const q=mx.map((m,j)=>t.wd[j]||Math.min(m,30)*14),sum=q.reduce((a,b)=>a+b,0),k=Math.min(2.54/96*sum||15,15.9-.43*t.nc)/sum;w=q.map(x=>String(Math.max(.8,Math.round(x*k*10)/10)));}
     S.table++;if(t.mg)S.merged++;
     return tbGen({rows:C.map((r,i)=>({cells:r,al:al[i].map((a,j)=>a&&r[j]&&a!==L[j]?a:null),after:t.bar,hd:false,h:''})),letters:L,widths:w,lead:t.bar,bar:t.bar,center:true,stretch:''});
   }
@@ -10679,10 +10679,11 @@ document.addEventListener('DOMContentLoaded',()=>{HIST.reset();AUTO.start();});
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-29 22:50:14';
-const HANDOUT_REV='95';
+const HANDOUT_BUILD='2026-12-29 23:00:07';
+const HANDOUT_REV='96';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '從 Word 複製，直接貼到版面上或左邊欄位，粗體、斜體、底線、顏色、螢光筆、編號清單、表格都會留著，算式變成可以點開來改的算式。看不懂的算式（例如 MathType）和拿不到的圖會用橘色底標出「請確認算式」「請補圖」，下方會出現一列，可以一個一個看。合併的儲存格會拆開。字型和字的大小照講義的設定。',
   '修正：同時開好幾份講義時，手繪圖轉換頁送回的圖會加進每一份的圖庫。現在只送回當初開轉換頁的那份；那份已經關掉時，會在新分頁打開它再加圖。好幾份都開過轉換頁時，會先問要送回哪一份。',
   '版面上的字級、行距、間距改成和 PDF 用同一把尺，折行位置也跟著一致；粗體和重點詞的中文改成黑體、清單編號靠右，和 PDF 相同。編譯出來的 PDF 不變。',
   '「文字讓位」：清單的項目用「重點」這類粗體開頭時，PDF 的文字也會在圖旁邊換行，不再整點移到圖的下面。',
