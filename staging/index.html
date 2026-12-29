@@ -3949,6 +3949,7 @@ function pvPatch(paper,htmls,ids){
   for(const p of next)for(const n of p.nodes){if(n===at)at=skip(at.nextSibling);else paper.insertBefore(n,at);}
   while(at){const n=at;at=skip(at.nextSibling);n.remove();}
   if(pvIO)next.forEach(p=>{if(p.todo)p.nodes.filter(pvEl).forEach(n=>pvIO.observe(n));});
+  try{pgnCarry(paper);}catch(e){}
   pvParts=next;pvPump();
 }
 const pvDrop=()=>{pvParts.forEach(p=>{p.gone=true;p.nodes.forEach(n=>{if(pvIO&&pvEl(n))pvIO.unobserve(n);});});pvParts=[];};
@@ -4314,7 +4315,7 @@ function renderPreviewMain(){
   try{mgDraw();}catch(e){}
   try{markPv();}catch(e){}
   try{pgMark();}catch(e){}
-  try{pgnWatch(paper);pgnRun();}catch(e){console.error(e);}
+  try{pgnWatch(paper);pgnAuto();}catch(e){console.error(e);}
 }
 /* ============ 版面分頁 ============
    版面仍是連續的一份，換頁處用「下一頁第一個區塊的上邊距」空出頁尾、灰色間隔和頁首，再疊一層 .pgo 畫頁首頁尾和「還剩幾公分」。
@@ -4512,6 +4513,18 @@ function pgnPlan(paper,z,ppc){
 }
 const pgnNum=(n,all)=>{const s=(PAGEFMT[state.cfg.pageFmt]||PAGEFMT.full).sample;return s.replace('1',n).replace('Y',all);};
 function pgnClear(){for(const a of PGN.app)a.el.style.marginTop='';PGN.app=[];}
+/* 有區塊換成新的元素時，原本加的邊距接著用；先收掉再重算會讓整份上下移動一次，長講義的「上一步」會變慢 */
+const pgnKey=e=>{if(!e||!e.dataset.pb)return e?e.className:'';let i=0;for(let q=e.previousElementSibling;q&&q.dataset.pb===e.dataset.pb;q=q.previousElementSibling)i++;return e.dataset.pb+':'+i+':'+e.className;};
+function pgnCarry(paper){
+  if(!PGN.app.length)return;let at=null;
+  for(const a of PGN.app){
+    if(a.el.isConnected&&a.el.previousElementSibling===a.prev)continue;
+    if(!at){at=new Map();for(const e of paper.children)if(e.dataset.pb)at.set(pgnKey(e),e);}
+    const e=a.el.isConnected?a.el:at.get(a.key);if(!e||!e.previousElementSibling||pgnKey(e.previousElementSibling)!==a.pkey)continue;
+    if(e!==a.el){if(e.style.marginTop)continue;e.style.setProperty('margin-top',a.css,'important');a.css=e.style.marginTop;a.el=e;}
+    a.prev=e.previousElementSibling;
+  }
+}
 /* 算好以後：設邊距、畫頁尾頁首。結果沒變就什麼都不動 */
 function pgnRun(){
   clearTimeout(PGN.t);PGN.t=0;
@@ -4544,6 +4557,7 @@ function pgnRun(){
   let cum=0,ch=app.length!==PGN.app.length;
   for(const a of app){a.m=a.want-(natB(a.prev)+cum);cum+=a.d;const o=old.get(a.el);a.css=o&&Math.abs(o.m-a.m)<.6?o.css:a.m.toFixed(1)+'px';if(!o||o.css!==a.css)ch=true;else{a.m=o.m;a.d=o.d;}}
   if(ch){const keep=new Set(app.map(a=>a.el));for(const a of PGN.app)if(!keep.has(a.el))a.el.style.marginTop='';for(const a of app)if(a.el.style.marginTop!==a.css)a.el.style.setProperty('margin-top',a.css,'important');for(const a of app)a.css=a.el.style.marginTop;}
+  for(const a of app){a.key=pgnKey(a.el);a.pkey=pgnKey(a.prev);}
   PGN.app=app;
   /* 正在打字或拖圖的那一塊換到別頁時，畫面跟著它，不會突然不見。用算出來的位置比，重畫途中暫時沒有邊距也不影響 */
   { const wid=PE?PE.id:typeof PG!=='undefined'&&PG.sel?parseInt(PG.sel):0,ys=new Map(),am=new Map(app.map(a=>[a.el,a.d]));let q=0;
@@ -4567,9 +4581,11 @@ function pgnRun(){
 }
 /* 高度變了就重算：算得快時當場重算（同一個畫面更新，不會跳動），慢的話等打字停一下 */
 function pgnSoon(ms){if(PGN.t&&ms)return;clearTimeout(PGN.t);PGN.t=setTimeout(()=>{try{pgnRun();}catch(e){console.error(e);}},ms);}
+/* 剛換掉的區塊算式還沒排好時高度不準，等一下再算，才不會整份換頁兩次 */
+function pgnAuto(){if(PGN.res&&pvParts.some(p=>p.todo))pgnSoon(150);else if(PGN.ms<14)pgnRun();else pgnSoon(180);}
 function pgnWatch(paper){
   if(!window.ResizeObserver||PGN.paper===paper)return;PGN.paper=paper;PGN.app=[];PGN.spec='';PGN.ys=null;
-  if(PGN.ro)PGN.ro.disconnect();PGN.ro=new ResizeObserver(()=>{if(PGN.on)PGN.ms<14?pgnRun():pgnSoon(180);});PGN.ro.observe(paper);
+  if(PGN.ro)PGN.ro.disconnect();PGN.ro=new ResizeObserver(()=>{if(PGN.on)pgnAuto();});PGN.ro.observe(paper);
 }
 /* 角落的「第幾頁、還剩多少」：正在打字時看游標那一頁，否則看畫面中間那一頁 */
 function pgnNow(){
@@ -11342,10 +11358,11 @@ document.addEventListener('DOMContentLoaded',()=>{HIST.reset();AUTO.start();});
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-30 00:35:57';
-const HANDOUT_REV='104';
+const HANDOUT_BUILD='2026-12-30 00:55:05';
+const HANDOUT_REV='105';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '顯示分頁時，長講義按「上一步」和關掉分頁時差不多快。',
   '版面顯示分頁：看得到一頁一頁，也看得到這頁還剩幾公分。編譯成 PDF 後，換頁位置會照 PDF 校正；還沒編譯或改過的地方是推算的，寫「約」。不想看分頁，在「更多」的邊界線設定裡關掉「顯示分頁」。',
   '隨點即書：點版面的空白處（最後一個區塊下面，或區塊裡空出來的地方），就能從那裡開始打字。滑鼠移過去會先顯示游標的位置，左右可以是靠左、縮排、置中、靠右。沒打字就離開，不會留下空白。',
   '在版面上點表格、圖、算式或清單下面的空白，游標會落在最後面，可以接著打字；按幾次 Enter 就空幾行，PDF 也一樣。在一段的最前面按 Enter，前面會多空一行。清單裡第一行的字放大時，編號會和那一行對齊。',
