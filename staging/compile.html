@@ -180,7 +180,7 @@ async function ensureEngine(){
   if(!runner){
     stat('正在載入編譯引擎…');sub('第一次使用要下載約 110 MB，之後會存在這台電腦的瀏覽器裡，不用再下載。');bar(8);
     const r=new BusyTexRunner({busytexBasePath:base+'busytex',preloadDataPackages:[base+'busytex/texlive-slim.js'],verbose:false});
-    const t0=performance.now();const tick=setInterval(()=>sub('載入編譯引擎中… 已經 '+Math.round((performance.now()-t0)/1000)+' 秒（第一次比較久）'),1000);
+    const tick=setInterval(()=>sub('載入編譯引擎中… 已經 '+waited()+' 秒（第一次比較久）'),1000);
     try{await r.initialize(true);runner=r;}finally{clearInterval(tick);}
     bar(55);
   }
@@ -203,14 +203,28 @@ function keepAux(ver,l){
   /* 記住最後一份，下次開編譯頁的第一次也能少排一輪；太大就不存，不佔講義的儲存空間 */
   try{const t=JSON.stringify(l);if(t.length<100000)localStorage.setItem(AUX_KEY,t);else localStorage.removeItem(AUX_KEY);}catch(e){}
 }
-async function typeset(src,all,ver,seed){
+/* 從按下編譯開始算的秒數，中間換階段也不歸零；laps 記每一段花多久，編完列出來 */
+let began=0,laps=[];
+const waited=()=>Math.round((performance.now()-began)/1000);
+const lap=(n,t)=>laps.push(n+' '+Math.round((performance.now()-t)/1000)+' 秒');
+/* 編完才發現印不出來的符號（≒ 等）記下來，下次開編譯頁第一輪就先準備好 */
+const RARE_KEY='handout-staging-rare';
+let known=[];try{const o=JSON.parse(localStorage.getItem(RARE_KEY));if(Array.isArray(o))known=o.filter(x=>Array.isArray(x)&&typeof x[0]==='string'&&[...x[0]].length===1&&canTry(x[0])).map(x=>[x[0],!!x[1]]).slice(-200);}catch(e){}
+function keepRare(l){if(!l.length)return;known=[...known.filter(x=>!l.some(y=>y[0]===x[0])),...l].slice(-200);try{localStorage.setItem(RARE_KEY,JSON.stringify(known));}catch(e){}}
+/* stop：第一輪排完先看記錄，傳回 true 就先停（要換字型重排，不必把這一版排到最後） */
+async function typeset(src,all,ver,seed,stop){
   const x=new XeLatex(runner),dec=new TextDecoder();let l=seed||[],r;
   for(let i=0;i<4;i++){
-    try{r=await x.compile({input:src,rerun:false,additionalFiles:[...all,...l]});}catch(e){dropEngine();throw e;}
+    const n=laps.filter(t=>/^第/.test(t)).length+1,t=performance.now();
+    const show=()=>{stat('編譯中…'+(ver?'（'+vName(ver)+'，':'（')+'第 '+n+' 輪）');sub('已經 '+waited()+' 秒。'+(n>1?'頁碼、目錄或字型有變動，要再排一次才會正確。':'')+(laps.length&&n>1?'　'+laps.join('、')+'。':'頁數多的講義一輪可能要幾十秒，請不要關掉這個分頁。'));};
+    show();const tick=setInterval(show,1000);
+    try{r=await x.compile({input:src,rerun:false,additionalFiles:[...all,...l]});}catch(e){dropEngine();throw e;}finally{clearInterval(tick);}
+    lap('第 '+n+' 輪',t);
     if(!r.success)return r;
     const now=(await runner.readProjectFiles()).filter(f=>AUX.test(f.path)).map(f=>({path:f.path,content:dec.decode(f.content)}));
     const same=auxText(now)===auxText(l);l=now;
     if(same)break;
+    if(i===0&&stop&&stop(r)){r.partial=true;break;}
   }
   keepAux(ver,l);return r;
 }
@@ -257,25 +271,28 @@ async function go(reuse){
   if(old){const o=document.getElementById('errSum');if(o)o.remove();$('logCard').hidden=true;$('log').textContent=old.log;showLost(old.lost);$('btnLog').style.display='';showPdf(old.pdf,outName(ver),ver);bar(100);stat('完成 ✓（'+vName(ver)+'，剛才編好的）');sub('內容沒有改，直接顯示剛才編好的 PDF。要再編一次請按「重新編譯」。');return;}
   busy=true;verSync();showLost([]);{const o=document.getElementById('errSum');if(o)o.remove();} $('btnGo').disabled=true;$('logCard').hidden=true;$('btnLog').style.display='none';
   try{
-    await ensureEngine();
+    began=performance.now();laps=[];
+    await ensureEngine();if(waited()>0)lap('載入引擎和字型',began);
     const extra=usesKai(text)?await ensureKai():[];
-    const run=async seed=>{
+    const run=async(seed,stop)=>{
       const src=patchTex(text),all=[...files,...extra,...([...rare.keys()].some(c=>text.includes(c))?await ensureRare():[]),...imgs];
-      stat('編譯中…'+(ver?'（'+vName(ver)+'）':''));sub('通常 10～30 秒。');bar(85);
-      return typeset(src,all,ver,seed);
+      bar(85);
+      return typeset(src,all,ver,seed,stop);
     };
     const t0=performance.now();rareFail=false;
-    let ahead=rareAhead(text);const seed=seeds[ver]||seedLast;
-    if(ahead.length)try{await ensureRare();for(const c of ahead)rare.set(c,false);}catch(e){console.error(e);rareFail=true;ahead=[];}
-    let r=await run(seed);
+    let ahead=[...rareAhead(text).map(c=>[c,false]),...known.filter(([c])=>!rare.has(c)&&text.includes(c))];ahead=[...new Map(ahead)];const seed=seeds[ver]||seedLast;
+    if(ahead.length)try{await ensureRare();for(const [c,l] of ahead)rare.set(c,l);}catch(e){console.error(e);rareFail=true;ahead=[];}
+    const more=r=>[...missingIn(r.log)].filter(([c])=>!rare.has(c)&&canTry(c)&&text.includes(c)),stop=r=>more(r).length>0;
+    let r=await run(seed,stop);
     /* 上次的頁碼資料或補充字型讓它編不過時，都不帶再編一次，和以前的做法相同 */
-    if(!r.success&&(seed||ahead.length)){for(const c of ahead)rare.delete(c);r=await run(null);}
-    /* 其他印不出來的字（符號等）編完才知道：載入補充字型再編一次。補充字型下載或編譯失敗時，保留第一次的結果 */
-    const add=[...missingIn(r.log)].filter(([c])=>!rare.has(c)&&canTry(c)&&text.includes(c));
+    if(!r.success&&(seed||ahead.length)){for(const [c] of ahead)rare.delete(c);r=await run(null,stop);}
+    /* 其他印不出來的字（符號等）編完才知道：第一輪排完就先載入補充字型，從第二輪起用。補充字型下載或編譯失敗時，照原本的字型排完 */
+    const add=more(r);
     if(r.success&&r.pdf&&add.length){
       for(const [c,l] of add)rare.set(c,l);
       let r2=null;try{r2=await run(seeds[ver]);if(r2.success)rareFail=false;}catch(e){console.error(e);rareFail=true;}
-      if(r2&&r2.success&&r2.pdf)r=r2;else for(const [c] of add)rare.delete(c);
+      if(r2&&r2.success&&r2.pdf){r=r2;const m=missingIn(r.log);keepRare(add.filter(([c])=>!m.has(c)));}
+      else{for(const [c] of add)rare.delete(c);if(r.partial){await ensureEngine();r=await run(seeds[ver]);}}
     }
     if(next)return; /* 編到一半工作台又送來新的內容：這份不用顯示，直接編新的 */
     lastLog=r.log||'';
@@ -284,7 +301,7 @@ async function go(reuse){
       const lost=[...missingIn(lastLog).keys()];
       if(!rareFail)done.set(text,{pdf:r.pdf,log:lastLog.slice(-20000),lost});showLost(lost);
       showPdf(r.pdf,outName(ver),ver);
-      bar(100);stat('完成 ✓（'+(ver?vName(ver)+'，':'')+'編譯 '+sec+' 秒）');sub('PDF 檔 '+(r.pdf.length/1024).toFixed(0)+' KB，用 XeLaTeX 編譯，和 Overleaf 同一套排版引擎。');
+      bar(100);stat('完成 ✓（'+(ver?vName(ver)+'，':'')+'編譯 '+sec+' 秒）');sub('全部 '+waited()+' 秒：'+laps.join('、')+'。PDF 檔 '+(r.pdf.length/1024).toFixed(0)+' KB，用 XeLaTeX 編譯，和 Overleaf 同一套排版引擎。');
     }else{
       bar(0);stat('編譯失敗');
       {const L=lastLog.split('\n'),i=L.findIndex(l=>/^! /.test(l));
