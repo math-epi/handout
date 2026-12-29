@@ -560,6 +560,11 @@ body.slim.pgtyping #floatAdd{opacity:0;pointer-events:none}body.slim #rxToast{bo
 #palNav button:hover{background:#59D0FF1f}#palNav button[aria-expanded=true]{background:#59D0FF2b;color:#fff}#palNav button[aria-expanded=true] svg{color:var(--gl)}#palNav button[aria-expanded=true]::after{transform:none}#palNav button.pin{box-shadow:inset 0 0 0 1px #59D0FF99}
 #palBack{color:var(--pm)!important;font-size:13px!important}#pgBar button:focus-visible{outline:2px solid var(--gl);outline-offset:1px}
 #pgBar.vert #palBox,#pgBar.vert #palNav{flex-direction:column}
+/* 選取版面上的文字時，跳在旁邊的工具 */
+#selBar{position:fixed;z-index:34;left:0;top:0;display:flex;flex-wrap:wrap;gap:2px;padding:4px;width:max-content;max-width:calc(100vw - 16px);box-sizing:border-box;color:#EAF2FF;background:linear-gradient(180deg,#16233F,#0D172B);border:1px solid #59D0FF66;border-radius:12px;box-shadow:0 8px 24px #0005,0 0 20px #2F9BFF33;animation:palfly .14s ease-out}#selBar[hidden]{display:none}
+#selBar .fbtn{border:0;background:none;color:inherit;border-radius:8px;height:36px;min-width:34px;padding:0 8px;font:14px/1 var(--font-ui);white-space:nowrap;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:3px;outline:0}#selBar .fbtn:hover,#selBar .fbtn[aria-expanded=true]{background:#29406A}#selBar .fbtn[aria-pressed=true]{background:#59D0FF;color:#08203A}#selBar .fbtn:focus-visible{outline:2px solid #59D0FF;outline-offset:-2px}
+#selBar .fcol{color:inherit;border-bottom:3px solid #FF6B6B;line-height:1.05;font-weight:700}#selBar .fbgs{background:#FFE98A;color:#222;padding:1px 5px;border-radius:3px;font-weight:700}#selBar .fsep{width:1px;margin:7px 3px;background:#59D0FF44}#selBar .kwb{color:inherit;font-weight:700}
+#rxMenu.dk{color-scheme:dark;color:#EAF2FF;background:linear-gradient(180deg,#16233F,#0F1A30);border-color:#59D0FF66;box-shadow:0 12px 32px #0007}#rxMenu.dk .swb{border-color:#fff7}#rxMenu.dk .btn{background:#1D2C4A;color:#EAF2FF;border-color:#3A4D70}#rxMenu.dk .btn:hover{background:#29406A;border-color:#59D0FF}
 #palFly{position:fixed;z-index:36;width:min(480px,calc(100vw - 12px));overflow:auto;overscroll-behavior:contain;background:linear-gradient(180deg,#16233F,#0F1A30);border:1px solid #59D0FF66;border-radius:14px;box-shadow:0 14px 40px #0007,0 0 26px #2F9BFF33;animation:palfly .16s ease-out}#palFly[hidden],#palFly .pc[hidden]{display:none}
 #palFly.inl{position:static;width:100%;max-height:34vh;margin-top:6px;box-shadow:none}#palFly.away{opacity:0;pointer-events:none}
 @keyframes palfly{from{opacity:0;transform:translateY(-6px)}}
@@ -592,7 +597,7 @@ body.slim.pgtyping #floatAdd{opacity:0;pointer-events:none}body.slim #rxToast{bo
 @media(max-width:1000px){#pgBar.dock{position:sticky;z-index:29}}
 @media(pointer:coarse){#palFly .pc button{height:40px}}
 @media(prefers-reduced-motion:reduce){#pgBar *,#pgInd *,#pgBeam,#pgBeam *{animation:none!important;transition:none!important}}
-@media print{#pgBar,#pgInd,#pgBeam,#pgSlots,#pgPlace,.pgchip{display:none!important}}
+@media print{#selBar,#pgBar,#pgInd,#pgBeam,#pgSlots,#pgPlace,.pgchip{display:none!important}}
 
 #findDlg{position:fixed;right:16px;top:72px;z-index:3998;width:min(360px,calc(100vw - 32px));background:var(--panel,#fff);color:var(--ink,#1B2230);border:1px solid var(--line,#ccd2de);border-radius:12px;box-shadow:0 8px 28px rgba(20,26,40,.28);padding:12px 14px;display:flex;flex-direction:column;gap:8px}
 #findDlg .fh{display:flex;justify-content:space-between;align-items:center}#findDlg label.ft{display:flex;align-items:center;gap:8px}#findDlg label.ft span{flex:none;width:3.2em}#findDlg input[type=text]{flex:1;min-width:0;font:inherit;padding:5px 8px}#findDlg .row{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}#findDlg .fm{min-height:1.4em;font-size:.92em}
@@ -5561,6 +5566,8 @@ function rxApply(ta,cmd){
   let sel=v.slice(s,e);
   const off=cmd[0]==='-',fam=off?cmd.slice(1):rxFam(cmd),same=c=>rxFam(c)===fam;
   const strip=(t,test)=>rxGroups(t).filter(g=>test(g.cmd)).flatMap(g=>[[g.o,g.cs],[g.c,g.c+1]]).sort((x,y)=>y[0]-x[0]).reduce((o,[x,y])=>o.slice(0,x)+o.slice(y),t);
+  /* 選取的範圍剛好是整段有這種格式的字（例如剛套用完）：算在裡面，再按一次才會取消，換顏色才會換掉 */
+  if(cmd!=='clear'&&!inMath)for(let a=s,b=e,g;a<b&&(g=groups.find(g=>g.o===a&&g.c+1===b));a=g.cs,b=g.c)if(same(g.cmd)){s=g.cs;e=g.c;sel=v.slice(s,e);break;}
   if(cmd==='clear'){
     const G=groups.filter(g=>g.cs<=s&&e<=g.c)[0];const a=G?G.o:s,b=G?G.c+1:e,out=strip(v.slice(a,b),()=>true);done(out,a,b,a,a+out.length);return;
   }
@@ -5620,24 +5627,24 @@ function rxMenu(btn,ta){
   const k=btn.dataset.menu,it=(act,lab,st)=>h('button',{type:'button',class:'btn small','data-act':act,style:st},lab),sel=[ta.selectionStart,ta.selectionEnd];
   const sw=(list,cmd,none)=>{
     const pick=h('input',{type:'color',value:cmd==='bg'?'#FFF2A8':'#0070C0','aria-label':'自己選顏色'});
-    pick.addEventListener('change',()=>{const c=pick.value.slice(1).toUpperCase();ta.focus();ta.setSelectionRange(...sel);rxMenuClose();rxApply(ta,cmd==='bg'?'bgc{'+c+'}':'textcolor[HTML]{'+c+'}');});
+    pick.addEventListener('change',()=>{const c=pick.value.slice(1).toUpperCase();if(PE&&ta===PE.ta){ta._ssr(...sel);PE.rv.focus({preventScroll:true});}else{ta.focus();ta.setSelectionRange(...sel);}rxMenuClose();rxApply(ta,cmd==='bg'?'bgc{'+c+'}':'textcolor[HTML]{'+c+'}');});
     return [h('div',{class:'rxsw'},...list.map(c=>h('button',{type:'button',class:'swb','data-act':'f:'+(cmd==='bg'?'bgc{'+c+'}':'textcolor[HTML]{'+c+'}'),style:'background:#'+c,title:'#'+c,'aria-label':'顏色 #'+c}))),h('div',{class:'rxsw'},it('f:-'+(cmd==='bg'?'bg':'col'),none),h('label',{class:'lay-cm'},'自己選',pick))];
   };
   const body={
-    size:()=>[it('f:hsmall','縮小','font-size:12px'),it('f:-size','一般（'+bodyPt()+'）'),it('f:hlarge','放大','font-size:16px'),it('f:hLarge','特大','font-size:19px'),h('div',{class:'rxsw'},...['9','10','11','14','16','18','20','24','28'].map(n=>it('f:fsz{'+n+'}',n)))],
+    size:()=>[it('f:hsmall','縮小','font-size:12px'),it('f:-size','一般（'+bodyPt()+'）'),it('f:hlarge','放大','font-size:16px'),it('f:hLarge','特大','font-size:19px'),h('div',{class:'rxsw'},...['9','10','11','12','14','16','18','20','24','28'].map(n=>it('f:fsz{'+n+'}',n)))],
     font:()=>{const F={'':['mingtext','明體',"font-family:'Noto Serif TC','Songti TC',serif"],kai:['kaitext','楷體',"font-family:HandoutKai,DFKai-SB,BiauKai,serif"],hei:['textsf','黑體',"font-family:'Noto Sans TC',sans-serif"]},b=state.cfg.bodyFont;
       return [it('f:-font',F[b][1]+'（預設）',F[b][2]),...Object.keys(F).filter(k=>k!==b).map(k=>it('f:'+F[k][0],F[k][1],F[k][2]))];},
     col:()=>sw(RX_COL,'col','自動（黑色）'),bg:()=>sw(RX_BGC,'bg','沒有底色'),
     list:()=>LIST_PICK.map(([v,n])=>it('li:'+v,n)),
     more:()=>[it('f:fbox','加框'),it('f:sout','刪除線'),it('f:textsuperscript','上標'),it('f:textsubscript','下標')]}[k]();
-  const el=h('div',{id:'rxMenu',role:'menu'},...body);document.body.append(el);rxMenuAt={el,btn,ta};btn.setAttribute('aria-expanded','true');
+  const el=h('div',{id:'rxMenu',role:'menu'},...body);document.body.append(el);rxMenuAt={el,btn,ta};btn.setAttribute('aria-expanded','true');if(btn.closest('#selBar')){el.classList.add('dk');selMenuPut(el,btn);return;}
   const r=btn.getBoundingClientRect();el.style.left=Math.max(8,Math.min(r.left,innerWidth-el.offsetWidth-8))+'px';el.style.top=(r.bottom+4+el.offsetHeight>innerHeight&&r.top>el.offsetHeight+8?r.top-el.offsetHeight-4:r.bottom+4)+'px';
 }
 /* 按工具列時游標留在欄位裡 */
 document.addEventListener('mousedown',e=>{const t=e.target.closest&&e.target.closest('.fbar .fbtn,#rxMenu');if(t&&!e.target.closest('input'))e.preventDefault();});
 document.addEventListener('pointerdown',e=>{if(rxMenuAt&&!(e.target.closest&&e.target.closest('#rxMenu'))&&!rxMenuAt.btn.contains(e.target))rxMenuClose();},true);
 document.addEventListener('scroll',e=>{if(rxMenuAt&&e.target!==rxMenuAt.ta._rtv)rxMenuClose();},true);
-document.addEventListener('keydown',e=>{if(rxMenuAt&&e.key==='Escape'){e.stopPropagation();const b=rxMenuAt.btn;rxMenuClose();b.focus({preventScroll:true});}},true);
+document.addEventListener('keydown',e=>{if(rxMenuAt&&e.key==='Escape'){e.stopImmediatePropagation();const b=rxMenuAt.btn;rxMenuClose();(PE&&b.closest('#selBar')?PE.rv:b).focus({preventScroll:true});}},true);
 document.addEventListener('click',e=>{
   const b=e.target.closest&&e.target.closest('.fbar .fbtn,#rxMenu [data-act]');if(!b)return;
   const bar=b.closest('.fbar'),ta=bar?bar._ta:rxMenuAt&&rxMenuAt.ta;if(!ta)return;
@@ -7120,7 +7127,7 @@ document.addEventListener('pointerdown',e=>{
     /* 點圖：先收起打字，再選取這張圖 */
     e.preventDefault();e.stopImmediatePropagation();const key=f.dataset.fm;pgSkip=Date.now()+500;pgClose();PG.sel=key;pgMark();return;
   }
-  if(t.closest('#pvHost,#pgBar,#pgInd,#rxMenu,#listDlg,#rxToast,.hist-undo,.hist-redo,#pvZoomBox,.pgbar,.rzh,[class^="mm"],[class*=" mm"],math-field,.ML__keyboard'))return;
+  if(t.closest('#pvHost,#pgBar,#selBar,#pgInd,#rxMenu,#listDlg,#rxToast,.hist-undo,.hist-redo,#pvZoomBox,.pgbar,.rzh,[class^="mm"],[class*=" mm"],math-field,.ML__keyboard'))return;
   pgClose();
 },true);
 document.addEventListener('focusin',e=>{if(PE&&e.target.closest&&e.target.closest('#blocks,.fx'))pgClose();});
@@ -7271,7 +7278,7 @@ function pgRestart(){
 function pgDo(k,x){
   if(k==='li'){pgList(x);return true;}
   if(k==='l'&&(x==='in'||x==='out'))return pgLevel(x==='in'?1:-1);
-  if(k==='pg'){({restart:pgRestart,draw:mfHere,reset:()=>indReset(),math:()=>openMM(PE.ta),note:()=>pgIns('\\begin{note}['+L('note')+']\n','\n\\end{note}'),
+  if(k==='pg'){({restart:pgRestart,mathend:()=>{const z=PE.ta.selectionEnd;PE.ta._ssr(z,z);openMM(PE.ta);},draw:mfHere,reset:()=>indReset(),math:()=>openMM(PE.ta),note:()=>pgIns('\\begin{note}['+L('note')+']\n','\n\\end{note}'),
     ans:()=>pgIns('\\textbf{Ans：}','\\\\\n\\textbf{提示：}'),opts:()=>pgIns('(A) ','\\quad (B) \\quad (C) \\quad (D) ')}[x]||(()=>{}))();return true;}
   return false;
 }
@@ -7441,11 +7448,15 @@ function palFly(){
 function palOpen(k,pin){clearTimeout(palT);palK=k;palPin=!!pin;document.querySelectorAll('#palFly .pc').forEach(d=>d.hidden=d.dataset.k!==k);document.querySelectorAll('#palNav [data-g]').forEach(x=>{x.setAttribute('aria-expanded',x.dataset.g===k);x.classList.toggle('pin',palPin&&x.dataset.g===k);});palMark();palPut();}
 function palShut(){clearTimeout(palT);if(!palK)return;palK='';palPin=false;document.querySelectorAll('#palNav [data-g]').forEach(x=>{x.setAttribute('aria-expanded',false);x.classList.remove('pin');});palPut();}
 /* 游標所在的地方已經用了哪些格式 */
+function fmtOn(){
+  const on=new Set();if(!PE)return on;
+  const v=PE.ta.value,G=rxGroups(v);let a=PE.ta.selectionStart,z=PE.ta.selectionEnd;for(let g;a<z&&(g=G.find(g=>g.o===a&&g.c+1===z));){a=g.cs;z=g.c;}
+  for(const g of G)if(g.cs<=a&&a<=g.c&&z<=g.c)on.add('f:'+g.cmd.trim());
+  const it=lsAt(v,a);if(it)on.add('li:'+lsKind(it.l));else on.add('l:'+(lnAl(rxLines(v,a,a,true).list[0])||'left'));
+  return on;
+}
 function palMark(){
-  if(!palK)return;const on=new Set();
-  if(PE){const v=PE.ta.value,a=PE.ta.selectionStart;for(const g of rxGroups(v))if(g.cs<=a&&a<=g.c)on.add('f:'+g.cmd.trim());const it=lsAt(v,a);if(it)on.add('li:'+lsKind(it.l));
-    else{const x=lnAl(rxLines(v,a,a,true).list[0]);on.add('l:'+(x||'left'));}}
-  if(PL2)on.add('add:'+PL2.k);
+  if(!palK)return;const on=fmtOn();if(PL2)on.add('add:'+PL2.k);
   document.querySelectorAll('#palFly .pc:not([hidden]) [data-act],#palFly .pc:not([hidden]) [data-add]').forEach(b=>{const k=b.dataset.add?'add:'+b.dataset.add:b.dataset.act;if(/^(?:f|l|li|add):/.test(k))b.setAttribute('aria-pressed',on.has(k));});
 }
 const lnAl=x=>{x=LINE_PART.exec(x)[2];for(let k;(k=RX_LN.exec(x))&&rxBrace(x,k[0].length-1)===x.length-1;){if(/^a/.test(k[1]))return k[1];x=x.slice(k[0].length,-1);}return '';};
@@ -7461,7 +7472,7 @@ function palBody(){
     sec('a','加區塊',row(...ADDK().map(([k,n])=>h('button',{type:'button',class:'add k-'+k.replace(/:.*/,''),'data-add':k,title:'拖到版面上，或點一下再選位置'},k==='np'?n:'＋ '+n))),h('p',{},'拖到版面上要放的地方；或點一下，再點版面上的藍線。'),
       grp('這一題',row(h('button',{type:'button','data-fld':'sol'},'＋ '+L('solution')),h('button',{type:'button','data-fld':'ans'},'＋ 簡答')))),
     sec('t','文字',row(b('f:key',el('b','重點'),'粗體加重點色'),b('f:textbf',el('b','粗'),'粗體（Ctrl/⌘＋B）'),b('f:textit',el('i','斜'),'斜體'),b('f:underline',el('u','底線'),'底線（Ctrl/⌘＋U）'),b('f:sout',el('s','刪除線')),b('f:fbox','加框'),b('f:textsuperscript','上標'),b('f:textsubscript','下標')),
-      grp('字級',row(b('f:hsmall','縮小'),b('f:-size','一般'),b('f:hlarge','放大'),b('f:hLarge','特大'),...['9','10','11','14','16','18','20','24','28'].map(n=>b('f:fsz{'+n+'}',n,n+' 號字')))),
+      grp('字級',row(b('f:hsmall','縮小'),b('f:-size','一般'),b('f:hlarge','放大'),b('f:hLarge','特大'),...['9','10','11','12','14','16','18','20','24','28'].map(n=>b('f:fsz{'+n+'}',n,n+' 號字')))),
       grp('字型',row(b('f:-font',F[bf][1]+'（預設）','',F[bf][2]),...Object.keys(F).filter(k=>k!==bf).map(k=>b('f:'+F[k][0],F[k][1],'',F[k][2])))),
       grp('文字顏色',sw(RX_COL,'col','黑色')),grp('底色',sw(RX_BGC,'bg','不要底色')),
       row(b('b:','格式刷','記下游標所在的格式，再選要套用的文字。按兩下可以連續刷，按 Esc 結束'),b('f:clear','清除格式','清掉選取文字的格式'))),
@@ -7472,8 +7483,54 @@ function palBody(){
     sec('x','會用 LaTeX 的老師',(()=>{const c=h('input',{type:'checkbox',id:'texSw'});c.checked=texOn;c.addEventListener('change',()=>texSet(c.checked));return h('label',{class:'ck'},c,'顯示 LaTeX，讓我手動微調');})(),row(h('button',{type:'button',class:'texonly','data-src':'1'},'改這一欄的原始碼')),h('p',{},'平常不用打開，畫面上不會出現指令。打開後可以看 main.tex、改每一欄的原始碼；改壞了按「上一步」就能復原。')));
   if(palK)palOpen(palK,palPin);pgBarSync();
 }
+/* ====== 選取文字時，旁邊跳出常用的文字工具 © math.epi ======
+   放在選到的字上面，放不下就放下面，都不行（選了一整頁）就靠在畫面底部；按 Esc 先收起來，再選別的字才會出現 */
+let SB=null,sbOff='',sbDrag=false,sbT=0;
+const selKey=()=>PE?PE.ta.selectionStart+','+PE.ta.selectionEnd:'';
+function selRects(){
+  if(!PE||document.activeElement!==PE.rv&&!(SB&&SB.contains(document.activeElement)))return null;
+  const s=getSelection();if(!s.rangeCount||s.isCollapsed||!PE.rv.contains(s.anchorNode)||!PE.rv.contains(s.focusNode)||PE.ta.selectionStart===PE.ta.selectionEnd)return null;
+  const g=s.getRangeAt(0);if(!g.toString().trim())return null;
+  const H=pgHR(),L=[...g.getClientRects()].filter(r=>r.width>1&&r.height>1&&r.bottom>H.top&&r.top<H.bottom);if(!L.length)return null;
+  return {top:Math.min(...L.map(r=>r.top)),bottom:Math.max(...L.map(r=>r.bottom)),left:Math.min(...L.map(r=>r.left)),right:Math.max(...L.map(r=>r.right)),host:H};
+}
+function selHide(){clearTimeout(sbT);if(SB&&!SB.hidden){SB.hidden=true;if(rxMenuAt&&SB.contains(rxMenuAt.btn))rxMenuClose();}}
+function selShow(){
+  clearTimeout(sbT);const r=!sbDrag&&!BR&&!(palK&&palPin)&&!(PE&&PE.ta._rich.comp)&&!document.body.classList.contains('dragin')&&sbOff!==selKey()&&selRects();if(!r){selHide();return;}
+  if(!SB){
+    const b=(act,html,title)=>'<button type="button" class="fbtn" data-act="'+act+'" title="'+title+'">'+html+'</button>',m=(k,html,title)=>'<button type="button" class="fbtn" data-menu="'+k+'" aria-haspopup="true" aria-expanded="false" title="'+title+'">'+html+' ▾</button>';
+    SB=h('div',{id:'selBar',class:'fbar',role:'toolbar','aria-label':'選取文字的工具',hidden:true});
+    SB.innerHTML=b('f:key','<span class="kwb">重點</span>','重點：粗體加重點色')+b('f:textbf','<b>粗</b>','粗體（Ctrl/⌘＋B）')+b('f:underline','<u>底線</u>','底線（Ctrl/⌘＋U）')+m('col','<span class="fcol">A</span>','文字顏色')+m('bg','<span class="fbgs">A</span>','底色（螢光筆）')
+      +m('font','字型','明體、楷體、黑體')+m('size','字級','字的大小')+m('list','清單','編號和項目符號：從選到的第一行開始')+'<span class="fsep"></span>'+b('pg:mathend','∑ 算式','在選到的字後面插入算式')+b('f:clear','清除格式','清除選取文字的格式');
+    SB.addEventListener('mousedown',e=>e.preventDefault());document.body.append(SB);
+  }
+  SB._ta=PE.ta;const was=SB.hidden;SB.hidden=false;if(was){SB.style.animation='none';void SB.offsetWidth;SB.style.animation='';}
+  const on=fmtOn();SB.querySelectorAll('[data-act^="f:"]').forEach(x=>{if(x.dataset.act!=='f:clear')x.setAttribute('aria-pressed',on.has(x.dataset.act));});
+  const w=SB.offsetWidth,ht=SB.offsetHeight,H=r.host,touch=matchMedia('(pointer:coarse)').matches,gap=touch?26:9,lo=Math.max(H.top,8)+2,hi=innerHeight-8-ht,up=r.top-gap-ht,dn=r.bottom+gap,okU=up>=lo,okD=dn<=hi;
+  /* 觸控裝置自己的「拷貝」選單在字的上面，所以先放下面 */
+  const y=touch?(okD?dn:okU?up:hi):okU?up:okD?dn:hi;
+  SB.style.left=Math.round(Math.max(8,Math.min((r.left+r.right)/2-w/2,innerWidth-w-8)))+'px';SB.style.top=Math.round(y)+'px';SB._r=r;
+}
+/* 選單開在工具列的另一邊，不蓋到選到的字 */
+function selMenuPut(el,btn){
+  const b=SB.getBoundingClientRect(),r=SB._r,w=el.offsetWidth,ht=el.offsetHeight,x=Math.max(8,Math.min(btn.getBoundingClientRect().left,innerWidth-w-8)),up=b.top-ht-5,dn=b.bottom+5,above=b.bottom<=r.top;
+  let y=above?up:dn;
+  if(above&&up<8){y=r.bottom+6;if(y+ht>innerHeight-8)y=8;}else if(!above&&dn+ht>innerHeight-8){y=r.top-ht-6;if(y<8)y=Math.max(8,b.top-ht-5);}
+  el.style.left=x+'px';el.style.top=y+'px';
+}
+const selSoon=ms=>{clearTimeout(sbT);sbT=setTimeout(selShow,ms);};
+function initSelBar(){
+  document.addEventListener('selectionchange',()=>{if(sbOff&&sbOff!==selKey())sbOff='';const s=getSelection();if(!PE||s.isCollapsed){selHide();return;}if(!sbDrag)selSoon(SB&&!SB.hidden?30:260);});
+  document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#selBar,#rxMenu'))return;sbDrag=true;selHide();},true);
+  for(const k of ['pointerup','pointercancel'])addEventListener(k,()=>{if(sbDrag){sbDrag=false;selSoon(60);}},true);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&SB&&!SB.hidden&&!rxMenuAt){e.preventDefault();e.stopPropagation();sbOff=selKey();selHide();if(PE)PE.rv.focus({preventScroll:true});}},true);
+  document.addEventListener('focusout',()=>selSoon(80));
+  const mv=()=>{if(SB&&!SB.hidden)selShow();else if(PE&&!sbDrag&&!getSelection().isCollapsed)selSoon(120);};
+  document.getElementById('pvHost').addEventListener('scroll',mv,{passive:true});addEventListener('scroll',mv,{passive:true});addEventListener('resize',mv);
+}
 const pgBarSync=()=>{const x=document.getElementById('pgBar');if(!x)return;x.classList.toggle('off',!PE);x.querySelectorAll('.pc').forEach(p=>{p._ta=PE?PE.ta:null;});palMark();indSoon();};
 function initPgBar(){
+  initSelBar();
   const fly=h('div',{id:'palFly',hidden:true}),nav=h('div',{id:'palNav'}),bar=h('div',{id:'pgBar',class:'off dock',role:'toolbar','aria-label':'排版功能'},h('div',{id:'palBox'},h('button',{type:'button',id:'palGrip',title:'拖曳：把功能長條搬到別的地方，拖到左右兩邊會變直的'},'⠿',h('span',{},'功能')),nav,h('button',{type:'button',id:'palBack',hidden:true,onclick:()=>{palP.dock=true;palPut();}},'放回上面')),fly);
   for(const [k,n] of [['a','加區塊'],['t','文字'],['p','段落與清單'],['i','插入'],['x','LaTeX']]){
     const x=h('button',{type:'button','data-g':k,title:n,'aria-label':n,'aria-expanded':'false'});x.innerHTML='<svg viewBox="0 0 20 20" aria-hidden="true">'+PAL_ICO[k]+'</svg><span>'+n+'</span>';nav.append(x);
@@ -10728,10 +10785,11 @@ document.addEventListener('DOMContentLoaded',()=>{HIST.reset();AUTO.start();});
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-29 23:04:06';
-const HANDOUT_REV='97';
+const HANDOUT_BUILD='2026-12-29 23:10:07';
+const HANDOUT_REV='98';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '在版面上選取文字，旁邊會跳出常用工具：重點、粗體、底線、顏色、底色、字型、字級、清單、算式、清除格式。按 Esc 或點別處就收起來，上方的「文字」選單照舊。',
   ...(MATHFIG_URL?['畫數學圖形的視窗右上角多了「使用說明」，教怎麼用格子右邊的「∑」開啟數學式編輯器、在圖上輸入數學式。圖庫的「加入圖形」也看得到同一段說明。']:[]),
   '「⚙ 講義設定」加「內文字級」：可選 10～14 號，標題、算式、行距跟著縮放，預設 12 號，舊講義不變。「簡答、重要提醒」預設改成比內文小 1 號（內文 12 號時和原本一樣是 11 號）。',
   '從 Word 複製，直接貼到版面上或左邊欄位，粗體、斜體、底線、顏色、螢光筆、編號清單、表格都會留著，算式變成可以點開來改的算式。看不懂的算式（例如 MathType）和拿不到的圖會用橘色底標出「請確認算式」「請補圖」，下方會出現一列，可以一個一個看。合併的儲存格會拆開。字型和字的大小照講義的設定。',
