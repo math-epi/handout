@@ -6020,7 +6020,8 @@ const WD=(()=>{
       else if(B[i].list){const j=i;while(i<B.length&&B[i].list)i++;const L=B.slice(j,i);rom(L);out.push({x:list(L,S)});}
       else{const p=B[i],x=para(p,S,o);if(x)out.push({x,flow:!p.al&&!/^\$\$|\{\{fig:/.test(x)});i++;}
     }
-    return {x:out.map(x=>x.x).join('\n\n'),first:!!(out[0]&&out[0].flow),last:!!(out.length&&out[out.length-1].flow),n:out.length,S};
+    /* 獨立一行的算式前面空一行，會多出一個空的段落、上下隔得很開，所以接在文字或算式後面時只換行 */
+    return {x:out.reduce((a,q,i)=>a+(!i?'':/^\$\$/.test(q.x)&&(out[i-1].flow||/^\$\$[^\n]*\$\$$/.test(out[i-1].x))?'\n':'\n\n')+q.x,''),first:!!(out[0]&&out[0].flow),last:!!(out.length&&out[out.length-1].flow),n:out.length,S};
   }
   /* 讀剪貼簿。不是 Word 的內容回傳 null，照原本的貼上處理 */
   function take(cd){
@@ -6080,7 +6081,7 @@ function wdPut(ta,D){
   if(inl||r.n===1&&r.first){h=v.slice(0,a)+r.x;t=v.slice(a);}
   else{
     const G=rxGroups(v).filter(g=>g.cs<=a&&a<=g.c),shut='}'.repeat(G.length),again=G.map(g=>'\\'+g.cmd+'{').join(''),p=v.slice(0,a),q=v.slice(a);
-    const mid=ln.trim()&&!/^\s*\\item\s*$/.test(ln),bf=!p.trim()?'':mid&&r.first&&!G.length?'':'\n\n',rest=q.trim(),nl=/^[ \t]*(?:\n|$)/.test(q);
+    const mid=ln.trim()&&!/^\s*\\item\s*$/.test(ln),bf=!p.trim()?'':mid&&r.first&&!G.length?'':mid&&!G.length&&r.x.startsWith('$$')?'\n':'\n\n',rest=q.trim(),nl=/^[ \t]*(?:\n|$)/.test(q);
     h=(bf?p.trimEnd():p)+shut+bf+r.x;t=G.length?(rest?'\n\n':'')+again+q:!rest?q:r.last&&!nl?q:/^\s*\n[ \t]*\n|^\s*\\(?:item|end)\b/.test(q)?(/^\s*\\/.test(q)&&!/^\s*\n/.test(q)?'\n':'')+q:'\n\n'+q.trimStart();
   }
   const w=rxEmpty(h+t);
@@ -10793,10 +10794,11 @@ document.addEventListener('DOMContentLoaded',()=>{HIST.reset();AUTO.start();});
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-29 23:12:50';
-const HANDOUT_REV='99';
+const HANDOUT_BUILD='2026-12-29 23:21:25';
+const HANDOUT_REV='100';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '從 Word 貼上連續幾行獨立的算式時，中間不再多出空的段落，上下間隔變小。已經貼好的內容不會變，要重新貼一次。',
   '從 Mac 的 Word 貼上時，剪貼簿裡同時有文字和一張圖：現在一定先用文字，不會整段變成圖。單獨複製的圖和螢幕截圖仍然會貼成圖。',
   '在版面上選取文字，旁邊會跳出常用工具：重點、粗體、底線、顏色、底色、字型、字級、清單、算式、清除格式。按 Esc 或點別處就收起來，上方的「文字」選單照舊。',
   ...(MATHFIG_URL?['畫數學圖形的視窗右上角多了「使用說明」，教怎麼用格子右邊的「∑」開啟數學式編輯器、在圖上輸入數學式。圖庫的「加入圖形」也看得到同一段說明。']:[]),
