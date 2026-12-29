@@ -5334,7 +5334,7 @@ function slimSet(){
     const mv=(q,to,bef)=>{const n=document.querySelector(q);if(!n||slimHome.has(n))return;const c=document.createComment('slim');n.replaceWith(c);slimHome.set(n,c);to.insertBefore(n,bef);};
     const g=S.querySelector('.grow'),m=document.getElementById('btnMore'),act=document.querySelector('.top-actions');
     for(const q of ['#btnSide','#btnUndo','#btnRedo','#pgBar'])mv(q,S,g);
-    for(const q of ['.pvver','#pvZoomBox','#btnPdf','#btnExport'])mv(q,S,m);
+    for(const q of ['.pvver','#pvZoomBox','#btnPdf','#btnGetPdf','#btnExport'])mv(q,S,m);
     mv('#btnMg',act,null);mv('.brand .sig',act,null);
   }
   try{palPut();pvFit();updateFloat();}catch(e){}
@@ -9390,7 +9390,7 @@ document.addEventListener('DOMContentLoaded',()=>HIST.reset());
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-29 17:58:15';
+const HANDOUT_BUILD='2026-12-29 19:09:53';
 const HANDOUT_REV='84';
 (function(){
 const LOG=[{v:'1.3',items:[
