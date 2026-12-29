@@ -44,13 +44,13 @@ textarea{width:100%;height:160px;font:12px/1.4 ui-monospace,Menlo,monospace;box-
   <div id="lost" role="alert" hidden style="background:#FFF7ED;color:#8A3B06;border:1px solid #F5C99B;border-radius:8px;padding:8px 12px;margin-top:8px;font-size:14px"></div>
   <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
     <span id="verBox" style="display:none;gap:6px;align-items:center"><span style="font-size:13px;color:#5B6577">版本：</span><span id="vers" role="group" aria-label="講義版本" style="display:flex;gap:6px"></span></span>
-    <button class="btn primary" id="btnGo" type="button" disabled>重新編譯</button>
+    <button class="btn primary" id="btnGo" type="button" disabled title="先向工作台拿最新的內容，再編一次">重新編譯</button>
     <a class="btn" id="btnDl" style="display:none;text-decoration:none">下載 PDF</a>
     <button class="btn" id="btnLog" type="button" style="display:none">看編譯記錄</button>
   </div>
 </div>
 <div class="card" id="srcCard" hidden>
-  <details><summary style="cursor:pointer">main.tex（從工作台帶過來，可以直接改了再編譯；只影響這一頁，工作台的內容不會變）<b id="texMod" hidden style="color:#B45309;margin-left:6px">已修改</b></summary><div style="margin:6px 0"><button type="button" class="btn" id="btnRestore" disabled title="把這個版本的 main.tex 還原成從工作台帶來的原樣，再按「重新編譯」">還原成工作台版本</button></div><textarea id="tex" spellcheck="false"></textarea></details>
+  <details><summary style="cursor:pointer">main.tex（從工作台帶過來，可以直接改了再編譯；只影響這一頁，工作台的內容不會變）<b id="texMod" hidden style="color:#B45309;margin-left:6px">已修改</b></summary><div style="margin:6px 0"><button type="button" class="btn" id="btnRestore" disabled title="把這個版本的 main.tex 還原成從工作台帶來的原樣，再按「重新編譯」">還原成工作台版本</button> <button type="button" class="btn" id="btnMine" hidden title="工作台送來新內容時，你在這一頁改過的 main.tex 會先留著，按這裡換回來">換回我改過的</button></div><textarea id="tex" spellcheck="false"></textarea></details>
 </div>
 <div class="card" id="logCard" hidden><pre id="log"></pre></div>
 <div id="pdf" hidden aria-label="PDF 預覽"></div>
@@ -231,13 +231,14 @@ async function typeset(src,all,ver,seed,stop){
 let pdfjs=null,openerOrigin='',showN=0;
 /* 三個版本：內容由工作台一次帶來，在這一頁換版本就重新編譯。檔名比照考卷：學生版不加字，其他加版本名稱 */
 const VN=[['show','教師版'],['hide','學生版'],['blank','留白版']],vName=v=>(VN.find(x=>x[0]===v)||[])[1]||'';
-let texs={},orig={},cur='';
+let texs={},orig={},cur='',mine={}; /* mine：這一頁改過、後來被工作台新內容換掉的 main.tex */
 const done=new Map(); /* 編好的 PDF：內容沒改時，換回來不用再編一次 */
 const outName=v=>name+(v&&v!=='hide'?'_'+vName(v):'');
-function texSync(){const m=orig[cur]!==undefined&&$('tex').value!==orig[cur];$('texMod').hidden=!m;$('btnRestore').disabled=!m;}
-function verSync(){for(const b of $('vers').children){const on=b.dataset.v===cur;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.disabled=busy||texs[b.dataset.v]===undefined;}}
+const changed=v=>orig[v]!==undefined&&(v===cur?$('tex').value:texs[v])!==orig[v];
+function texSync(){$('btnMine').hidden=mine[cur]===undefined;const m=orig[cur]!==undefined&&$('tex').value!==orig[cur];$('texMod').hidden=!m;$('btnRestore').disabled=!m;}
+function verSync(){for(const b of $('vers').children){const on=b.dataset.v===cur;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.disabled=busy||!!pull||texs[b.dataset.v]===undefined;}}
 function showVer(v){texs[cur]=$('tex').value;cur=v;$('tex').value=texs[v];texSync();verSync();}
-for(const [v,n] of VN){const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=n;b.dataset.v=v;b.addEventListener('click',()=>{if(busy||v===cur)return;showVer(v);go(true);});$('vers').append(b);}
+for(const [v,n] of VN){const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=n;b.dataset.v=v;b.addEventListener('click',()=>{if(busy||pull||v===cur)return;showVer(v);latest(true);});$('vers').append(b);}
 $('tex').addEventListener('input',texSync);
 $('btnRestore').addEventListener('click',()=>{$('tex').value=orig[cur];texSync();});
 /* 自己把每一頁畫出來，不靠瀏覽器內建的 PDF 檢視器 */
@@ -268,8 +269,9 @@ async function go(reuse){
   if(busy)return;
   const ver=cur,text=$('tex').value,old=reuse===true&&done.get(text);
   $('btnDl').style.display='none';showN++;$('pdf').hidden=true;
-  if(old){const o=document.getElementById('errSum');if(o)o.remove();$('logCard').hidden=true;$('log').textContent=old.log;showLost(old.lost);$('btnLog').style.display='';showPdf(old.pdf,outName(ver),ver);bar(100);stat('完成 ✓（'+vName(ver)+'，剛才編好的）');sub(came+'和剛才編的內容完全相同，直接顯示那份 PDF。要再編一次請按「重新編譯」。');return;}
+  if(old){const o=document.getElementById('errSum');if(o)o.remove();$('logCard').hidden=true;$('log').textContent=old.log;showLost(old.lost);$('btnLog').style.display='';showPdf(old.pdf,outName(ver),ver);bar(100);stat('完成 ✓（'+vName(ver)+'，剛才編好的）');sub(cameNote()+'和剛才編的內容完全相同，直接顯示那份 PDF。要再編一次請按「重新編譯」。');return;}
   busy=true;verSync();showLost([]);{const o=document.getElementById('errSum');if(o)o.remove();} $('btnGo').disabled=true;$('logCard').hidden=true;$('btnLog').style.display='none';
+  const note=cameNote();
   try{
     began=performance.now();laps=[];
     await ensureEngine();if(waited()>0)lap('載入引擎和字型',began);
@@ -301,7 +303,7 @@ async function go(reuse){
       const lost=[...missingIn(lastLog).keys()];
       if(!rareFail)done.set(text,{pdf:r.pdf,log:lastLog.slice(-20000),lost});showLost(lost);
       showPdf(r.pdf,outName(ver),ver);
-      bar(100);stat('完成 ✓（'+(ver?vName(ver)+'，':'')+'編譯 '+sec+' 秒）');sub(came+'全部 '+waited()+' 秒：'+laps.join('、')+'。PDF 檔 '+(r.pdf.length/1024).toFixed(0)+' KB，用 XeLaTeX 編譯，和 Overleaf 同一套排版引擎。');
+      bar(100);stat('完成 ✓（'+(ver?vName(ver)+'，':'')+'編譯 '+sec+' 秒）');sub(note+'全部 '+waited()+' 秒：'+laps.join('、')+'。PDF 檔 '+(r.pdf.length/1024).toFixed(0)+' KB，用 XeLaTeX 編譯，和 Overleaf 同一套排版引擎。');
     }else{
       bar(0);stat('編譯失敗');
       {const L=lastLog.split('\n'),i=L.findIndex(l=>/^! /.test(l));
@@ -315,27 +317,53 @@ async function go(reuse){
     bar(0);stat('出錯了');sub(String(e&&e.message||e));console.error(e);dropEngine();
   }finally{busy=false;$('btnGo').disabled=false;verSync();if(next){const d=next;next=null;take(d);}}
 }
-$('btnGo').addEventListener('click',()=>go());
+$('btnMine').addEventListener('click',()=>{$('tex').value=mine[cur];delete mine[cur];texSync();});
+/* 重新編譯、換版本：先向工作台拿最新的內容再編。這一頁的 main.tex 自己改過的話就照改過的編；工作台沒有回應時編手上這份，並寫明是幾點的 */
+let pull=0,pullT=0,pullReuse=false,stale=false;
+function endPull(){clearTimeout(pullT);pull=0;$('btnGo').disabled=false;verSync();}
+function latest(reuse){
+  if(busy||pull)return;
+  if(!got||changed(cur))return go(reuse);
+  const lost=()=>{endPull();stale=true;go(reuse);};
+  let o=window.opener;try{if(o&&o.closed)o=null;}catch(e){o=null;}
+  if(!o)return lost();
+  pull=Date.now();pullReuse=reuse;$('btnGo').disabled=true;verSync();stat('正在向工作台拿最新的內容…');sub('');
+  pullT=setTimeout(lost,4000);
+  try{o.postMessage({type:'handout-compile-pull',pull,cur},openerOrigin||'*');}catch(e){lost();}
+}
+/* 編的是哪一份，寫在完成訊息前面 */
+function cameNote(){
+  if(!got)return '';
+  if(changed(cur))return '編的是你在這一頁改過的 main.tex（原本是 '+came+' 從工作台送來的），不含工作台後來改的內容。';
+  return stale?'⚠ 拿不到工作台現在的內容（工作台可能關掉了），這是 '+came+' 送來的舊內容。請回工作台按「編譯成 PDF」。':'這份內容是 '+came+' 從工作台送來的。';
+}
+$('btnGo').addEventListener('click',()=>latest(false));
 $('btnLog').addEventListener('click',()=>{$('logCard').hidden=!$('logCard').hidden;});
 /* 內容由工作台用 postMessage 傳來（跨網址也可以）；也能自己貼 main.tex */
 const OK_ORIGIN=o=>o!=='null'&&(o===location.origin||o==='https://mathedu.tw'||o==='https://claude.ai'||/\.claudeusercontent\.com$/.test(new URL(o).hostname)||/^https:\/\/[a-z0-9-]+\.claude(mcp)?content\.com$/.test(o));
 /* 工作台再按一次「編譯成 PDF」時會沿用這個分頁（訊息帶 run 編號），引擎不用重新載入 */
 let got=false,lastRun=0,next=null,came='';
 const sameImgs=(a,b)=>a.length===b.length&&a.every((f,i)=>f.path===b[i].path&&f.content.length===b[i].content.length&&f.content.every((x,k)=>x===b[i].content[k]));
-function take(d){
+function take(d,pulled){
+  if(pull)endPull();
+  stale=false;
+  /* 自己改過的 main.tex：重新編譯拿新內容時，別的版本改過的照留；從工作台按編譯時換成新的，改過的另外留著可以換回來 */
+  const kept={};for(const v in orig)if(changed(v)){const t=v===cur?$('tex').value:texs[v];if(pulled)kept[v]=t;else mine[v]=t;}
   const im=(d.imgs||[]).filter(f=>/^[A-Za-z0-9._-]+$/.test(f.path)&&f.content instanceof Uint8Array);
   texs={};orig={};cur='';
   if(d.texs&&typeof d.texs==='object')for(const [v] of VN)if(typeof d.texs[v]==='string')texs[v]=orig[v]=d.texs[v];
+  for(const v in kept)if(texs[v]!==undefined)texs[v]=kept[v];
   if(texs[d.cur]!==undefined)cur=d.cur;
   $('verBox').style.display=cur?'flex':'none';verSync();
   $('tex').value=cur?texs[cur]:d.tex;texSync();name=String(d.name||'講義').replace(/[\\/:*?"<>|]/g,'_').slice(0,60)||'講義';
   if(!sameImgs(im,imgs))done.clear();else for(const t of [...done.keys()])if(!Object.values(texs).includes(t))done.delete(t);
-  imgs=im;came='這份內容是 '+new Date().toLocaleTimeString('zh-TW',{hour12:false})+' 從工作台送來的。';go(true);
+  imgs=im;came=new Date().toLocaleTimeString('zh-TW',{hour12:false});go(pulled?pullReuse:true);
 }
 addEventListener('message',e=>{
   const d=e.data;if(!d||d.type!=='handout-tex'||typeof d.tex!=='string'||!OK_ORIGIN(e.origin))return;
   openerOrigin=e.origin;
   e.source&&e.source.postMessage({type:'handout-tex-ok',run:d.run},e.origin);
+  if(d.pull){if(d.pull===pull)take(d,true);return;}
   if(d.run?d.run===lastRun:got)return;got=true;lastRun=d.run||0;
   if(busy)next=d;else take(d);
 });
