@@ -10,3 +10,14 @@ SHA-256（Fonts_Kai.zip）：adabef0b95ea06cc203c6e6a93fe406f6f8992ff8b910b34b76
 數位發展部 [2026] [CNS11643中文標準交換碼全字庫，全字庫楷體字型檔 20261228 版]
 此開放資料依政府資料開放授權條款 (Open Government Data License) 進行公眾釋出，使用者於遵守本條款各項規定之前提下，得利用之。
 政府資料開放授權條款：https://data.gov.tw/license
+
+
+----------------------------------------------------------------------
+補充字型來源與授權
+
+檔案：SerifExtra-Regular.otf.gz、SansExtra-Regular.otf.gz、SansExtra-Bold.otf.gz（gzip 壓縮）
+用途：編譯頁原本的思源宋體、思源黑體是精簡版，這三個檔只補它們沒有的字（各約 18,300 字，不含韓文字母），例如「堃、喆、峯」。
+來源：Noto Serif CJK TC Regular 2.002、Noto Sans CJK TC Regular／Bold 2.004，取自 Ubuntu 套件 fonts-noto-cjk 1:20230817+repack1-3；原始專案 https://github.com/notofonts/noto-cjk
+修改：只留下補充的字，去掉字型特性，並改名為 HandoutSerifExtra、HandoutSansExtra。
+著作權：© 2014-2023 Adobe (http://www.adobe.com/). Noto is a trademark of Google Inc.
+授權：SIL Open Font License 1.1，全文見 ../../licenses/OFL-1.1.txt（https://scripts.sil.org/OFL）
