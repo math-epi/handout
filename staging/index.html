@@ -60,7 +60,7 @@ h1,h2,h3,p{margin:0}
 .ai-tag{display:inline-block;margin-left:4px;padding:0 5px;border:1px solid var(--k-note);border-radius:8px;font-size:11px;line-height:16px;color:var(--k-note);vertical-align:middle;font-weight:600}
 .banner.notice{border-left-color:var(--accent)}
 #fontNote{position:sticky;top:calc(var(--top-h,60px) + 6px);z-index:19;box-shadow:0 2px 8px rgba(0,0,0,.15)}
-#mathFontField select{max-width:340px}
+#mathFontField select,#bodyFontField select{max-width:340px}
 .ai-note{font-size:12.5px;color:var(--muted);margin:4px 0}
 .nchips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px}
 .nchip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:14px;padding:2px 4px 2px 10px;font-size:13px;background:var(--panel)}
@@ -195,7 +195,13 @@ pre.code{margin:0;flex:1;min-height:200px;overflow:auto;border:1px solid var(--l
 @media print{.mg-ov,.mgbar{display:none!important}}
 
 .pv-paper{--pc:#1E407C;--pcb:#F3F6FC;--pe:#0F766E;--peb:#F0FAF8;--psb:#F9FAFB;--pn:#C2410C;--pnb:#FFF7ED;--pp:#6D28D9;--ppb:#F8F5FF;--ppsb:#F2EEFC;--pph:#EDE5FA;
-  background:#fff;color:#1b1b1b;font-family:'Noto Serif TC','Songti TC',serif;font-size:14.5px;line-height:var(--ls,1.85);padding:18px 22px;border:1px solid var(--line);border-radius:6px}
+  background:#fff;color:#1b1b1b;font-family:var(--pv-serif,'Noto Serif TC','Songti TC',serif);font-size:14.5px;line-height:var(--ls,1.85);padding:18px 22px;border:1px solid var(--line);border-radius:6px}
+/* 內文換字型、或選取的文字個別換成楷體、明體時，算式和附圖裡的中文也跟著換（和 PDF 一致） */
+@font-face{font-family:HandoutLatin;src:local('Times New Roman'),local('TeX Gyre Termes'),local('Liberation Serif');unicode-range:U+20-7E,U+A0-B6,U+B8-24F}
+.pv-kai,.rte .rtf.fkai{--pv-serif:HandoutKai,'Noto Serif TC','Songti TC',serif;font-family:var(--pv-serif)}
+.pv-ming,.rte .rtf.fming{--pv-serif:'Noto Serif TC','Songti TC',serif;font-family:var(--pv-serif)}
+.pv-paper :is(.pv-kai,.pv-ming) svg text[font-family="serif"],html.bodyfont .pv-paper svg text[font-family="serif"]{font-family:var(--pv-serif)}
+html.bodyfont .pv-paper .pv-sf svg text[font-family="serif"]{font-family:'Noto Sans TC',var(--font-ui)}
 .pv-paper p{margin:.35em 0}
 .pv-paper mjx-container{max-width:100%;overflow-x:auto;overflow-y:hidden}
 .pv-strip{display:flex;justify-content:space-between;gap:8px;font:12px/1.4 var(--font-ui);color:#666;border-bottom:1px solid #ccc;padding-bottom:4px;margin-bottom:10px}
@@ -247,7 +253,7 @@ pre.code{margin:0;flex:1;min-height:200px;overflow:auto;border:1px solid var(--l
 .pv-figrow{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;margin:6px 0}.pv-figrow .pv-fig{max-width:100%}.pv-figrow .pv-fig.fw{margin:0}
 .brushing .rte,.brushing textarea.mm-target{cursor:copy}.fbtn[aria-pressed=true]{outline:2px solid var(--accent,#1E407C)}
 .pv-al{display:block}.pv-al.c{text-align:center}.pv-al.r{text-align:right}.pv-al.i{padding-left:2em}.pv-al.f{text-indent:2em}
-.pv-sf{font-family:'Noto Sans TC',var(--font-ui)}.pv-rm{font-family:'Noto Serif TC','Songti TC',serif}
+.pv-sf{font-family:'Noto Sans TC',var(--font-ui)}.pv-rm{font-family:var(--pv-serif,'Noto Serif TC','Songti TC',serif)}
 .pv-keep{text-align:center;font:11px var(--font-ui);color:#999;margin:4px 0}
 .pv-break{border-top:1px dashed #999;margin:14px 0;text-align:center;font:11px var(--font-ui);color:#999}
 .pv-missing{color:#B42318}
@@ -387,7 +393,7 @@ pre.code{margin:0;flex:1;min-height:200px;overflow:auto;border:1px solid var(--l
 .rte .rtf.fu{text-decoration:underline;text-underline-offset:.2em}
 .rte .rtf.fb{border:1px solid currentColor;padding:0 .18em;margin:0 .05em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .rte .rtf.s1,.pv-s1{font-size:1.2em}.rte .rtf.s2,.pv-s2{font-size:1.45em}.rte .rtf.s0,.pv-s0{font-size:.85em}
-.rte .rtf.fsf{font-family:'Noto Sans TC',var(--font-ui)}.rte .rtf.frm{font-family:'Noto Serif TC','Songti TC',serif}.rte .rtf.fso{text-decoration:line-through}
+.rte .rtf.fsf{font-family:'Noto Sans TC',var(--font-ui)}.rte .rtf.frm{font-family:var(--pv-serif,'Noto Serif TC','Songti TC',serif)}.rte .rtf.fso{text-decoration:line-through}
 .rte .rtf.fsup{vertical-align:super;font-size:.75em}.rte .rtf.fsub{vertical-align:sub;font-size:.75em}
 .rte .rtf.fbg{background:var(--bg);color:#1b1b1b;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .rte .rtf.ln{display:inline-block;width:100%;box-sizing:border-box;vertical-align:top}.rte .rtf.lc{text-align:center}.rte .rtf.lr{text-align:right}.rte .rtf.li{padding-left:2em}.rte .rtf.lf{text-indent:2em}.rte .rtf.lf *{text-indent:0}
@@ -621,6 +627,12 @@ a.btn{text-decoration:none}
         <div class="noblank" id="cNoBlank"></div>
       </div>
     </div>
+    <div class="field" id="bodyFontField" style="margin-top:12px"><label for="cBodyFont">內文字型（中文）</label>
+      <select id="cBodyFont"><option value="">明體（預設）</option><option value="kai">楷體（全字庫正楷體）</option><option value="hei">黑體（思源黑體）</option></select>
+      <div class="hint">這裡換的是整份講義；只想換幾個字，選取文字後按工具列的「字型」，同一份講義可以混用。用到楷體時才會下載楷體字型（約 20 MB），粗體用加粗筆畫呈現。區塊標題、頁首和頁尾維持黑體。Overleaf 沒有這套字型，會改用文鼎中楷，字形略有不同；把 <a href="https://data.gov.tw/dataset/5961" target="_blank" rel="noopener">全字庫楷體</a> 裡的 TW-Kai.ttf 上傳到專案就會一樣。</div>
+      <div class="status" id="kaiMsg" role="status" hidden></div>
+      <div class="hint" id="kaiSrc" hidden>楷體字型來源：數位發展部「CNS11643 中文標準交換碼全字庫」全字庫正楷體。<a href="https://math-epi.github.io/handout/staging/fonts/SOURCE.txt" target="_blank" rel="noopener">來源與授權說明</a></div>
+    </div>
     <div class="field" id="mathFontField" style="margin-top:12px"><label for="cMathFont">數學字型</label>
       <select id="cMathFont"><option value="stix">STIX Two Math（和考卷相同）</option><option value="cm">傳統字型（LaTeX 原本的數學字型）</option></select>
       <div class="hint">預覽、編譯成 PDF 和 Overleaf 都會用這裡選的字型。兩種字型的算式寬度不同，換了以後換行和分頁可能改變。</div>
@@ -836,7 +848,7 @@ function defaultState(){
     v:1,nextId:10,nextFig:1,figs:[],fold:{},
     cfg:{
       hdrLeft:'高中數學競賽專題：柯西不等式與對稱代換',hdrRight:'編著：數學科教學團隊',
-      ftrLeft:'',ftrRight:'Threads: @math.epi',pageFmt:'full',showTitle:true,keepUnit:true,showPsol:true,psolMode:'show',showAns:false,mathFont:'stix',
+      ftrLeft:'',ftrRight:'Threads: @math.epi',pageFmt:'full',showTitle:true,keepUnit:true,showPsol:true,psolMode:'show',showAns:false,mathFont:'stix',bodyFont:'',
       theme:'classic',keyColor:KEY_DEF,custom:{concept:'#1E407C',example:'#0F766E',note:'#C2410C',practice:'#6D28D9'},
       labels:{},notes:NOTE_DEF.slice()
     },
@@ -884,6 +896,7 @@ function migrateState(o){
   o.cfg=o.cfg||{};if(!['show','hide','blank'].includes(o.cfg.psolMode))o.cfg.psolMode=(o.cfg.showPsol===false?'hide':'show');o.cfg.showPsol=o.cfg.psolMode==='show';o.cfg.showAns=o.cfg.showAns===true;o.cfg.ansBlankOnly=o.cfg.ansBlankOnly===true;o.cfg.keepHead=o.cfg.keepHead===true;o.cfg.smallSize=o.cfg.smallSize==='body'?'body':'';o.cfg.fracGap=o.cfg.fracGap==='wide'?'wide':'';o.cfg.blankMax=o.cfg.blankMax||'';if(!/^#[0-9a-f]{6}$/i.test(o.cfg.keyColor||''))o.cfg.keyColor=KEY_DEF;
   /* v1.3.44 以前的講義沒有這一項：換成 STIX，並記下還沒告訴老師（fontNote），按過提示的按鈕才清掉 */
   if(o.cfg.mathFont!=='stix'&&o.cfg.mathFont!=='cm'){o.cfg.mathFont='stix';o.cfg.fontNote=true;}
+  o.cfg.bodyFont=['kai','hei'].includes(o.cfg.bodyFont)?o.cfg.bodyFont:'';
   if(!o.cfg.noBlank||typeof o.cfg.noBlank!=='object'||Array.isArray(o.cfg.noBlank))o.cfg.noBlank={};if(!o.cfg.labels||typeof o.cfg.labels!=='object')o.cfg.labels={};if(!Array.isArray(o.cfg.notes))o.cfg.notes=NOTE_DEF.slice();
   for(const b of o.blocks){
     if(b.figs&&b.figs.length){for(const f of b.figs){if(!f.name)f.name='圖 '+f.id;o.figs.push(f);}}
@@ -1205,6 +1218,40 @@ const FIGSIDE_TEX=String.raw`\providecommand{\figside}[3][4mm]{\par\begingroup
   \renewcommand{\includegraphics}[2][]{\raisebox{-.5\height}{\figin[##1]{##2}}}\tikzset{every picture/.append style={baseline=(current bounding box.center)}}%
   \sbox0{#1}\ifdim\wd0>\linewidth \def\figsep##1{\par\vspace{6pt}}\fi
   {\centering #1\par}\endgroup\vspace{6pt}}`;
+/* 內文換了字型，或有用到 \kaitext、\mingtext 時才輸出這一段；其他講義的 main.tex 和以前完全相同。編譯頁看 \bodyfont 和 \kaitext 決定要不要下載楷體 */
+const BODYFONT_TEX=String.raw`% 【內文中文字型】大括號裡填 ming（明體）、kai（楷體）或 hei（黑體），整份講義就會換
+\newcommand{\bodyfont}{ming}
+% 選取的文字個別換字型的指令：\kaitext 楷體、\mingtext 明體、\textsf 黑體
+% 明體、楷體依序找：Overleaf／系統的字型、瀏覽器內編譯的檔案；Overleaf 沒有全字庫正楷體，改用 TeX Live 內附的文鼎中楷
+\IfFontExistsTF{Noto Serif CJK TC}{\newCJKfontfamily[homing]\mingfamily{Noto Serif CJK TC}[AutoFakeSlant]}{%
+  \newCJKfontfamily[homing]\mingfamily{NotoSerifTC-Regular.otf}[BoldFont=NotoSansTC-Bold.otf, AutoFakeSlant]}
+\IfFontExistsTF{TW-Kai.ttf}{\newcommand{\kaifile}{TW-Kai.ttf}}{%
+  \IfFontExistsTF{TW-Kai}{\newcommand{\kaifile}{TW-Kai}}{%
+    \IfFontExistsTF{bkai00mp.ttf}{\newcommand{\kaifile}{bkai00mp.ttf}}{\newcommand{\kaifile}{Noto Serif CJK TC}}}}
+\newCJKfontfamily[hokai]\kaifamily{\kaifile}[AutoFakeBold=2.5, AutoFakeSlant] % 楷體沒有粗體檔，用加粗筆畫代替
+\newcommand{\kaitext}[1]{{\kaifamily #1}}
+\newcommand{\mingtext}[1]{{\mingfamily #1}}
+\newcommand{\bodykai}{kai}\newcommand{\bodyhei}{hei}
+\ifx\bodyfont\bodykai
+  \setCJKmainfont{\kaifile}[AutoFakeBold=2.5, AutoFakeSlant]
+\else\ifx\bodyfont\bodyhei
+  \setCJKmainfont{Noto Sans CJK TC}
+\else
+  \setCJKmainfont{Noto Serif CJK TC}
+\fi\fi
+% 楷體沒有的字改用明體印，才不會消失；文鼎中楷沒有 ①②③，數學式裡的中文和圈號也用明體
+\IfFontExistsTF{Noto Serif CJK TC}{%
+  \setCJKfallbackfamilyfont{hokai}[AutoFakeBold=2.5, AutoFakeSlant]{Noto Serif CJK TC}%
+  \ifx\bodyfont\bodykai
+    \setCJKfallbackfamilyfont{\CJKrmdefault}[AutoFakeBold=2.5, AutoFakeSlant]{Noto Serif CJK TC}%
+    \IfFontExistsTF{TW-Kai.ttf}{}{\IfFontExistsTF{TW-Kai}{}{\setCJKmathfont{Noto Serif CJK TC}}}%
+  \fi
+  \xeCJKsetup{AutoFallBack=true}}{}`;
+const usesKai=tex=>/^\\newcommand\{\\bodyfont\}\{kai\}/m.test(tex)||/\\kaitext\{/.test(tex);
+function bodyFontTex(f,tex){
+  if(!f&&!/\\(?:kai|ming)text\{/.test(tex))return '\\setCJKmainfont{Noto Serif CJK TC}';
+  return BODYFONT_TEX.replace('{\\bodyfont}{ming}',()=>'{\\bodyfont}{'+(f||'ming')+'}');
+}
 /* 文字工具用到的指令：對齊、縮排、字級、底色、刪除線、長底線。底色等三個要靠 ulem 套件，套件在導言區載入 */
 const ULEM_RE=/\\(?:bgc|sout|uline)(?=\{)/;
 const ULEM_TEX=String.raw`% 底色 \bgc{色碼}{文字}、刪除線 \sout、會換行的底線 \uline
@@ -1216,6 +1263,7 @@ const ULEM_TEX=String.raw`% 底色 \bgc{色碼}{文字}、刪除線 \sout、會�
 `;
 const TXT_DEFS=[
   ['fsz','\\providecommand{\\fsz}[2]{{\\fontsize{#1pt}{\\dimexpr#1pt*12/10\\relax}\\selectfont #2}}'],
+  ['kaitext','\\providecommand{\\kaitext}[1]{#1}'],['mingtext','\\providecommand{\\mingtext}[1]{#1}'],
   ['acen','\\providecommand{\\acen}[1]{\\par{\\centering #1\\par}}'],
   ['aright','\\providecommand{\\aright}[1]{\\par{\\raggedleft #1\\par}}'],
   ['ind','\\providecommand{\\ind}[1]{\\par{\\advance\\leftskip2em #1\\par}}'],
@@ -1756,7 +1804,7 @@ ${c.inlineTheme?themeSelectTex():'\\input{theme-select}'}
 % =====================================================================
 \usepackage{fontspec}
 \usepackage{xeCJK}
-\setCJKmainfont{Noto Serif CJK TC}
+${bodyFontTex(c.bodyFont,r.tex)}
 \setCJKsansfont{Noto Sans CJK TC}
 % 圈號、羅馬數字、箭頭、∴∵、幾何圖形改用中文字型，否則會因為英文字型沒有這些字而消失
 \xeCJKDeclareCharClass{CJK}{"203B, "2103, "2109, "2160 -> "2169, "2170 -> "2179, "2190 -> "2199, "21B8 -> "21B9, "21C4 -> "21C6, "21CB -> "21CC, "21D0, "21D2, "21D4, "21E6 -> "21E9, "21F5, "2234 -> "2235, "2460 -> "24FF, "2500, "2502, "250C, "2510, "2514, "2518, "251C, "2524, "252C, "2534, "253C, "2550 -> "2574, "25A0 -> "25AB, "25B1 -> "25B3, "25B6 -> "25B7, "25BC -> "25BD, "25C0 -> "25C1, "25C6 -> "25C7, "25C9 -> "25CC, "25CE -> "25D3, "25E2 -> "25E6, "25EF, "2605 -> "2606, "2660 -> "2667}
@@ -2951,10 +2999,42 @@ function renderStrip(){
   $('#pvFC').textContent=(PAGEFMT[c.pageFmt]||PAGEFMT.full).sample;
 }
 /* 數學字型：stix（和考卷相同）或 cm（LaTeX 傳統字型）。選過就不再提示字型已更換 */
-function showFontNote(){$('#cMathFont').value=state.cfg.mathFont;$('#fontNote').hidden=!(state.cfg.fontNote&&hasContent());}
+function showFontNote(){bodyFontSync();$('#cMathFont').value=state.cfg.mathFont;$('#fontNote').hidden=!(state.cfg.fontNote&&hasContent());}
 function setMathFont(v){
   const old=state.cfg.mathFont;state.cfg.mathFont=v==='cm'?'cm':'stix';delete state.cfg.fontNote;showFontNote();
   if(old!==state.cfg.mathFont)retypeset();
+  changed();
+}
+/* 內文字型：空字串＝明體（預設），kai＝楷體，hei＝黑體。字型檔只在選了楷體時才下載，預覽和編譯頁用同一個檔 */
+const KAI_URL=window.HANDOUT_KAI_URL||'https://math-epi.github.io/handout/staging/fonts/TW-Kai.ttf.gz';
+/* 只有中文、全形標點和 ①② 這類符號用楷體，英數字照原本的字型（和 PDF 的分法一致） */
+const KAI_RANGE='U+B7,U+2014,U+2018-2019,U+201C-201D,U+2025-2026,U+203B,U+2103,U+2109,U+2160-2169,U+2170-2179,U+2190-2199,U+21B8-21B9,U+21C4-21C6,U+21CB-21CC,U+21D0,U+21D2,U+21D4,U+21E6-21E9,U+21F5,U+2234-2235,U+2460-24FF,U+2500,U+2502,U+250C,U+2510,U+2514,U+2518,U+251C,U+2524,U+252C,U+2534,U+253C,U+2550-2574,U+25A0-25AB,U+25B1-25B3,U+25B6-25B7,U+25BC-25BD,U+25C0-25C1,U+25C6-25C7,U+25C9-25CC,U+25CE-25D3,U+25E2-25E6,U+25EF,U+2605-2606,U+2660-2667,U+2E80-9FFF,U+F900-FAFF,U+FE10-FE6F,U+FF00-FFEF,U+20000-3FFFF';
+let kaiLoad=null,kaiOk=false;
+function kaiSay(t,err){const m=$('#kaiMsg');m.hidden=!t;m.className='status'+(err?' err':'');m.replaceChildren(t||'');if(err)m.append(' ',h('button',{type:'button',class:'btn small',onclick:()=>kaiNeed(true)},'再試一次'));}
+async function kaiFetch(){
+  const r=await fetch(KAI_URL);if(!r.ok)throw new Error('HTTP '+r.status);
+  const total=+r.headers.get('content-length')||0;let got=0;
+  const count=new TransformStream({transform(c,ctl){got+=c.length;kaiSay('正在下載楷體字型… '+(got/1e6).toFixed(0)+(total?'／'+(total/1e6).toFixed(0):'')+' MB。下載好之前，預覽先用原本的字型。');ctl.enqueue(c);}});
+  const buf=await new Response(r.body.pipeThrough(count).pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const f=new FontFace('HandoutKai',buf,{unicodeRange:KAI_RANGE});await f.load();document.fonts.add(f);
+}
+/* 內文是楷體，或有文字用了 \kaitext 時才下載。失敗後不自動重試，等老師按「再試一次」或再選一次楷體 */
+let kaiFail=false;
+function kaiNeed(retry){
+  if(kaiOk||kaiLoad||(kaiFail&&!retry))return;
+  kaiFail=false;
+  kaiLoad=kaiFetch().then(()=>{kaiOk=true;kaiSay('');retypeset();},
+    e=>{console.error(e);kaiFail=true;kaiSay('楷體字型沒有載入成功，預覽先用原本的字型。',true);rxNote('楷體字型沒有下載成功，預覽先用原本的字型。可以到「⚙ 講義設定」的「內文字型」按「再試一次」。');}).finally(()=>{kaiLoad=null;});
+}
+function bodyFontSync(retry){
+  const f=state.cfg.bodyFont,root=document.documentElement;
+  $('#cBodyFont').value=f;$('#kaiSrc').hidden=f!=='kai';root.classList.toggle('bodyfont',!!f);
+  if(f)root.style.setProperty('--pv-serif',f==='kai'?"HandoutKai,'Noto Serif TC','Songti TC',serif":"HandoutLatin,'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif");else root.style.removeProperty('--pv-serif');
+  if(f==='kai')kaiNeed(retry);
+}
+function setBodyFont(v){
+  const old=state.cfg.bodyFont;state.cfg.bodyFont=v==='kai'||v==='hei'?v:'';bodyFontSync(true);
+  if(old!==state.cfg.bodyFont)retypeset();
   changed();
 }
 function initLayoutPanel(){
@@ -2972,6 +3052,7 @@ function initLayoutPanel(){
   for(const [id,k] of [['#cLs','ls'],['#cPs','ps'],['#cIs','is']]){const el=$(id);el.oninput=()=>{if(el.value)state.cfg[k]=el.value;else delete state.cfg[k];changed();};}
   twoClick($('#cFmtClear'),()=>{let n=0;for(const b of state.blocks)for(const k in b.fmt||{}){const f=b.fmt[k];if(f&&(f.ls||f.ps)){f.ls='';f.ps='';n++;}}save();renderBlocks();scheduleOutput();rxNote(n?'已清掉 '+n+' 個欄位的行距、段距。按「上一步」可以復原。':'沒有欄位自己設行距或段距。');});
   const mf=$('#cMathFont');mf.onchange=()=>setMathFont(mf.value);
+  const bf=$('#cBodyFont');bf.onchange=()=>setBodyFont(bf.value);
   $('#fontNoteOk').onclick=()=>setMathFont('stix');
   $('#fontNoteOld').onclick=()=>{setMathFont('cm');rxNote('已換回傳統字型。之後可以到「⚙ 講義設定」的「數學字型」再切換。');};
   const sa=$('#cShowAns');sa.onchange=()=>{state.cfg.showAns=sa.checked;changed();};
@@ -3182,7 +3263,7 @@ function argHtml(s){
   }
   return s;
 }
-const PV_INL=[['textbf',x=>'<b>'+x+'</b>'],['textit',x=>'<i>'+x+'</i>'],['key',x=>'<span class="pv-key">'+x+'</span>'],['emph',x=>'<i>'+x+'</i>'],['underline',x=>'<u>'+x+'</u>'],['textrm',x=>'<span class="pv-rm">'+x+'</span>'],['textsf',x=>'<span class="pv-sf">'+x+'</span>'],['fbox',x=>'<span class="pv-fbox">'+x+'</span>'],['hlarge',x=>'<span class="pv-s1">'+x+'</span>'],['hLarge',x=>'<span class="pv-s2">'+x+'</span>'],['hsmall',x=>'<span class="pv-s0">'+x+'</span>'],['mbox',x=>x],
+const PV_INL=[['textbf',x=>'<b>'+x+'</b>'],['textit',x=>'<i>'+x+'</i>'],['key',x=>'<span class="pv-key">'+x+'</span>'],['emph',x=>'<i>'+x+'</i>'],['underline',x=>'<u>'+x+'</u>'],['textrm',x=>'<span class="pv-rm">'+x+'</span>'],['textsf',x=>'<span class="pv-sf">'+x+'</span>'],['kaitext',x=>{kaiNeed();return '<span class="pv-kai">'+x+'</span>';}],['mingtext',x=>'<span class="pv-ming">'+x+'</span>'],['fbox',x=>'<span class="pv-fbox">'+x+'</span>'],['hlarge',x=>'<span class="pv-s1">'+x+'</span>'],['hLarge',x=>'<span class="pv-s2">'+x+'</span>'],['hsmall',x=>'<span class="pv-s0">'+x+'</span>'],['mbox',x=>x],
     ['sout',x=>'<s>'+x+'</s>'],['textsuperscript',x=>'<sup>'+x+'</sup>'],['textsubscript',x=>'<sub>'+x+'</sub>'],['acen',x=>'<span class="pv-al c">'+x+'</span>'],['aright',x=>'<span class="pv-al r">'+x+'</span>'],['ind',x=>'<span class="pv-al i">'+x+'</span>'],['indf',x=>'<span class="pv-al f">'+x+'</span>'],
     ...['section','subsection','subsubsection'].flatMap((n,i)=>[n+'*',n].map(k=>[k,x=>'<div class="pv-sec h'+(i+1)+(/\\centering/.test(x)?' c':'')+'">'+x+'</div>']))];
 /* 放大的文字、段落前後的間距 */
@@ -3554,7 +3635,7 @@ function doNew(keepFigs){
   const old=state;
   Object.keys(ui).forEach(k=>delete ui[k]);
   state={v:1,nextId:old.nextId+1,nextFig:old.nextFig,figs:keepFigs?old.figs:[],fold:old.fold||{},
-    cfg:Object.assign({},old.cfg,{hdrLeft:'',custom:Object.assign({},old.cfg.custom),mathFont:'stix'}),blocks:[]};
+    cfg:Object.assign({},old.cfg,{hdrLeft:'',custom:Object.assign({},old.cfg.custom),mathFont:'stix',bodyFont:''}),blocks:[]};
   delete state.cfg.fontNote;
   for(const k of ['concept','example','practice'])state.blocks.push(newBlock(k));
   save();fullRender();HIST.reset();closeModal();window.scrollTo({top:0});
@@ -3969,15 +4050,15 @@ function fullRender(){
 let rtOn=true;try{rtOn=localStorage.getItem('handout-rt')!=='off';}catch(e){}
 /* 預覽跳轉仍需要的舊函式 */
 function rtSegs(v){return rxParse(v,0,v.length);}
-const RX_CLS={textbf:'tb',textit:'ti',underline:'fu',fbox:'fb',hlarge:'s1',hLarge:'s2',hsmall:'s0',key:'kw',textsf:'fsf',textrm:'frm',sout:'fso',textsuperscript:'fsup',textsubscript:'fsub',acen:'ln lc',aright:'ln lr',ind:'ln li',indf:'ln lf'};
+const RX_CLS={textbf:'tb',textit:'ti',underline:'fu',fbox:'fb',hlarge:'s1',hLarge:'s2',hsmall:'s0',key:'kw',textsf:'fsf',textrm:'frm',kaitext:'fkai',mingtext:'fming',sout:'fso',textsuperscript:'fsup',textsubscript:'fsub',acen:'ln lc',aright:'ln lr',ind:'ln li',indf:'ln lf'};
 const RX_SIZES=['hlarge','hLarge','hsmall'];
 /* \textcolor{顏色} 整段當成一個格式指令，裡面的文字照顏色顯示 */
-const RX_CMD='textbf|textit|underline|fbox|hlarge|hLarge|hsmall|key|textsf|textrm|sout|textsuperscript|textsubscript|acen|aright|ind|indf|bgc\\{[0-9A-Fa-f]{6}\\}|fsz\\{[\\d.]+\\}|textcolor(?:\\[[a-zA-Z]+\\])?\\{[^{}\\n]+\\}[ ]*';
+const RX_CMD='textbf|textit|underline|fbox|hlarge|hLarge|hsmall|key|textsf|textrm|kaitext|mingtext|sout|textsuperscript|textsubscript|acen|aright|ind|indf|bgc\\{[0-9A-Fa-f]{6}\\}|fsz\\{[\\d.]+\\}|textcolor(?:\\[[a-zA-Z]+\\])?\\{[^{}\\n]+\\}[ ]*';
 const RX_FMT=new RegExp('\\\\('+RX_CMD+')\\{','y'),RX_NIL=new RegExp('\\\\(?:'+RX_CMD+')\\{\\}','g');
-const rxCls=cmd=>cmd.startsWith('textcolor')?'tcx':cmd.startsWith('bgc')?'fbg':cmd.startsWith('fsz')?'fsz':RX_CLS[cmd];
+const rxCls=cmd=>cmd==='kaitext'?(kaiNeed(),'fkai'):cmd.startsWith('textcolor')?'tcx':cmd.startsWith('bgc')?'fbg':cmd.startsWith('fsz')?'fsz':RX_CLS[cmd];
 const rxStyle=cmd=>{const c=rxColor(cmd),m=/^(bgc|fsz)\{([^}]*)\}/.exec(cmd);return c?'--tcx:'+c:!m?null:m[1]==='bgc'?'--bg:#'+m[2]:'font-size:'+(parseFloat(m[2])*15/12).toFixed(1)+'px';};
 /* 同一類的格式只留一種：換顏色是換掉舊的，不是疊上去 */
-const rxFam=c=>/^textcolor/.test(c)?'col':/^bgc/.test(c)?'bg':/^fsz/.test(c)||RX_SIZES.includes(c)?'size':/^text(?:sf|rm)$/.test(c)?'font':/^textsu[pb]/.test(c)?'sup':c;
+const rxFam=c=>/^textcolor/.test(c)?'col':/^bgc/.test(c)?'bg':/^fsz/.test(c)||RX_SIZES.includes(c)?'size':/^(?:text(?:sf|rm)|kaitext|mingtext)$/.test(c)?'font':/^textsu[pb]/.test(c)?'sup':c;
 const rxColor=cmd=>{const m=/^textcolor(?:\[([a-zA-Z]+)\])?\{([^{}]+)\}/.exec(cmd);return m?xcHex(m[1],m[2]):'';};
 const RX_ATOM=/\\begin\{center\}\s*(?:\\renewcommand\{\\arraystretch\}\{[\d.]+\}\s*)?\\begin\{tabular\}[\s\S]*?\\end\{tabular\}\s*\\end\{center\}|\\begin\{tabular\}[\s\S]*?\\end\{tabular\}|\{\{fig:(\d+)\}\}|\{\{ref:\d+\}\}|\\begin\{(note|enumerate|itemize|center)\}(\[[^\]\n]*\])?|\\end\{(note|enumerate|itemize|center)\}|\\item(?![a-zA-Z])|\\\\(\[[^\]\n]*\])?/y;
 /* \begin{enumerate} 後面的 [選項]：大括號裡的 ] 不算結尾，選項也可以分成好幾行。回傳結尾 ] 的位置，沒有選項或沒寫完就是 -1 */
@@ -4730,7 +4811,8 @@ function rxMenu(btn,ta){
   };
   const body={
     size:()=>[it('f:hsmall','縮小','font-size:12px'),it('f:-size','一般（12）'),it('f:hlarge','放大','font-size:16px'),it('f:hLarge','特大','font-size:19px'),h('div',{class:'rxsw'},...['9','10','11','14','16','18','20','24','28'].map(n=>it('f:fsz{'+n+'}',n)))],
-    font:()=>[it('f:-font','明體（預設）',"font-family:'Noto Serif TC',serif"),it('f:textsf','黑體',"font-family:'Noto Sans TC',sans-serif")],
+    font:()=>{const F={'':['mingtext','明體',"font-family:'Noto Serif TC','Songti TC',serif"],kai:['kaitext','楷體',"font-family:HandoutKai,DFKai-SB,BiauKai,serif"],hei:['textsf','黑體',"font-family:'Noto Sans TC',sans-serif"]},b=state.cfg.bodyFont;
+      return [it('f:-font',F[b][1]+'（預設）',F[b][2]),...Object.keys(F).filter(k=>k!==b).map(k=>it('f:'+F[k][0],F[k][1],F[k][2]))];},
     col:()=>sw(RX_COL,'col','自動（黑色）'),bg:()=>sw(RX_BGC,'bg','沒有底色'),
     list:()=>LIST_PICK.map(([v,n])=>it('li:'+v,n)),
     more:()=>[it('f:fbox','加框'),it('f:sout','刪除線'),it('f:textsuperscript','上標'),it('f:textsubscript','下標')]}[k]();
@@ -6416,7 +6498,7 @@ const HIST=(()=>{
       }
       /* 用詞是所有講義共用的，另外存；不先同步，重畫時會被蓋回去 */
       if(words()!==w0&&window.syncWords)syncWords();
-      const mf=old.cfg.mathFont!==state.cfg.mathFont;
+      const mf=old.cfg.mathFont!==state.cfg.mathFont||old.cfg.bodyFont!==state.cfg.bodyFont;
       redraw(same?reuse(old):null);refreshNoteSelects();if(mf)retypeset();
       save();
     }finally{busy=false;}
@@ -6610,10 +6692,12 @@ const HIST=(()=>{
     const r=await pickSave(pdf.name,pdf.data);
     if(r.ok)b.textContent=r.picked?'已存檔':'已下載';else if(r.why!=='cancel')b.textContent='無法下載，請在編譯分頁下載';
   }
+  /* 楷體只有可以換版本的那一頁有，共用的編譯頁沒有；沒選楷體時照舊用共用的 */
+  const bgUrl=tex=>usesKai(tex)?COMPILE_VER_URL:COMPILE_URL;
   const imgsOf=tex=>state.figs.filter(f=>f.kind==='image'&&tex.includes('{'+f.file+'}')).map(f=>({path:f.file,content:bytes(f.data)})).filter(f=>f.content);
   /* 在背景編一次，傳回 PDF 的位元組（量留白高度用）。tab 是老師按按鈕時開好的分頁；沒給就用看不見的框 */
   window.handoutCompileBg=(tex,{tab,signal,say})=>new Promise((ok,no)=>{
-    const origin=new URL(COMPILE_URL,location.href).origin,imgs=imgsOf(tex);let fr=null,w=tab||null,sent=false,poll=0,late=0;
+    const url=bgUrl(tex),origin=new URL(url,location.href).origin,imgs=imgsOf(tex);let fr=null,w=tab||null,sent=false,poll=0,late=0;
     const end=(fn,v)=>{clearInterval(poll);clearTimeout(late);removeEventListener('message',on);signal.removeEventListener('abort',stop);if(fr)fr.remove();fn(v);};
     const fail=(code,msg)=>end(no,Object.assign(new Error(msg||code),{code})),stop=()=>fail('cancel');
     const on=e=>{
@@ -6623,12 +6707,12 @@ const HIST=(()=>{
     };
     addEventListener('message',on);signal.addEventListener('abort',stop);
     late=setTimeout(()=>fail('blocked'),20000);
-    if(tab)tab.location.href=COMPILE_URL;
+    if(tab)tab.location.href=url;
     else{
       const name='hoFill'+Date.now();
       fr=h('iframe',{name,title:'量留白高度','aria-hidden':'true',tabindex:'-1',style:'position:fixed;left:-2000px;top:0;width:800px;height:600px;border:0;visibility:hidden'});document.body.append(fr);
       /* 用名字開啟，編譯頁才認得是工作台叫它編的 */
-      try{w=window.open(COMPILE_URL,name);}catch(e){w=null;}
+      try{w=window.open(url,name);}catch(e){w=null;}
       if(!w)return fail('blocked');
     }
     /* 編譯頁和工作台同一個網站時，看得到它的進度和失敗訊息 */
@@ -7884,10 +7968,11 @@ document.addEventListener('DOMContentLoaded',()=>HIST.reset());
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-29 12:30:30';
-const HANDOUT_REV='70';
+const HANDOUT_BUILD='2026-12-29 13:20:05';
+const HANDOUT_REV='71';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '新增楷體，也可以整份改用黑體：在「⚙ 講義設定」的「內文字型」可以整份換成楷體或黑體；選取文字後按「字型」，可以個別改成明體、楷體或黑體，同一份講義可以混用。預設仍是明體，舊講義不變；有用到楷體才會下載字型。',
   '掛載題庫：多了一步「選出處」。選好範圍和題庫後，可以只用課本、習作、講義、題本與測驗卷、學校段考、大考等出處的題目，點開還能只選細項，例如「南一 EZ講義」或某一所學校；自動挑題和「換一題」都照選的出處。不勾就是不限。',
   '從題庫加入的聯立方程式，兩行的間距加寬到和數學式編輯器對齊後的一樣；分段函數、矩陣不變。已經在講義裡的題目，要從題庫重新加入才會變。',
   '新增「尋找取代」：在「整理順序」那一排，或按 Ctrl+H。只找看得到的文字，不會動到排版指令；可以一次全部取代，也能按「上一步」還原。',
