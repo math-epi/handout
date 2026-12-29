@@ -410,6 +410,19 @@ html.bodyfont .pv-paper .pv-sf svg text[font-family="serif"]{font-family:'Noto S
 #pvHost .pv-fig[data-fm],.fx-pv .pv-fig[data-fm]{position:relative;cursor:move}.pvs{display:inline}
 .pv-fig.fw>svg{width:100%;height:auto;display:block}.pv-paper :is(.pv-example,.pv-practice):has(.pgsel,.pv-fig[style*=translate]){overflow:visible}
 .pv-fig.pgsel{z-index:4;touch-action:none;user-select:none}.pv-fig[data-fm] img{-webkit-user-drag:none;user-select:none}
+/* ---- 文字讓位：圖在任意位置 ---- */
+.pv-wrap{display:flow-root;position:relative}
+.wrb{pointer-events:none;user-select:none}.wrb.l{float:left;clear:left}.wrb.r{float:right;clear:right}
+.wrfs{position:absolute;left:0;top:0;width:100%;height:0;margin:0!important}
+.pv-fig.wrf{position:absolute!important;margin:0!important;max-width:none;line-height:0;z-index:1}.pv-fig.wrf img{max-width:none!important;display:block}
+.wra{height:0;margin:0!important;font-size:0;line-height:0}.wra.br+p{margin-top:0}p:has(+.wra.br){margin-bottom:0}
+.pv-wrap .pv-item.wi{display:block;position:relative;padding-left:var(--wl,0px)}
+.pv-wrap .pv-item.wi>.lab{position:absolute;left:var(--wl,0px);top:0}.pv-wrap .pv-item.wi>.ct{padding-left:var(--il,0px)}
+.pv-wrap :is(.pv-note,.pv-fig:not(.wrf),.pv-center){display:flow-root}
+.pv-paper .pv-wrap mjx-container[display="true"]{overflow:visible;max-width:none}
+.pgfield{position:fixed;pointer-events:none;z-index:3998;border:1.5px dashed rgba(10,165,232,.75);border-radius:6px;background:rgba(10,165,232,.04)}
+.pgtag{position:fixed;pointer-events:none;z-index:4003;background:#0f2a43;color:#fff;border-radius:7px;padding:3px 9px;font:12.5px/1.5 var(--font-ui);white-space:nowrap}.pgtag.warn{background:#B45309}
+.pgbar .wrh[hidden]{display:none}.pgbar .wrh{max-width:340px;color:#B45309}
 .pgframe{position:absolute;pointer-events:none;outline:2px solid #2F6FDE;z-index:3}
 .pgframe b{position:absolute;width:15px;height:15px;border-radius:50%;background:#2F6FDE;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35);touch-action:none;pointer-events:auto;cursor:nwse-resize}.pgframe b::before{content:'';position:absolute;inset:-7px}
 .pgframe .tl{left:-9px;top:-9px}.pgframe .br{right:-9px;bottom:-9px}.pgframe .tr{right:-9px;top:-9px;cursor:nesw-resize}.pgframe .bl{left:-9px;bottom:-9px;cursor:nesw-resize}
@@ -1160,7 +1173,7 @@ function figGroups(t){
   const out=[];
   for(const m of t.matchAll(/\{\{fig:(\d+)\}\}/g)){
     const f=findFig(m[1]),g=out[out.length-1],e=m.index+m[0].length;
-    if(f&&f.pair&&g&&g.figs[0]&&/^(?:\s|\\\\)*$/.test(t.slice(g.e,m.index))){g.figs.push(f);g.e=e;}
+    if(f&&f.pair&&g&&g.figs[0]&&!g.figs[0].wrap&&/^(?:\s|\\\\)*$/.test(t.slice(g.e,m.index))){g.figs.push(f);g.e=e;}
     else out.push({s:m.index,e,figs:[f]});
   }
   return out;
@@ -1327,6 +1340,7 @@ const OPTS_TEX=String.raw`\makeatletter
 /* 預覽：排好數學式以後量寬度，決定幾欄。k＝預覽的字比 PDF 小多少（相對於版面寬度），補回來欄數才會和 PDF 一樣 */
 function optFit(root){
   if(!root.querySelectorAll)return;
+  wrAll(root);
   for(const el of [...(root.matches('.pv-opts')?[root]:[]),...root.querySelectorAll('.pv-opts')]){
     const m=el.dataset.m,O=[...el.children],W=el.clientWidth;if(!W||!O.length)continue;
     el.className='pv-opts m';el.style.removeProperty('--oc');
@@ -1334,11 +1348,32 @@ function optFit(root){
     const g=.8*fs*k,c=m==='v'?1:m==='2'?2:(mx+g)*n<W?n:sum<W||m==='1'?0:(mx+g)*2<W?2:1;
     el.className='pv-opts'+(c?' g':'');if(c)el.style.setProperty('--oc',c);
   }
+  if(root.querySelector('.pv-wrap .pv-opts')||root.closest('.pv-wrap'))wrAll(root);
 }
 const cutBr=(x,side)=>side<0?x.replace(/^(?:\s|\\\\(?:\[[^\]\n]*\])?)+/,''):x.replace(/(?:\s|\\\\(?:\[[^\]\n]*\])?)+$/,'');
 /* 把不是單純置中的圖改寫成 hdside（文字右邊）、hdleft（文字左邊）、hdrow（並排）三個記號，LaTeX 和預覽各自轉換 */
+/* 文字讓位（f.wrap）：文字從第一張這種圖的記號開始避開。記號在清單、小區塊裡時，從那個清單的開頭算起 */
+const canWrap=(b,k)=>!!b&&!(b.kind==='raw'&&(b.hd||/\\(?:newpage|clearpage|(?:sub)*section)(?![a-zA-Z])/.test(b[k]||'')));
+function wrapPlan(b,k,t){
+  if(!canWrap(b,k))return null;const G=figGroups(t).filter(g=>g.figs[0]&&g.figs[0].wrap),ids=new Set();if(!G.length)return null;
+  let s=G[0].s,n=0,o=0;for(const m of t.slice(0,s).matchAll(/\\(begin|end)\{/g))if(m[1]==='begin'){if(!n++)o=m.index;}else n=Math.max(0,n-1);
+  if(n)s=o;
+  return {s,at:G,first:G.filter(g=>!ids.has(g.figs[0].id)&&ids.add(g.figs[0].id))};
+}
+/* 原文在記號的地方只是換行、不是另起一段 */
+const wrapBr=(p,q)=>{const x=p.replace(/\u0014\d+\u0015/g,''),y=q.replace(/\u0014\d+\u0015/g,'');return !!x.trim()&&!!y.trim()&&!/\n[ \t]*\n\s*$|\\end\{[^}]*\}\s*$/.test(x)&&!/^\s*?\n[ \t]*\n|^\s*\\begin/.test(y);};
+function layWrap(b,k,t){
+  const W=wrapPlan(b,k,t);if(!W)return t;
+  let x=t.slice(W.s);
+  for(const g of [...W.at].reverse()){
+    const p=x.slice(0,g.s-W.s),q=x.slice(g.e-W.s);
+    x=W.first.includes(g)?cutBr(p,1)+'\n\\begin{hdat}{'+g.figs[0].id+'}'+(wrapBr(p,q)?'{1}':'{0}')+'\\end{hdat}\n'+cutBr(q,-1):p.replace(/\n$/,'')+q;
+  }
+  return cutBr(t.slice(0,W.s),1)+'\n\\begin{hdwrap}{'+W.first.map(g=>g.figs[0].id).join('+')+'}\n'+x.trim()+'\n\\end{hdwrap}';
+}
 function layFigs(b,k,t){
   t=String(t||'');if(!b||!t.includes('{{fig:'))return t;
+  t=layWrap(b,k,t);
   const side=g=>sideOf(b,k,g.figs[0]),G=figGroups(t);
   if(!G.some(g=>g.figs.length>1||side(g)))return t;
   if(isQBody(b,k)){
@@ -1372,6 +1407,13 @@ function sideTex(f){
 function hdTex(t,used){
   const sep=f=>'\\hspace{'+(gapW(f,'gap',0)||1)+'cm}';
   t=t.replace(/\\begin\{hdopt\}\{(\w+)\}([\s\S]*?)\\end\{hdopt\}/g,(m,v,x)=>'\\choices{'+(v==='auto'?'a':v)+'}{%\n'+optItems(x).map(([n,y])=>'\\choice{'+n+'}{'+y+'}%').join('\n')+'\n}');
+  if(t.includes('\\begin{hdwrap}')){
+    let N=[];
+    t=t.replace(/\\begin\{hdwrap\}\{([\d+]+)\}|\\begin\{hdat\}\{(\d+)\}\{\d\}\\end\{hdat\}|\\end\{hdwrap\}/g,(m,ids,at)=>{
+      if(at)return '\\wfat{'+(N.indexOf(at)+1)+'}';if(!ids)return '}';
+      N=ids.split('+');return '\\figwrap{'+N.map(id=>{const f=findFig(id);used.add(f.id);return '\\wffig{'+(numStr(f.wx,0,18)||0)+'cm}{'+(numStr(f.wy,-1,60)||0)+'cm}{a}{%\n'+figCore(Object.assign({},f,{dx:'',dy:''}))+'}';}).join('%\n')+'}{%';
+    });
+  }
   return t.replace(/\\begin\{hd(side|left|row)\}\{([\d+|]+)\}/g,(m,n,ids)=>{
     const G=ids.split('|').map(x=>x.split('+').map(findFig));G.flat().forEach(f=>used.add(f.id));
     if(n==='row'){const g=G[0];return '\\figrow{'+g.map((f,i)=>(i?'\\figsep{'+(gapW(f,'gap',0)||1)+'cm}%\n':'')+figCore(f,g)).join('%\n')+'}';}
@@ -1379,6 +1421,127 @@ function hdTex(t,used){
     return '\\fig'+n+(tg?'['+tg+'cm]':'')+'{'+G.map(g=>g.map((f,i)=>(i?sep(f):'')+sideTex(f)).join('%\n')).join('\\\\[6pt]\n')+'}{%';
   }).replace(/\\end\{hdrow\}/g,'').replace(/\\end\{hd(?:side|left)\}/g,'}');
 }
+/* 圖在任意位置、文字避開：先排一次量每一行的高度，再決定哪幾行要讓開，直到不再變動 */
+const WRAP_TEX=String.raw`\makeatletter
+\newbox\wfB\newbox\wfC\newbox\wfD\newbox\wfE\newbox\wfG\newbox\wfM\newbox\wfO\newbox\wfQ
+\newcount\wfN\newcount\wfn\newcount\wfj\newcount\wfi\newcount\wfk\newcount\wfm\newcount\wfit\newcount\wfpen\newcount\wfq\newcount\wfs\newcount\wfe
+\newdimen\wfT\newdimen\wfh\newdimen\wfL\newdimen\wfR\newdimen\wfind\newdimen\wfwid\newdimen\wfgap\newdimen\wfpad\newdimen\wfbot\newdimen\wftop\newdimen\wfhs
+\wfgap=9pt \wfpad=4pt
+\newif\ifwfon\newif\ifwfshape\newif\ifwfdisp\newif\ifwfchg\newif\ifwfopen\newif\ifwfbad
+\def\wf@v#1{\csname wf@#1@\the\wfk\endcsname}
+\def\wf@s#1#2{\global\expandafter\edef\csname wf@#1@\the\wfk\endcsname{#2}}
+\def\wf@each#1{\wfk\z@ \@whilenum\wfk<\wfN\do{\advance\wfk\@ne #1}}
+\def\wf@g#1{\ifcsname wf@#1\endcsname\csname wf@#1\endcsname\else\z@\fi}
+% 第 \wfs 行到第 \wfe 行有沒有碰到圖：左邊讓 \wfL、右邊讓 \wfR
+\def\wf@lr{\wfL\z@\wfR\z@ \begingroup \wf@each{%
+  \ifnum\wfe>\wf@v a\relax\ifnum\wfs>\wf@v b\relax\else
+    \if l\wf@v s\ifdim\wf@v r>\wfR\global\wfR\wf@v r\fi\else\ifdim\wf@v l>\wfL\global\wfL\wf@v l\fi\fi\fi\fi}\endgroup}
+\def\wf@begin{\ifwfon\global\advance\wfj\@ne \ifwfshape
+  \wfq\wf@g{c@\the\wfj}\relax \ifnum\wfq<\@ne\wfq\@ne\fi
+  \wfs\wfn\advance\wfs\@ne \wfe\wfn\advance\wfe\wfq \wf@lr \wfhs\z@
+  \ifdim\@totalleftmargin>\z@\wfhs\wfL\fi % 清單：左邊有圖時，整段一起往右
+  \wfm\z@ \wf@each{\ifnum\wf@v b>\wfm \wfm\wf@v b\relax\fi}\advance\wfm-\wfn \ifnum\wfm<\z@\wfm\z@\fi \advance\wfm\@ne
+  \wfi\z@ \def\wf@p{}%
+  \@whilenum\wfi<\wfm\do{\advance\wfi\@ne \wfs\wfn\advance\wfs\wfi \wfe\wfs \wf@lr
+    \ifdim\wfL<\wfhs\wfL\wfhs\fi
+    \wfind\@totalleftmargin\advance\wfind\wfL \wfwid\linewidth\advance\wfwid-\wfL\advance\wfwid-\wfR
+    \ifdim\wfwid<2em\wfwid2em\fi
+    \edef\wf@p{\wf@p\space\the\wfind\space\the\wfwid}}%
+  \parshape\wfm\wf@p\relax\else\parshape\@ne\@totalleftmargin\linewidth\fi\fi}
+\def\wf@after{\ifwfon\global\advance\wfn\prevgraf\global\expandafter\edef\csname wf@c@\the\wfj\endcsname{\the\prevgraf}\fi}
+\AddToHook{para/begin}{\wf@begin}\AddToHook{para/after}{\wf@after}
+\let\wf@apr\@arrayparboxrestore\def\@arrayparboxrestore{\wf@apr\wfonfalse}
+% 選項、小區塊這種照欄寬排的，整塊一起變窄
+\def\wf@blk{\par\begingroup\ifwfon
+  \global\advance\wf@bn\@ne \wfs\wfn\advance\wfs\@ne \wfe\wf@g{d@\the\wf@bn}\relax \ifnum\wfe<\wfs\wfe\wfs\fi
+  \wf@lr \advance\@totalleftmargin\wfL \advance\linewidth-\wfL \advance\linewidth-\wfR
+  \parshape\@ne\@totalleftmargin\linewidth \wfshapefalse \edef\wf@me{\the\wf@bn}\fi}
+\def\wf@endblk{\par\ifwfon\global\expandafter\edef\csname wf@d@\wf@me\endcsname{\the\wfn}\fi\endgroup}
+\newcount\wf@bn
+\def\wf@fix{\wfshapetrue
+  \ifdefined\choices\let\wf@cho\choices\long\def\choices##1##2{\wf@blk\wf@cho{##1}{##2}\wf@endblk}\fi
+  \ifcsname note\endcsname\let\wf@no\note\let\wf@eno\endnote \def\note{\wf@blk\wf@no}\def\endnote{\wf@eno\wf@endblk}\fi}
+% 圖接在這裡：高度從這裡往下算
+\def\wfat#1{\par\ifwfon\global\expandafter\edef\csname wf@m@#1\endcsname{\the\wfn}\fi}
+\long\def\wf@set#1{\setbox\wfB\vbox{\wfontrue\global\wfn\z@\global\wfj\z@\global\wf@bn\z@
+  \interlinepenalty\z@\clubpenalty\z@\@clubpenalty\z@\widowpenalty\z@\displaywidowpenalty\z@\predisplaypenalty-7\postdisplaypenalty\z@
+  \wf@fix #1\par}}
+% \wffig{左邊}{往下}{l 文字在左｜r 文字在右｜t 只在上下｜a 自動}{圖}
+\long\def\wffig#1#2#3#4{\global\advance\wfN\@ne \wfk\wfN
+  \ifcsname wf@box@\the\wfk\endcsname\else\expandafter\newbox\csname wf@box@\the\wfk\endcsname\fi
+  \global\setbox\wf@v{box}\hbox{#4}\wfT\ht\wf@v{box}\advance\wfT\dp\wf@v{box}%
+  \wf@s x{\the\dimexpr#1\relax}\wf@s y{\the\dimexpr#2-.5\baselineskip+.5em\relax}\wf@s H{\the\wfT}\wf@s W{\the\wd\wf@v{box}}%
+  \wf@s l{\the\dimexpr\wf@v x+\wf@v W+\wfgap\relax}\wf@s r{\the\dimexpr\linewidth-\wf@v x+\wfgap\relax}%
+  \wfL\dimexpr\linewidth-\wf@v l\relax \wfR\dimexpr\linewidth-\wf@v r\relax
+  \wf@s s{#3}\if a#3\ifdim\wfL<\wfR\wf@s sl\else\wf@s sr\fi\fi
+  \if r\wf@v s\ifdim\wfL<90pt\wf@s st\fi\fi \if l\wf@v s\ifdim\wfR<90pt\wf@s st\fi\fi
+  \wf@s a{99999}\wf@s b{0}\wf@s z{99999}\wf@s m{0}\wf@s Y{0pt}}
+\def\wf@next{\setbox\wfD\vsplit\wfC to\z@ \setbox\wfE\vbox{\splitdiscards}%
+  \setbox\wfM\vbox{\unvcopy\wfE \@whilenum\lastnodetype=11 \do{\unskip}\global\wfpen\lastpenalty}%
+  \setbox\wfD\vbox{\unvbox\wfD}\wfh\ht\wfD\advance\wfh\dp\wfD}
+% 圖下面才能放的那一行，先往下移到圖的下緣
+\def\wf@push{\wf@each{\ifnum\wf@v m>\wfi\else\ifnum\wf@v m=\wfi
+    \ifnum\wf@v p=\z@\wf@s Y{\the\dimexpr\wfT+\wf@v y\relax}\wf@s p1\fi\fi
+    \if t\wf@v s\ifnum\wf@v p<\tw@\ifdim\dimexpr\wfT+\wfh+2pt\relax>\wf@v Y\relax\wf@s z{\the\wfi}\fi\fi\fi
+    \ifnum\wf@v z=\wfi\ifnum\wf@v p<\tw@ \wf@s p2\wfbot\dimexpr\wf@v Y+\wf@v H+\wfpad\relax\ifdim\wfT<\wfbot\wfT\wfbot\fi\fi\fi\fi}}
+% 這一行有沒有超出旁邊剩下的寬度
+\def\wf@over{\wfbadfalse\wfs\wfi\wfe\wfi\wf@lr\ifdim\dimexpr\wfL+\wfR\relax>\z@
+  \wfhs\dimexpr\linewidth-\wfL-\wfR+1pt\relax
+  \setbox\wfO\vbox{\unvcopy\wfD \wfm\z@
+    \loop\global\setbox\wfQ\lastbox \ifvoid\wfQ\else
+      \ifdim\wd\wfQ>\wfhs\ifhbox\wfQ\setbox\z@\hbox{\unhcopy\wfQ}\ifdim\wd\z@>\wfhs\global\wfbadtrue\fi\else\global\wfbadtrue\fi
+      \else\ifhbox\wfQ\setbox\z@\hbox to\wd\wfQ{\unhcopy\wfQ}\ifnum\badness>\@M\global\wfbadtrue\fi\fi\fi
+      \@whilenum\lastnodetype>10 \do{\unskip\unkern\unpenalty}\repeat}\fi}
+\def\wf@loop{\ifvoid\wfC\else \wf@next\wf@push
+  \wfq\wfi \advance\wfi\ifwfdisp\thr@@\else\@ne\fi \ifnum\wfpen=-7 \wfdisptrue\else\wfdispfalse\fi
+  \wf@each{\ifnum\wf@v m>\wfq\else
+    \ifdim\dimexpr\wfT+\wfh+2pt\relax>\wf@v Y\relax\else\wf@s A{\the\wfi}\fi
+    \ifdim\wfT<\dimexpr\wf@v Y+\wf@v H+\wfpad\relax \wf@s B{\the\wfi}\fi\fi}%
+  \ifnum\wfit>\@ne \wf@over \ifwfbad \wf@each{\ifnum\wfi>\wf@v a\relax\ifnum\wfi>\wf@v b\relax\else\ifnum\wf@v z>\wfq
+     \wf@s z{\the\wfq}\wfchgtrue\fi\fi\fi}\fi\fi
+  \advance\wfT\dimexpr\wfh+\ht\wfE+\dp\wfE\relax
+  \expandafter\wf@loop\fi}
+\def\wf@measure{\setbox\wfC\copy\wfB \wfT\z@\wfi\z@\wfh\z@\wfdispfalse
+  \wf@each{\wf@s A{\wf@v m}\wf@s B{\wf@v m}\wf@s p0\if t\wf@v s\wf@s z{99999}\fi}\wf@loop \wfh\maxdimen
+  \wf@each{\ifnum\wf@v p=\z@\wf@s Y{\the\dimexpr\wfT+\wf@v y\relax}\fi
+    \ifnum\wf@v z<\wf@v B\wf@s B{\wf@v z}\fi \ifnum\wf@v B<\wf@v A\wf@s B{\wf@v A}\fi
+    \ifnum\wf@v A=\wf@v a\else\wfchgtrue\fi \ifnum\wf@v B=\wf@v b\else\wfchgtrue\fi
+    \wf@s a{\wf@v A}\wf@s b{\wf@v B}}\wf@pair}
+% 兩張圖上下重疊、中間剩不到 90pt：中間不放字
+\def\wf@pair{\wf@each{\if l\wf@v s\begingroup\edef\wf@r{\wf@v r}\edef\wf@y{\wf@v Y}\edef\wf@h{\wf@v H}\wfq\wfk
+  \wf@each{\if r\wf@v s\ifdim\wf@v Y<\dimexpr\wf@y+\wf@h\relax\ifdim\wf@y<\dimexpr\wf@v Y+\wf@v H\relax
+    \ifdim\dimexpr\linewidth-\wf@r-\wf@v l\relax<90pt \wf@s st\wfm\wfk\wfk\wfq\wf@s st\wfk\wfm\global\wfchgtrue\fi\fi\fi\fi}\endgroup\fi}}
+% 把圖旁邊的幾行和圖放進同一個盒子，才不會被分到兩頁
+\def\wf@open{\wf@each{\ifnum\wf@v o=\z@\ifnum\wf@v a>\wfi\else
+    \wf@s o1\ifwfopen\else\global\wfopentrue\global\wftop\wfT\global\wfbot\wfT\global\wfe\wfi\setbox\wfO\vbox{}\setbox\wfG\vbox{}\fi
+    \ifnum\wf@v b>\wfe\global\wfe\wf@v b\relax\fi
+    \ifdim\dimexpr\wf@v Y+\wf@v H+\wfpad\relax>\wfbot\global\wfbot\dimexpr\wf@v Y+\wf@v H+\wfpad\relax\fi
+    \setbox\wfO\vbox{\unvbox\wfO\nointerlineskip\vbox to\z@{\kern\dimexpr\wf@v Y-\wftop\relax\nointerlineskip\moveright\wf@v x\hbox{\raise\dp\wf@v{box}\box\wf@v{box}}\vss}}\fi\fi}}
+\def\wf@close{\ifwfopen\global\wfopenfalse
+  \setbox\wfM\vbox{\ht\wfO\z@\dp\wfO\z@\box\wfO\nointerlineskip\unvbox\wfG \ifdim\wfT<\wfbot\kern\dimexpr\wfbot-\wfT\relax\fi}\ifdim\wfT<\wfbot\global\wfT\wfbot\fi
+  \nointerlineskip\box\wfM\nointerlineskip\fi}
+\def\wf@build{\ifvoid\wfC\else
+  \ifwfopen\ifnum\wfi<\wfe\else\wf@close\fi\fi \wf@open \ifwfopen\ifnum\wfi<\wfe\else\wf@close\fi\fi
+  \wf@next \wfhs\wfT \wf@push
+  \ifwfopen\setbox\wfG\vbox{\unvbox\wfG\ifdim\wfT>\wfhs\kern\dimexpr\wfT-\wfhs\relax\fi\unvbox\wfD\unvcopy\wfE}\else
+    \ifdim\wfT>\wfhs\kern\dimexpr\wfT-\wfhs\relax\fi\unvbox\wfD\unvcopy\wfE\fi
+  \advance\wfi\ifwfdisp\thr@@\else\@ne\fi \ifnum\wfpen=-7 \wfdisptrue\else\wfdispfalse\fi
+  \advance\wfT\dimexpr\wfh+\ht\wfE+\dp\wfE\relax
+  \expandafter\wf@build\fi}
+% \figwrap{\wffig…}{內容}：圖放在指定的位置，文字避開
+\long\def\figwrap#1#2{\par\begingroup\wfN\z@ #1%
+  \vbadness\@M\hbadness\@M\vfuzz\maxdimen\hfuzz\maxdimen\splittopskip\z@skip\splitmaxdepth\maxdimen\savingvdiscards\@ne
+  \wfj\z@\loop\ifnum\wfj<300 \advance\wfj\@ne\global\expandafter\let\csname wf@c@\the\wfj\endcsname\@undefined\global\expandafter\let\csname wf@d@\the\wfj\endcsname\@undefined\repeat
+  \wfit\z@
+  \loop \wf@set{#2}\wfchgfalse\wf@measure \advance\wfit\@ne \ifnum\wfit<\thr@@\wfchgtrue\fi \ifnum\wfit>12 \wfchgfalse\fi \ifwfchg\repeat
+  \typeout{WRAP n=\the\wfN\space lines=\the\wfi/\the\wfn\space passes=\the\wfit}\wf@each{\typeout{WRAP \the\wfk: \wf@v s a=\wf@v a b=\wf@v b z=\wf@v z Y=\wf@v Y}}%
+  \setbox\wfC\box\wfB \wfT\z@\wfi\z@\wfdispfalse\wfopenfalse \wf@each{\wf@s o0\wf@s p0\if t\wf@v s\wf@s z{99999}\fi}%
+  % 和上面那一行保持正常行距
+  \ifvoid\wfC\else\ifdim\prevdepth>-\@m\p@ \setbox\wfO\copy\wfC\setbox\wfD\vsplit\wfO to\z@\setbox\wfD\vbox{\unvbox\wfD}%
+    \wfh\dimexpr\baselineskip-\prevdepth-\ht\wfD\relax\ifdim\wfh<\lineskiplimit\wfh\lineskip\fi\nobreak\vskip\parskip\nobreak\vskip\wfh\setbox\wfO\box\voidb@x\fi\fi
+  \wf@build \wfh\maxdimen \wf@close \wf@each{\ifnum\wf@v o=\z@\wf@s a0\fi}\wf@open\wf@close
+  \endgroup\par\prevdepth\dp\strutbox}
+\makeatother`;
 const FIGSIDE_TEX=String.raw`\providecommand{\figside}[3][4mm]{\par\begingroup
   \sbox0{\begin{tabular}[t]{@{}c@{}}#2\end{tabular}}%
   \ifdim\wd0>.65\linewidth
@@ -1700,6 +1863,7 @@ function blocksTex(){
   if(tex.includes('{\\mathfigset\n'))defs.push('% 數學繪圖工具畫的圖：標籤的行距和分數間距\n'+MATHFIG_TEX);
   if(tex.includes('\\cutpic{'))defs.push('% \\cutpic{寬度}{左}{下}{右}{上}{圖檔}：裁掉圖四周的白邊，數字是佔原圖的比例\n'+CUT_TEX);
   if(tex.includes('\\choices{'))defs.push('% 選擇題的選項：\\choices{排法}{\\choice{(A)}{…}…}，排法 a 自動、1 一行、2 兩欄、v 一項一行\n'+OPTS_TEX);
+  if(tex.includes('\\figwrap{'))defs.push('% \\figwrap{\\wffig{離左邊}{往下}{文字走哪邊}{圖}…}{文字}：圖放在指定的位置，文字避開\n'+WRAP_TEX);
   if(tex.includes('\\headroom{'))defs.push('% 標題不單獨留在頁尾\n'+HEADROOM_TEX);
   if(tex.includes('\\begin{pgkeep}'))defs.push('% 和下一個區塊放在同一頁\n'+PGKEEP_TEX);
   if(tex.includes('\\holdhead{'))defs.push('\\providecommand{\\holdhead}[1]{#1}');
@@ -3065,8 +3229,9 @@ const figAt=(b,k)=>blkName(b)+(k==='body'&&(b.kind==='example'||b.kind==='practi
 const figPlaces=()=>{const m=new Map();for(const b of state.blocks)for(const k of ['body','ans','sol','psol'])for(const x of String(b[k]||'').matchAll(/\{\{fig:(\d+)\}\}/g)){const l=m.get(+x[1])||[];l.push({b,k});m.set(+x[1],l);}return m;};
 const figTitle=(f,b,k)=>figNoName(f.name)&&b?figAt(b,k):f.name||'';
 const layFields=b=>['body','ans','sol','psol'].flatMap(k=>{const seen=new Set();return figGroups(String(b[k]||'')).flatMap(g=>g.figs).filter(f=>f&&!seen.has(f)&&seen.add(f)).map((f,i,a)=>({f,k,prev:a[i-1]}));});
-const layPos=(b,k,x)=>x.f.pair&&x.prev?'p':sideOf(b,k,x.f)||'c';
-const POS_NAME={c:'置中',r:'文字右邊',l:'文字左邊',p:'和上一張並排'};
+const layPos=(b,k,x)=>x.f.wrap&&canWrap(b,k)?'w':x.f.pair&&x.prev?'p':sideOf(b,k,x.f)||'c';
+const wrOff=f=>{delete f.wrap;delete f.wx;delete f.wy;};
+const POS_NAME={w:'任意位置（文字避開）',c:'置中',r:'文字右邊',l:'文字左邊',p:'和上一張並排'};
 const layTa=(b,k)=>{const c=cards.get(b.id);return c&&c.querySelector('.field[data-fk="'+k+'"] textarea.mm-target');};
 /* 圖的設定改了：存檔、更新左邊欄位裡的標示和其他開著的面板 */
 function figTouched(f,skip){
@@ -3078,7 +3243,7 @@ function figTouched(f,skip){
   }
 }
 function figSetPos(b,x,v){
-  const f=x.f;
+  const f=x.f;if(v==='w')return;wrOff(f);
   if(v==='p'){
     delete f.side;f.pair=true;
     /* 兩張圖中間有文字時，把這張移到上一張後面 */
@@ -3097,8 +3262,8 @@ function layPanel(b){
   const row=x=>{
     const {f,k}=x,pos=layPos(b,k,x),side=pos==='r'||pos==='l',re=()=>{d._draw();figTouched(f,d);};
     const src=f.kind==='image'?(/^data:image/.test(f.data)?figSrc(f):''):(mfView(f).svg?svgUrl(mfView(f).svg):'');
-    const nd=h('span',{class:'lay-nd'}),show=()=>{const [dx,dy]=nudgeOf(f).map(Number);nd.textContent=dx||dy?[dx?(dx>0?'右 ':'左 ')+Math.abs(dx):'',dy?(dy>0?'上 ':'下 ')+Math.abs(dy):''].filter(Boolean).join('、')+' 公分':'沒有移動';};
-    const mv=(p,q)=>e=>{const s=e.shiftKey?.5:.1;for(const [n,z,m] of [['dx',p,NDX],['dy',q,NDY]])if(z){const v=Math.round(Math.max(-m,Math.min(m,(parseFloat(f[n])||0)+z*s))*10)/10;if(v)f[n]=v;else delete f[n];}show();changed();};
+    const nd=h('span',{class:'lay-nd'}),show=()=>{if(pos==='w'){nd.textContent='離左邊 '+(+f.wx||0).toFixed(1)+' 公分';return;}const [dx,dy]=nudgeOf(f).map(Number);nd.textContent=dx||dy?[dx?(dx>0?'右 ':'左 ')+Math.abs(dx):'',dy?(dy>0?'上 ':'下 ')+Math.abs(dy):''].filter(Boolean).join('、')+' 公分':'沒有移動';};
+    const mv=(p,q)=>e=>{const s=e.shiftKey?.5:.1;if(pos==='w'){wrSet(f,Math.max(0,(+f.wx||0)+p*s),Math.max(0,(+f.wy||0)-q*s));show();changed();return;}for(const [n,z,m] of [['dx',p,NDX],['dy',q,NDY]])if(z){const v=Math.round(Math.max(-m,Math.min(m,(parseFloat(f[n])||0)+z*s))*10)/10;if(v)f[n]=v;else delete f[n];}show();changed();};
     const nb=(t,lab,p,q)=>h('button',{type:'button',class:'btn small nd-'+lab,'aria-label':'往'+lab+'移 0.1 公分',title:'往'+lab+'移 0.1 公分（按住 Shift 移 0.5）',onclick:mv(p,q)},t);
     show();
     const more=[];
@@ -3110,9 +3275,9 @@ function layPanel(b){
       h('div',{class:'lay-pic'},src?h('img',{src,alt:''}):h('span',{class:'hint'},'無預覽')),
       h('div',{class:'lay-set'},
         h('div',{class:'lay-nm'},figTitle(f,b,k)+'　',h('span',{class:'hint'},'圖 '+f.id+(n>1?'，用在 '+n+' 個地方，會一起改':'')),mfAgainBtn(f)),
-        h('div',{class:'lay-r'},seg([...(canSide(b)?['c','r','l']:['c']),...(x.prev?['p']:[])].map(v=>[v,POS_NAME[v]]),pos,'圖的位置',v=>{if(v===pos)return;figSetPos(b,x,v);re();}),
+        h('div',{class:'lay-r'},seg([...(pos==='w'?['w']:[]),...(canSide(b)?['c','r','l']:['c']),...(x.prev?['p']:[])].map(v=>[v,POS_NAME[v]]),pos,'圖的位置',v=>{if(v===pos)return;figSetPos(b,x,v);re();}),
           cmIn(f,side?'sideW':'midW','圖寬','原寬','0.5',changed)),
-        h('div',{class:'lay-r'},h('span',{class:'lay-t'},'微調'),h('span',{class:'lay-pad'},nb('←','左',-1,0),nb('↑','上',0,1),nb('↓','下',0,-1),nb('→','右',1,0)),nd,h('button',{type:'button',class:'btn small',onclick:()=>{delete f.dx;delete f.dy;show();changed();}},'歸零'),cutBtn(f)),
+        h('div',{class:'lay-r'},h('span',{class:'lay-t'},'微調'),h('span',{class:'lay-pad'},nb('←','左',-1,0),nb('↑','上',0,1),nb('↓','下',0,-1),nb('→','右',1,0)),nd,h('button',{type:'button',class:'btn small',onclick:()=>{delete f.dx;delete f.dy;if(pos==='w')wrSet(f,0,0);show();changed();}},'歸零'),cutBtn(f)),
         more.length?h('details',{class:'lay-more'},h('summary',{},'更多排版'),h('div',{class:'lay-r'},...more)):null));
   };
   const status=()=>{const n=layFields(b).length;st.textContent=[n?n+' 張圖':'',b.pg==='new'?'從新的一頁開始':b.pg==='next'?'和下一個區塊同一頁':'',b.opt==='as'?'選項照原樣':optOk(b.opt)?'選項'+OPT_LAY.find(x=>x[0]===b.opt)[1]:''].filter(Boolean).map(x=>'　'+x).join('');};
@@ -3564,6 +3729,8 @@ const labEm=lab=>[...lab.replace(/<[^>]*>|\\[a-zA-Z]+\*?|[{}$]/g,'')].reduce((n,
 const optHead=t=>{const i=t.search(/\S/),k=i<0?-1:optEnd(t,i);return k<0?t.match(/^\s*\[([^\]]*)\]/):[t.slice(0,k+1),t.slice(i+1,k)];};
 function envHtml(name,inner){
   if(name==='hdopt'){const m=/^\{(\w+)\}/.exec(inner);return '<div class="pv-opts" data-m="'+m[1]+'">'+optItems(inner.slice(m[0].length)).map(([n,x])=>'<div class="o"><span>'+n+'</span><span>'+inl(x)+'</span></div>').join('')+'</div>';}
+  if(name==='hdat'){const m=/^\{(\d+)\}\{(\d)\}/.exec(inner);return '<div class="wra'+(m[2]==='1'?' br':'')+'" data-id="'+m[1]+'"></div>';}
+  if(name==='hdwrap'){const m=/^\{([\d+]+)\}/.exec(inner);return '<div class="pv-wrap"><div class="wrfs">'+m[1].split('+').map(x=>figHtml(findFig(x),{wrap:1})).join('')+'</div>'+renderBody(inner.slice(m[0].length))+'</div>';}
   if(name.startsWith('hd')){
     const m=/^\{([\d+|]+)\}/.exec(inner),G=m[1].split('|').map(x=>x.split('+').map(findFig)),f0=G[0][0],gap=f=>'calc(var(--cm,34.4px)*'+(gapW(f,'gap',0)||1)+')';
     if(name==='hdrow')return '<div class="pv-figrow" style="gap:6px '+gap(G[0][1])+'">'+G[0].map(f=>figHtml(f,{g:G[0]})).join('')+'</div>';
@@ -3592,7 +3759,7 @@ function listLabs(name,spec,n,opt){
   return {L,wide,st:!wide&&em>1.6?'min-width:'+em.toFixed(2)+'em':''};
 }
 function renderBody(t){
-  let out='',pos=0;const re=/\\begin\{(note|enumerate|itemize|center|tabular|hdside|hdleft|hdrow|hdopt)\}/g;
+  let out='',pos=0;const re=/\\begin\{(note|enumerate|itemize|center|tabular|hdside|hdleft|hdrow|hdopt|hdwrap|hdat)\}/g;
   for(;;){
     re.lastIndex=pos;const m=re.exec(t);
     if(!m){out+=paras(t.slice(pos));break;}
@@ -3612,10 +3779,10 @@ function figNat(f){
 }
 function figHtml(f,o){
   f=mfView(f);
-  const N=figNat(f),w0=o.side?sideW(f):midW(f),w=N?((Number(w0)||N.w)/N.q).toFixed(2):w0,[x,y]=nudgeOf(f),cm=n=>'calc(var(--cm,34.4px)*'+n+')',st=[];
-  if(x||y)st.push('transform:translate('+cm(x||0)+','+cm(-(y||0))+')');
+  const N=figNat(f),w0=o.side?sideW(f):midW(f)||(o.wrap&&f.kind==='image'?((parseFloat(f.width)||60)*.164).toFixed(1):''),w=N?((Number(w0)||N.w)/N.q).toFixed(2):w0,[x,y]=nudgeOf(f),cm=n=>'calc(var(--cm,34.4px)*'+n+')',st=[];
+  if(!o.wrap&&(x||y))st.push('transform:translate('+cm(x||0)+','+cm(-(y||0))+')');
   if(w)st.push('--fw:'+cm(w));else if(o.g&&f.kind==='image')st.push('width:'+rowPct(f,o.g)+'%');
-  const cls=(o.side?'sf ':'')+'pv-fig'+(w?' fw':''),sa=(pvKey?' data-fm="'+pvKey+':'+f.id+'"':'')+(st.length?' style="'+st.join(';')+'"':'');
+  const cls=(o.side?'sf ':o.wrap?'wrf ':'')+'pv-fig'+(w?' fw':''),sa=(pvKey||o.wrap?' data-fm="'+(pvKey||':')+':'+f.id+'"':'')+(o.wrap?' data-wr="'+f.wx+','+f.wy+'"':'')+(st.length?' style="'+st.join(';')+'"':'');
   if(f.kind==='image'&&/^data:application\/pdf/.test(f.data))return '<div class="'+cls+'"'+sa+'>[圖 '+f.id+'：PDF 向量圖，編譯後顯示]</div>';
   if(f.kind==='image')return '<div class="'+cls+'"'+sa+'><img alt="圖 '+f.id+'" style="width:'+(o.g?100:parseFloat(f.width)||60)+'%;max-width:100%" src="'+figSrc(f)+'"></div>';
   return f.svg?'<div class="'+cls+'" data-fig="'+f.id+'"'+sa+'><img alt="圖 '+f.id+'" src="'+svgUrl(f.svg)+'"></div>':'<div class="'+cls+'"'+sa+'>[圖 '+f.id+'：只有 TikZ，沒有預覽圖]</div>';
@@ -3756,6 +3923,7 @@ function renderPreviewMain(){
   const keep=paper.style.zoom;paper.setAttribute('style',pvVars());paper.style.zoom=keep;
   pvPatch(paper,parts,ids);
   pvFit();
+  paper.querySelectorAll('.pv-wrap').forEach(C=>{if(!C._wr){C._wr=1;wrFlow(C);}});
   try{mgDraw();}catch(e){}
   try{markPv();}catch(e){}
   try{pgMark();}catch(e){}
@@ -5686,7 +5854,7 @@ function pgDraw(v,b,k,car){
     e.dataset.cmd=c;inl(pgParse(v,g.cs,g.c),e);return e;
   };
   /* 圖在文字旁邊、並排，和選項的欄數：先算好範圍 */
-  const cuts=new Set([v.length]),open=new Map(),hideFig=new Set(),pairs=new Map(),qb=isQBody(b,k);
+  const wraps=new Map(),cuts=new Set([v.length]),open=new Map(),hideFig=new Set(),pairs=new Map(),qb=isQBody(b,k);
   if(v.includes('{{fig:')){
     const G=figGroups(v),sideG=g=>g.figs[0]?sideOf(b,k,g.figs[0]):'';
     const fg=gs=>{const f0=gs[0].figs[0],gap=f=>'calc(var(--cm,34.4px)*'+(gapW(f,'gap',0)||1)+')';return {tg:gapW(f0,'tg',0),html:gs.map(g=>g.figs.length>1?'<div class="pv-figrow" style="gap:6px '+gap(g.figs[1])+'">'+g.figs.map(f=>figHtml(f,{side:1})).join('')+'</div>':figHtml(g.figs[0],{side:1})).join('')};};
@@ -5695,6 +5863,8 @@ function pgDraw(v,b,k,car){
       for(const [l,lf] of [[R,0],[L,1]])if(l.length){open.set(0,[...(open.get(0)||[]),Object.assign(fg(l),{lf,z:v.length})]);l.forEach(g=>hideFig.add(g.s));}
     }else for(const g of G){const x=sideG(g),r=x&&sideRange(v,g);if(r){cuts.add(r[0]).add(r[1]);open.set(r[0],[Object.assign(fg([g]),{lf:x==='l',z:r[1]})]);hideFig.add(g.s);}}
     for(const g of G)if(g.figs.length>1)pairs.set(g.s,g);
+    const W=wrapPlan(b,k,v);
+    if(W){cuts.add(W.s);open.set(W.s,[...(open.get(W.s)||[]),{wr:W.first.map(g=>figHtml(g.figs[0],{wrap:1})).join(''),z:v.length}]);W.at.forEach(g=>wraps.set(g.s,W.first.includes(g)?wrapBr(v.slice(W.s,g.s),v.slice(g.e))?2:1:0));}
   }
   const mode=qb?optMode(b):'',runs=mode?optRuns(v).filter(r=>r.at):[];runs.forEach(r=>cuts.add(r.s).add(r.e));
   const push=x=>{endP();st.push(x);},pop=()=>{endP();st.pop();};
@@ -5736,6 +5906,7 @@ function pgDraw(v,b,k,car){
       if(raw.startsWith('{{ref:')){line().append(vis('span','ref',raw,'m',escHtml(refText(raw.slice(6,-2)))));seen=true;continue;}
       if(a[1]){
         if(hideFig.has(s)||[...pairs.values()].some(p=>hideFig.has(p.s)&&s>=p.s&&s<p.e)){hid(raw,'fg');if(!LN||!seen)afterBlk=true;continue;}
+        if(wraps.has(s)){hid(raw,'fg');endP();if(wraps.get(s)){const e=deco('div','wra fg'+(wraps.get(s)>1?' br':''),'');e.dataset.id=a[1];flow().append(e);}afterBlk=true;continue;}
         const f=findFig(a[1]),pr=[...pairs.values()].find(p=>s>=p.s&&s<p.e);
         if(pr){
           if(s===pr.s){endP();row=wrap('div','pv-figrow','gap:6px calc(var(--cm,34.4px)*'+(gapW(pr.figs[1],'gap',0)||1)+')');flow().append(row);}
@@ -5780,7 +5951,7 @@ function pgDraw(v,b,k,car){
   let skipBr=false;
   for(const z of [...cuts].sort((x,y)=>x-y)){
     while(top().side&&top().z<=pos&&pos>0){pop();afterBlk=true;}
-    if(open.has(pos)&&pos<v.length){endP();for(const o of open.get(pos)){const d=wrap('div','pv-side'+(o.lf?' lf':''),o.tg?'--tg:'+o.tg:''),x=wrap('div','tx');d.append(x,deco('div','fg',o.html));flow().append(d);push({flow:x,side:1,z:o.z});}open.delete(pos);}
+    if(open.has(pos)&&pos<v.length){endP();for(const o of open.get(pos)){if(o.wr!==undefined){const d=wrap('div','pv-wrap');d.append(deco('div','wrfs fg',o.wr));flow().append(d);push({flow:d,side:1,z:o.z});continue;}const d=wrap('div','pv-side'+(o.lf?' lf':''),o.tg?'--tg:'+o.tg:''),x=wrap('div','tx');d.append(x,deco('div','fg',o.html));flow().append(d);push({flow:x,side:1,z:o.z});}open.delete(pos);}
     const r=runs.find(r=>r.s===pos&&r.e===z);
     if(r){optBox(r);pos=z;continue;}
     if(z>pos){
@@ -6568,7 +6739,7 @@ const pgClamp=(x,a,b)=>Math.max(a,Math.min(b,x)),pgR=x=>Math.round(x*10)/10;
 function pgInfo(el){
   const [bid,k,id]=el.dataset.fm.split(':'),b=blockById(+bid),f=findFig(id);if(!b||!f)return null;
   const x=layFields(b).find(o=>o.k===k&&o.f===f);if(!x)return null;
-  const im=el.querySelector('img,svg'),pos=layPos(b,k,x),side=!!el.closest('.pv-side'),wrap=el.closest('.pv-side')||el.closest('.pv-figrow')||el,host=wrap.parentElement;
+  const im=el.querySelector('img,svg'),pos=layPos(b,k,x),wr=el.classList.contains('wrf'),side=!wr&&!!el.closest('.pv-side'),wrap=el.closest('.pv-side')||el.closest('.pv-figrow')||el,host=wr?el.closest('.pv-wrap'):wrap.parentElement;
   const z=el.getBoundingClientRect().width/el.offsetWidth||1,cm=(parseFloat(getComputedStyle(el).getPropertyValue('--cm'))||34.4)*z;
   const hs=getComputedStyle(host),hr=host.getBoundingClientRect(),hl=hr.left+(parseFloat(hs.paddingLeft)||0)*z,hw=hr.width-((parseFloat(hs.paddingLeft)||0)+(parseFloat(hs.paddingRight)||0))*z;
   const r=(im||el).getBoundingClientRect(),N=figNat(f),q=N?N.q:1;
@@ -6581,7 +6752,7 @@ const pgSelEl=()=>{
   return L.find(e=>e.closest('.fx-pv'))||L[0]||null;
 };
 /* 第一次在預覽調整前，記下原來的樣子，「回到原來」用 */
-const PG_KEEP=['side','pair','sideW','midW','dx','dy'];
+const PG_KEEP=['side','pair','sideW','midW','dx','dy','wrap','wx','wy'];
 function pgKeep(i){
   HIST.commit();if(i.f.org)return;
   const o={};for(const n of PG_KEEP)if(i.f[n]!==undefined)o[n]=i.f[n];
@@ -6599,6 +6770,7 @@ const pgFx=()=>{const p=document.querySelector('.fx-pv');if(p&&window.fxGo&&PG.s
 const pgSetW=(i,w,side)=>{i.f[side?'sideW':'midW']=String(pgR(w));};
 /* 改放法，圖的大小不變（文字旁邊最多放到六成寬） */
 function pgPos(i,v,prev){
+  wrOff(i.f);
   const f=i.f,H=i.hw/i.cm,known=!!i.im;
   if(v==='p'){
     const g=pgInfo(prev),t=String(i.b[i.k]),me='{{fig:'+f.id+'}}',pv='{{fig:'+g.f.id+'}}';
@@ -6656,10 +6828,11 @@ function pgMark(){
   const n=figUsage(i.f.id);
   PG.bar=h('div',{class:'pgbar',role:'toolbar','aria-label':'圖的位置和大小'},
     h('div',{},...[...(canSide(i.b)?['c','r','l']:['c']),...(prevEl()?['p']:[])].map(v=>btn(POS_NAME[v],'圖放在'+POS_NAME[v]+'，文字會讓開',act(o=>pgPos(o,v,prevEl())),i.pos===v)),btn('✕','關閉',pgOff)),
-    h('div',{},h('span',{},'拖的方式'),btn('文字讓位','靠右、靠左、置中或移到別段，文字自動讓開',mode('flow'),PG.mode==='flow'),btn('自由擺放','放哪裡就在哪裡，文字不動，可能蓋到字',mode('free'),PG.mode==='free'),btn('－','縮小',size(1/1.08)),btn('＋','放大',size(1.08))),
+    h('div',{},h('span',{},'拖的方式'),btn('文字讓位','放哪裡就在哪裡，旁邊的文字自動避開',mode('flow'),PG.mode==='flow'),btn('自由擺放','放哪裡就在哪裡，文字不動，可能蓋到字',mode('free'),PG.mode==='free'),btn('－','縮小',size(1/1.08)),btn('＋','放大',size(1.08))),
     h('div',{},h('span',{},'微調'),...[['←','左',-1,0],['↑','上',0,1],['↓','下',0,-1],['→','右',1,0]].map(([t,l,p,q])=>btn(t,'往'+l+'移 0.1 公分（按住 Shift 移 0.5）',e=>pgNudge(p,q,e.shiftKey))),
       i.f.org?btn('回到原來','取消在預覽上改過的位置和大小',()=>pgReset(pgInfo(PG.el))):null,cutBtn(i.f),mfAgainBtn(i.f),btn('更多排版','到左邊「這題排版」',()=>{const c=i.b;if(document.querySelector('.fx-pv')===el.closest('.fx-pv')||!el.closest('.fx-pv'))layShow(c);})),
     n>1?h('div',{class:'hint'},'這張圖用在 '+n+' 個地方，會一起改'):null,
+    h('div',{class:'hint wrh',hidden:true}),
     h('div',{class:'hint pghid',hidden:true},'圖有一部分會被下面的框蓋住，預覽和 PDF 都一樣。請往上移、縮小，或把圖改放在解答欄。'));
   document.body.append(PG.bar);pgPlace();
 }
@@ -6676,7 +6849,7 @@ function pgPlace(){
   const el=PG.el,bar=PG.bar;if(!bar||!el||PG.drag)return;
   const r=(el.querySelector(':scope>img,:scope>svg')||el).getBoundingClientRect(),v=el.closest('#pvHost,.fx-pv').getBoundingClientRect();
   if(!r.width||r.bottom<v.top||r.top>v.bottom){bar.style.display='none';return;}
-  bar.querySelector('.pghid').hidden=!pgHid(el);
+  bar.querySelector('.pghid').hidden=!pgHid(el);const wh=bar.querySelector('.wrh');wh.hidden=!el._wrh;wh.textContent=el._wrh?'⚠ '+el._wrh:'';
   bar.style.display='';const w=bar.offsetWidth,H=bar.offsetHeight,up=r.top-H-12;
   bar.style.left=pgClamp(r.left+r.width/2-w/2,6,Math.max(6,innerWidth-w-6))+'px';
   bar.style.top=pgClamp(up>=6?up:r.bottom+32,6,Math.max(6,innerHeight-H-6))+'px';
@@ -6687,7 +6860,7 @@ document.addEventListener('scroll',()=>{if(PG.sel)pgPlace();},{capture:true,pass
 function pgNudge(p,q,big){
   const i=PG.el&&pgInfo(PG.el);if(!i)return;
   const s=big?.5:.1;if(!i.f.org)pgKeep(i);
-  for(const [n,d,m] of [['dx',p,NDX],['dy',q,NDY]])if(d){const v=pgR(pgClamp((parseFloat(i.f[n])||0)+d*s,-m,m));if(v)i.f[n]=v;else delete i.f[n];}
+  if(i.pos==='w')wrNudge(i,p,q,s);else for(const [n,d,m] of [['dx',p,NDX],['dy',q,NDY]])if(d){const v=pgR(pgClamp((parseFloat(i.f[n])||0)+d*s,-m,m));if(v)i.f[n]=v;else delete i.f[n];}
   figTouched(i.f);clearTimeout(outT);renderOutput();pgFx();
 }
 /* 拖到這裡會變成什麼：並排、靠左、靠右，或置中接在哪一段後面 */
@@ -6713,9 +6886,11 @@ const pgKeyOf=(e,root)=>{const f=e.closest('[data-fk]');return f?f.dataset.fk:ro
 function pgMove(d,e){
   const i=d.i,dx=e.clientX-d.x,dy=e.clientY-d.y+(d.pv.scrollTop-d.st);
   if(d.c){
-    const w=pgClamp(i.w+(d.c.includes('l')?-1:1)*(e.clientX-d.x)*(i.pos==='c'&&!i.side?2:1)/i.cm,1,Math.max(1,i.max));
-    d.w=pgR(w);i.el.classList.add('fw');i.el.style.width='';i.el.style.setProperty('--fw','calc(var(--cm,34.4px)*'+(d.w/i.q).toFixed(2)+')');pgFit(i.el);return;
+    if(i.pos==='w'&&!d.o)d.o=[parseFloat(i.f.wx)||0,parseFloat(i.f.wy)||0];
+    const w=pgClamp(i.w+(d.c.includes('l')?-1:1)*(e.clientX-d.x)*(i.pos==='c'&&!i.side?2:1)/i.cm,1,Math.max(1,d.o?(d.c.includes('l')?i.w+d.o[0]:Math.min(i.max,i.hw/i.cm-d.o[0])):i.max));
+    d.w=pgR(w);i.el.classList.add('fw');i.el.style.width='';i.el.style.setProperty('--fw','calc(var(--cm,34.4px)*'+(d.w/i.q).toFixed(2)+')');if(d.o){const k=i.w-d.w;wrSet(i.f,Math.max(0,d.o[0]+(d.c.includes('l')?k:0)),Math.max(0,d.o[1]+(d.c.includes('t')?k*i.r.height/i.r.width:0)));wrFlow(i.host);}pgFit(i.el);return;
   }
+  if(d.wr){wrMove(d,e);return;}
   let L=i.r.left+dx,T=i.r.top+(e.clientY-d.y);
   d.guide.style.display='none';
   if(PG.mode==='free'){
@@ -6728,15 +6903,165 @@ function pgMove(d,e){
   d.ghost.style.left=L+'px';d.ghost.style.top=T+'px';
 }
 const pgLive=d=>Object.assign({},d.i,{r:(d.i.im||d.i.el).getBoundingClientRect()});
+/* ====== 文字讓位：圖停在版面任意位置，旁邊的文字自動避開 © math.epi ======
+   f.wrap＝1 時，圖停在離欄位左邊 f.wx、離記號那一行往下 f.wy 公分；沒有 f.wrap 的舊圖完全照原來的方式。
+   PDF 由 \figwrap 排，這裡用看不見的浮動色塊讓文字避開，兩邊用同一套規則：
+   文字走比較寬的那一邊；兩邊都不到 90pt 就只排在圖的上面和下面。 */
+const WR_GAP=.3175,WR_MIN=3.163,WR_T=.07,WR_B=.14;
+/* 放不下算式、表格這種不能折行的東西時，它自己會移到圖的下面 */
+function wrFlow(C){
+  const cr=C.getBoundingClientRect(),W=C.clientWidth;if(!W)return;
+  const z=cr.width/C.offsetWidth||1,cs=getComputedStyle(C),cm=parseFloat(cs.getPropertyValue('--cm'))||34.4,fs=parseFloat(cs.fontSize)||14.5,lh=parseFloat(cs.lineHeight)||fs*1.85,dl=(lh-fs)/2;
+  const own=q=>[...C.querySelectorAll(q)].filter(e=>e.parentElement.closest('.pv-wrap')===C),Y=e=>(e.getBoundingClientRect().top-C.getBoundingClientRect().top)/z;
+  const clear=()=>own('.wrb').forEach(e=>e.remove()),its=own('.pv-item');
+  clear();C.style.minHeight='';
+  its.filter(e=>!e.classList.contains('wi')).map(e=>{const a=e.querySelector(':scope>.ct');return [e,a?(a.getBoundingClientRect().left-e.getBoundingClientRect().left)/z:0];}).forEach(([e,x])=>{e.style.setProperty('--il',x.toFixed(2)+'px');e.classList.add('wi');});
+  const D=[],put=()=>{
+    clear();its.forEach(e=>{e.style.removeProperty('--wl');e._wl=0;});
+    const bags=(L,sd)=>{
+      const ys=[...new Set(L.flatMap(b=>[b.t,b.b]))].sort((a,b)=>a-b);if(!ys.length)return [];
+      const mk=(w,h)=>{const e=document.createElement('div');e.className='deco wrb '+sd;e.contentEditable='false';e.style.cssText='width:'+w.toFixed(2)+'px;height:'+h.toFixed(2)+'px';return e;};
+      const out=ys[0]>0?[mk(0,ys[0])]:[];
+      for(let i=0;i<ys.length-1;i++)out.push(mk(Math.max(0,...L.filter(b=>b.t<ys[i+1]&&b.b>ys[i]).map(b=>b.w)),ys[i+1]-ys[i]));
+      return out;
+    };
+    const band=d=>{const t=Math.max(0,d.Y-WR_T*cm+dl);return {t,b:Math.max(t+1,d.Y+d.h+WR_B*cm-dl),w:Math.min(W,d.s==='t'?W:d.s==='r'?d.x+d.w+WR_GAP*cm:W-d.x+WR_GAP*cm),s:d.s};};
+    const L=D.filter(d=>d.s!=='l').map(band),R=D.filter(d=>d.s==='l').map(band);
+    C.prepend(...bags(L,'l'),...bags(R,'r'));
+    /* 左邊有圖的清單：整個項目一起往右 */
+    for(const e of its){
+      const r=e.getBoundingClientRect(),n=e.querySelector('.pv-item'),b=n?n.getBoundingClientRect().top:r.bottom,o=C.getBoundingClientRect().top,p=e.parentElement.closest('.pv-item'),up=p&&C.contains(p)?p._wl||0:0;
+      const x=Math.max(0,...L.filter(q=>q.s!=='t'&&q.t<(b-o)/z-1&&q.b>(r.top-o)/z+1).map(q=>q.w));
+      e._wl=Math.max(x,up);if(x>up)e.style.setProperty('--wl',(x-up).toFixed(2)+'px');
+    }
+  };
+  for(const e of own('.wrf')){
+    const f=findFig(e.dataset.fm.split(':')[2])||{},N=figNat(f),q=N?N.q:1,w0=e.offsetWidth,m=w0*(1-q)/2,x=(parseFloat(f.wx)||0)*cm,d={e,m,w:w0*q,h:Math.max(1,e.offsetHeight-2*m),x};
+    const at=own('.wra').find(a=>a.dataset.id===e.dataset.fm.split(':')[2]);
+    d.Y=(at?Y(at):0)+(parseFloat(f.wy)||0)*cm;
+    const r=W-x-d.w-WR_GAP*cm,l=x-WR_GAP*cm;d.s=Math.max(l,r)<WR_MIN*cm?'t':r>=l?'r':'l';
+    for(const o of D)if(o.s!==d.s&&o.s!=='t'&&d.s!=='t'&&o.Y<d.Y+d.h&&d.Y<o.Y+o.h){const [a,b]=o.s==='r'?[o,d]:[d,o];if(b.x-WR_GAP*cm-(a.x+a.w+WR_GAP*cm)<WR_MIN*cm)a.s=b.s='t';}
+    D.push(d);put();
+  }
+  if(!D.length)return;
+  C.style.minHeight=Math.max(...D.map(d=>d.Y+d.h))+WR_B*cm+'px';
+  const o=C.getBoundingClientRect().top,wide=own('mjx-container[display="true"],table,.pv-opts,.pv-note,.pv-fig:not(.wrf)').map(e=>{const r=(e.querySelector('mjx-math')||e).getBoundingClientRect();return {e,t:(r.top-o)/z,w:r.width/z};});
+  /* 前一行字到這個東西之間空了一大段，才是真的被擠到圖的下面 */
+  const pushed=q=>{const w=document.createTreeWalker(C,4);let n,b=0;while((n=w.nextNode())&&!(q.e.compareDocumentPosition(n)&4||q.e.contains(n))){if(!n.data.trim()||n.parentElement.closest('.wrfs,.deco,mjx-assistive-mml'))continue;const g=document.createRange();g.selectNodeContents(n);b=Math.max(b,(g.getBoundingClientRect().bottom-o)/z);}return q.t-b>lh*1.7;};
+  for(const d of D){
+    d.e.style.left=(d.x-d.m).toFixed(2)+'px';d.e.style.top=(d.Y-d.m).toFixed(2)+'px';
+    const room=d.s==='r'?W-d.x-d.w-WR_GAP*cm:d.x-WR_GAP*cm,end=d.Y+d.h;
+    d.e._wrh=d.s==='t'?'圖的左右都剩不到 3.2 公分，文字只排在圖的上面和下面。':wide.some(q=>q.w>room&&q.t>end-2&&q.t<end+lh*1.2&&pushed(q))?'圖旁邊放不下後面的算式、表格或選項，已經移到圖的下面。把圖縮小或移開就會回到旁邊。':'';
+  }
+}
+function wrAll(root){
+  if(!root||!root.querySelectorAll)return;
+  const L=[...root.querySelectorAll('.pv-wrap')],c=root.closest('.pv-wrap');if(c)L.unshift(c);
+  L.forEach(C=>{try{wrFlow(C);}catch(e){console.error(e);}});
+}
+document.addEventListener('load',e=>{const c=e.target.closest&&e.target.closest('.pv-wrap');if(c)wrFlow(c);},true);
+/* ---- 拖曳：圖跟著滑鼠走，文字即時避開。拖的時候記號先放在欄位最前面，放開後接到最近的一段，以後那一段前面多打字，圖會跟著走 ---- */
+const wrEl=d=>d.pv.querySelector('.pv-fig[data-fm="'+d.b.id+':'+d.k+':'+d.f.id+'"]');
+const wrPe=d=>d.pv.querySelector('[data-pe="'+d.b.id+':'+d.k+'"]');
+function wrDraw(d){
+  const roots=d.fx?[d.pv]:[...d.pv.querySelectorAll('[data-pb="'+d.b.id+'"]'+(d.from?',[data-pb="'+d.from+'"]':''))],pool=roots.reduce((m,e)=>pgTake(e,m),new Map());
+  if(d.fx){const t=document.createElement('template');t.innerHTML=pvBlock(d.b,counters()[d.b.id]);pgFill(t.content,pool);d.pv.replaceChildren(t.content);optFit(d.pv);wrAll(d.pv);}
+  else{pgPool=pool;try{renderPreviewMain();}finally{pgPool=null;}[...d.pv.querySelectorAll('[data-pb="'+d.b.id+'"]')].forEach(optFit);}
+  if(PG.drag&&PG.bar)PG.bar.style.display='none';
+}
+/* 圖的本體（不含預覽圖四周多留的邊）在畫面上的位置 */
+function wrRect(el){
+  const r=(el.querySelector(':scope>img,:scope>svg')||el).getBoundingClientRect(),N=figNat(findFig(el.dataset.fm.split(':')[2])||{}),m=N?r.width*(1-N.q)/2:0;
+  return {left:r.left+m,top:r.top+m,width:r.width-2*m,height:r.height-2*m};
+}
+const wrSet=(f,x,y)=>{f.wx=String(Math.round(x*100)/100);f.wy=String(Math.round(y*100)/100);};
+/* 記號移到欄位最前面，圖留在畫面上原來的地方 */
+function wrLift(d,r){
+  const f=d.f;for(const n of ['side','pair','dx','dy'])delete f[n];f.wrap=1;if(!f.wx)wrSet(f,0,0);
+  pgText(d.b,d.k,figMoveTo(String(d.b[d.k]||''),f.id,0),f);wrDraw(d);
+  const C=wrEl(d).closest('.pv-wrap'),c=C.getBoundingClientRect(),z=c.width/C.offsetWidth||1,cm=(parseFloat(getComputedStyle(C).getPropertyValue('--cm'))||34.4)*z;
+  wrSet(f,Math.max(0,(r.left-c.left)/cm),Math.max(0,(r.top-c.top)/cm));wrFlow(C);
+}
+/* 接到圖上面最近的一段後面 */
+function wrDrop(d){
+  const f=d.f,el=wrEl(d),pe=wrPe(d);if(!el||!pe)return;
+  const r=wrRect(el),t=String(d.b[d.k]||''),S=figStops(t),cm=(parseFloat(getComputedStyle(el).getPropertyValue('--cm'))||34.4)*(el.getBoundingClientRect().width/el.offsetWidth||1);
+  const deep=s=>{let n=0;for(const m of t.slice(0,s).matchAll(/\\(begin|end)\{/g))n+=m[1]==='begin'?1:-1;return n>0;};
+  const wy=parseFloat(f.wy)||0,L=new Set();for(const e of pe.querySelectorAll('.pvs')){const s=S[+e.dataset.s];if(s&&!deep(s)&&e.getBoundingClientRect().top<=r.top+.4*cm)L.add(s);}
+  /* 由近到遠試；接上去後那一段的開頭要在圖的上面，圖才不會被往下推 */
+  for(const to of [...L].sort((a,b)=>b-a).slice(0,5)){
+    /* 接在算式、表格、清單後面時，圖可以稍微伸進它下面的空白 */
+    const min=/(\$\$|\\\]|\\end\{[^}]*\})\s*$/.test(t.slice(0,to))?-.3:-.02;
+    pgText(d.b,d.k,figMoveTo(t,f.id,to),f);wrDraw(d);
+    const C=wrEl(d).closest('.pv-wrap'),at=C.querySelector('.wra[data-id="'+f.id+'"]');let ok=false;
+    /* 圖一動，前面的字可能重新折行，接的位置也跟著變：再算幾次直到穩定 */
+    for(let n=0;n<4&&!ok;n++){const y=(r.top-at.getBoundingClientRect().top)/cm;if(y<min)break;wrSet(f,parseFloat(f.wx)||0,min<-.1?y:Math.max(0,y));wrFlow(C);ok=Math.abs(wrRect(wrEl(d)).top-r.top)<1.5;}
+    if(ok)return;
+  }
+  if(L.size){pgText(d.b,d.k,t,f);wrSet(f,parseFloat(f.wx)||0,wy);wrDraw(d);}
+}
+function wrStart(d){
+  const i=d.i,r=wrRect(i.el);
+  Object.assign(d,{wr:true,b:i.b,k:i.k,f:i.f,fx:!!d.pv.closest('.fx-pv'),gx:d.x-r.left,gy:d.y-r.top,texts:new Map()});
+  if(PE)pgClose();
+  d.old={};for(const n of [...PG_KEEP,'org'])d.old[n]=i.f[n];d.texts.set(i.b.id+':'+i.k,i.b[i.k]);
+  if(i.f.org)d.old.org=Object.assign({},i.f.org);pgKeep(i);
+  i.f.midW=String(pgR(pgClamp(i.w,1,Math.min(18,i.hw/i.cm))));wrLift(d,r);
+  d.tag=h('div',{class:'pgtag'});d.guide=h('div',{class:'pgguide'});d.drop=h('div',{class:'pgfield'});document.body.append(d.drop,d.guide,d.tag);
+}
+/* 滑鼠移到另一題、另一欄：圖換過去，那裡的文字讓開 */
+function wrCross(d,y){
+  if(d.fx)return false;
+  const cur=wrPe(d),a=cur.getBoundingClientRect();if(y>=a.top&&y<=a.bottom)return false;
+  const me='{{fig:'+d.f.id+'}}',to=[...d.pv.querySelectorAll('[data-pe]')].find(e=>{const r=e.getBoundingClientRect();return e!==cur&&r.height>4&&y>=r.top&&y<=r.bottom&&!e.closest('.pv-blank');});if(!to)return false;
+  const [id,k]=to.dataset.pe.split(':'),b=blockById(+id);if(!b||!canWrap(b,k)||String(b[k]||'').includes(me)||figUsage(d.f.id)>1)return false;
+  const key=id+':'+k;if(!d.texts.has(key))d.texts.set(key,b[k]);
+  pgText(d.b,d.k,figCut(String(d.b[d.k]),me));pgText(b,k,me+(String(b[k]||'').trim()?'\n'+String(b[k]).replace(/^\n+/,''):''));
+  d.from=d.b.id;d.b=b;d.k=k;d.key=PG.sel=key+':'+d.f.id;delete d.f.org;d.crossed=true;
+  pvDirty(cur);pvDirty(to);wrDraw(d);d.from=0;return true;
+}
+function wrMove(d,e){
+  let L=e.clientX-d.gx,T=e.clientY-d.gy,el=wrEl(d);if(!el)return;
+  if(wrCross(d,T+wrRect(el).height/2))el=wrEl(d);
+  const C=el.closest('.pv-wrap'),c=C.getBoundingClientRect(),z=c.width/C.offsetWidth||1,cm=(parseFloat(getComputedStyle(C).getPropertyValue('--cm'))||34.4)*z,r=wrRect(el);
+  d.guide.style.display='none';
+  if(!e.altKey)for(const [at,g] of [[c.left,c.left],[c.left+(c.width-r.width)/2,c.left+c.width/2],[c.right-r.width,c.right]])if(Math.abs(L-at)<6){L=at;d.guide.style.cssText='left:'+g+'px;top:'+(T-30)+'px;height:'+(r.height+60)+'px';break;}
+  const kids=[...C.children].filter(x=>!x.matches('.wrb,.wrfs,.rtm.zw')&&x.offsetHeight),end=Math.max(0,...kids.map(x=>x.getBoundingClientRect().bottom-c.top))/cm;
+  wrSet(d.f,pgClamp((L-c.left)/cm,0,Math.max(0,(c.width-r.width)/cm)),pgClamp((T-c.top)/cm,0,end+.1));wrFlow(C);
+  const a=wrRect(el),q=C.getBoundingClientRect(),w=el._wrh;
+  d.tag.textContent=(w?'⚠ '+w:'文字會避開')+'　離左邊 '+pgR(d.f.wx).toFixed(1)+' 公分';d.tag.classList.toggle('warn',!!w);
+  d.tag.style.left=pgClamp(a.left,6,Math.max(6,innerWidth-d.tag.offsetWidth-6))+'px';d.tag.style.top=pgClamp(a.top+a.height+8,6,innerHeight-34)+'px';
+  d.drop.style.cssText='left:'+(q.left-4)+'px;top:'+(q.top-3)+'px;width:'+(q.width+8)+'px;height:'+(q.height+6)+'px';
+}
+function wrEnd(d,ok){
+  const f=d.f;
+  if(!ok){for(const n in d.old)if(d.old[n]===undefined)delete f[n];else f[n]=d.old[n];for(const [key,t] of d.texts){const [id,k]=key.split(':');pgText(blockById(+id),k,t);}PG.sel=d.i.el.dataset.fm;pvDirty(wrEl(d));}
+  else{wrDrop(d);const e=wrEl(d);if(!d.fx)pvStayTop=e.getBoundingClientRect().top;}
+  const pool=[...d.pv.querySelectorAll('[data-pb="'+d.b.id+'"]')].reduce((m,e)=>pgTake(e,m),new Map());
+  pgPool=pool;try{pgDone(f);}finally{pgPool=null;}
+}
+/* 微調：往上移過了接的那一段，就改接前面一段 */
+function wrNudge(i,p,q,s){
+  const f=i.f,x=pgClamp((parseFloat(f.wx)||0)+p*s,0,Math.max(0,(i.hw-i.r.width*i.q)/i.cm)),y=(parseFloat(f.wy)||0)-q*s;
+  if(y<0&&String(i.b[i.k]).search(/\S/)!==String(i.b[i.k]).indexOf('{{fig:'+f.id+'}}')){
+    if(PE)pgClose();const d={b:i.b,k:i.k,f,pv:i.el.closest('#pvHost,.fx-pv')};d.fx=d.pv.matches('.fx-pv');
+    const el=wrEl(d);if(!el)return;const r=wrRect(el);r.left+=p*s*i.cm;r.top-=q*s*i.cm;wrLift(d,r);wrDrop(d);
+  }else wrSet(f,x,Math.max(0,y));
+}
 function pgEnd(ok){
   const d=PG.drag;if(!d)return;PG.drag=null;clearInterval(d.tm);
-  for(const n of ['ghost','drop','guide'])if(d[n])d[n].remove();
+  for(const n of ['ghost','drop','guide','tag'])if(d[n])d[n].remove();
   if(!d.moved){PG.sel=d.key;pgMark();return;}
-  const i=d.i;PG.sel=d.key;pvDirty(i.el);
-  if(!ok){clearTimeout(outT);renderOutput();pgFx();pgMark();return;}
-  if(d.c){if(d.w&&d.w!==pgR(i.w)){pgKeep(i);pgSetW(i,d.w,i.side);}pgDone(i.f);return;}
+  const i=d.i;PG.sel=d.key;if(d.wr){wrEnd(d,ok);return;}pvDirty(i.el);
+  if(!ok){if(d.o)wrSet(i.f,...d.o);clearTimeout(outT);renderOutput();pgFx();pgMark();return;}
+  if(d.c){if(d.w&&d.w!==pgR(i.w)){const q=[i.f.wx,i.f.wy];if(d.o)wrSet(i.f,...d.o);pgKeep(i);if(d.o)[i.f.wx,i.f.wy]=q;pgSetW(i,d.w,i.side);}pgDone(i.f);return;}
   if(PG.mode==='free'){
     pgKeep(i);
+    if(i.pos==='w'){
+      const D={b:i.b,k:i.k,f:i.f,pv:d.pv,fx:d.pv.matches('.fx-pv')},L=i.r.left+(d.nx||0)*i.cm,T=i.r.top-(d.ny||0)*i.cm-(d.pv.scrollTop-d.st);
+      if(PE)pgClose();wrOff(i.f);wrDraw(D);const e=wrEl(D),r=e&&(e.querySelector(':scope>img,:scope>svg')||e).getBoundingClientRect();
+      if(r){d.nx=(L-r.left)/i.cm;d.ny=-(T-r.top)/i.cm;}delete i.f.dx;delete i.f.dy;
+    }
     for(const [n,v,m] of [['dx',d.nx,NDX],['dy',d.ny,NDY]]){const z=pgR(pgClamp((parseFloat(i.f[n])||0)+(v||0),-m,m));if(z)i.f[n]=z;else delete i.f[n];}
   }else if(d.t){
     const t=d.t;pgKeep(i);if(i.el.closest('#pvHost'))pvStayTop=t.r.top;
@@ -6765,7 +7090,10 @@ document.addEventListener('pointermove',e=>{
   if(!d.moved){
     if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<4)return;
     d.moved=true;if(PG.bar)PG.bar.style.display='none';
-    if(!d.c){
+    if(!d.c&&PG.mode==='flow'&&d.i.im&&canWrap(d.i.b,d.i.k)){
+      wrStart(d);
+      d.tm=setInterval(()=>{const r=d.pv.getBoundingClientRect(),y=d.ev.clientY,s=y<r.top+36?-14:y>r.bottom-36?14:0;if(s){d.pv.scrollTop+=s;pgMove(d,d.ev);}},30);
+    }else if(!d.c){
       const src=d.i.im?d.i.im.cloneNode(true):h('span',{},d.i.el.textContent);
       d.ghost=h('div',{class:'pgghost'},src);d.ghost.style.width=d.i.r.width+'px';d.ghost.style.height=d.i.r.height+'px';
       d.drop=h('div',{class:'pgdrop'});d.guide=h('div',{class:'pgguide'});document.body.append(d.drop,d.ghost,d.guide);
@@ -7640,7 +7968,7 @@ function mfAgainBtn(f){return MATHFIG_URL&&f&&f.mf?h('button',{class:'btn small 
   /* 圖的位置：和「這題排版」同一份設定，這裡只放最常用的 */
   function sidePick(f,b,key,prev){
     const x={f,k:key,prev},cur=layPos(b,key,x),side=cur==='r'||cur==='l',wk=side?'sideW':'midW';
-    const pos=h('select',{'aria-label':'圖 '+f.id+' 的位置'},...[...(canSide(b)?['c','r','l']:['c']),...(prev?['p']:[])].map(v=>h('option',{value:v},POS_NAME[v])));pos.value=cur;
+    const pos=h('select',{'aria-label':'圖 '+f.id+' 的位置'},...[...(cur==='w'?['w']:[]),...(canSide(b)?['c','r','l']:['c']),...(prev?['p']:[])].map(v=>h('option',{value:v},POS_NAME[v])));pos.value=cur;
     const w=h('input',{type:'number',min:'1',max:'18',step:'0.5',placeholder:'原寬','aria-label':'圖寬（公分）',value:f[wk]||''});
     pos.onchange=()=>{figSetPos(b,x,pos.value);figTouched(f);};
     w.oninput=e=>{e.stopPropagation();if(w.value)f[wk]=w.value;else delete f[wk];changed();};
@@ -9223,7 +9551,7 @@ function toEntry(b){
   for(const id of used){const f=findFig(id);if(f)e.figs.push(JSON.parse(JSON.stringify(f)));}
   return e;
 }
-const sameFig=(a,b)=>['kind','data','body','svg','width','scale','side','sideW','midW','pair','dx','dy','gap','tg','by'].every(k=>a[k]===b[k])&&mfKey(a)===mfKey(b);
+const sameFig=(a,b)=>['kind','data','body','svg','width','scale','side','sideW','midW','pair','dx','dy','gap','tg','by','wrap','wx','wy'].every(k=>a[k]===b[k])&&mfKey(a)===mfKey(b);
 function fromEntry(e){
   let kind=e.kind;
   if(e.type){
@@ -9516,10 +9844,10 @@ document.addEventListener('DOMContentLoaded',()=>HIST.reset());
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-29 21:49:41';
-const HANDOUT_REV='90';
+const HANDOUT_BUILD='2026-12-29 22:02:13';
+const HANDOUT_REV='91';
 (function(){
-const LOG=[{v:'1.3',items:[
+const LOG=[{v:'1.3',items:['圖的「文字讓位」可以拖到版面任意位置，旁邊的文字會自動避開，編譯出來的 PDF 也一樣；要圖壓在文字上，用「自由擺放」。舊講義裡已經放好的圖不會動。',
   '離開「專注寫講義」時，按鈕馬上變成「正在回工作台…」，連按的那幾下不會再按到工作台的按鈕；長講義回來也比較快。「載入範例」換到「上一步」左邊，講義有內容時會先問過、也可以先存檔。',
   '左欄打開時，版面上方的按鈕和「功能」長條排成一行，可以打字的版面變大。教師版、學生版、留白版一直在外面；放不下時，下載 PDF、邊界設定、縮放會收進「⋯ 更多」，更窄時「功能」長條只留圖示，滑鼠移上去會顯示名稱。',
   '修正：收起左欄時進「專注寫講義」，右上角的「完成，回工作台」會被上方那一列蓋住而出不來。現在按鈕一直看得到，按 Esc 也能離開。',
