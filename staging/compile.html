@@ -268,7 +268,7 @@ async function go(reuse){
   if(busy)return;
   const ver=cur,text=$('tex').value,old=reuse===true&&done.get(text);
   $('btnDl').style.display='none';showN++;$('pdf').hidden=true;
-  if(old){const o=document.getElementById('errSum');if(o)o.remove();$('logCard').hidden=true;$('log').textContent=old.log;showLost(old.lost);$('btnLog').style.display='';showPdf(old.pdf,outName(ver),ver);bar(100);stat('完成 ✓（'+vName(ver)+'，剛才編好的）');sub('內容沒有改，直接顯示剛才編好的 PDF。要再編一次請按「重新編譯」。');return;}
+  if(old){const o=document.getElementById('errSum');if(o)o.remove();$('logCard').hidden=true;$('log').textContent=old.log;showLost(old.lost);$('btnLog').style.display='';showPdf(old.pdf,outName(ver),ver);bar(100);stat('完成 ✓（'+vName(ver)+'，剛才編好的）');sub(came+'和剛才編的內容完全相同，直接顯示那份 PDF。要再編一次請按「重新編譯」。');return;}
   busy=true;verSync();showLost([]);{const o=document.getElementById('errSum');if(o)o.remove();} $('btnGo').disabled=true;$('logCard').hidden=true;$('btnLog').style.display='none';
   try{
     began=performance.now();laps=[];
@@ -301,7 +301,7 @@ async function go(reuse){
       const lost=[...missingIn(lastLog).keys()];
       if(!rareFail)done.set(text,{pdf:r.pdf,log:lastLog.slice(-20000),lost});showLost(lost);
       showPdf(r.pdf,outName(ver),ver);
-      bar(100);stat('完成 ✓（'+(ver?vName(ver)+'，':'')+'編譯 '+sec+' 秒）');sub('全部 '+waited()+' 秒：'+laps.join('、')+'。PDF 檔 '+(r.pdf.length/1024).toFixed(0)+' KB，用 XeLaTeX 編譯，和 Overleaf 同一套排版引擎。');
+      bar(100);stat('完成 ✓（'+(ver?vName(ver)+'，':'')+'編譯 '+sec+' 秒）');sub(came+'全部 '+waited()+' 秒：'+laps.join('、')+'。PDF 檔 '+(r.pdf.length/1024).toFixed(0)+' KB，用 XeLaTeX 編譯，和 Overleaf 同一套排版引擎。');
     }else{
       bar(0);stat('編譯失敗');
       {const L=lastLog.split('\n'),i=L.findIndex(l=>/^! /.test(l));
@@ -320,7 +320,7 @@ $('btnLog').addEventListener('click',()=>{$('logCard').hidden=!$('logCard').hidd
 /* 內容由工作台用 postMessage 傳來（跨網址也可以）；也能自己貼 main.tex */
 const OK_ORIGIN=o=>o!=='null'&&(o===location.origin||o==='https://mathedu.tw'||o==='https://claude.ai'||/\.claudeusercontent\.com$/.test(new URL(o).hostname)||/^https:\/\/[a-z0-9-]+\.claude(mcp)?content\.com$/.test(o));
 /* 工作台再按一次「編譯成 PDF」時會沿用這個分頁（訊息帶 run 編號），引擎不用重新載入 */
-let got=false,lastRun=0,next=null;
+let got=false,lastRun=0,next=null,came='';
 const sameImgs=(a,b)=>a.length===b.length&&a.every((f,i)=>f.path===b[i].path&&f.content.length===b[i].content.length&&f.content.every((x,k)=>x===b[i].content[k]));
 function take(d){
   const im=(d.imgs||[]).filter(f=>/^[A-Za-z0-9._-]+$/.test(f.path)&&f.content instanceof Uint8Array);
@@ -330,7 +330,7 @@ function take(d){
   $('verBox').style.display=cur?'flex':'none';verSync();
   $('tex').value=cur?texs[cur]:d.tex;texSync();name=String(d.name||'講義').replace(/[\\/:*?"<>|]/g,'_').slice(0,60)||'講義';
   if(!sameImgs(im,imgs))done.clear();else for(const t of [...done.keys()])if(!Object.values(texs).includes(t))done.delete(t);
-  imgs=im;go(true);
+  imgs=im;came='這份內容是 '+new Date().toLocaleTimeString('zh-TW',{hour12:false})+' 從工作台送來的。';go(true);
 }
 addEventListener('message',e=>{
   const d=e.data;if(!d||d.type!=='handout-tex'||typeof d.tex!=='string'||!OK_ORIGIN(e.origin))return;
@@ -339,6 +339,7 @@ addEventListener('message',e=>{
   if(d.run?d.run===lastRun:got)return;got=true;lastRun=d.run||0;
   if(busy)next=d;else take(d);
 });
+window.HO_LIVE=true; /* 工作台看到這個，才會直接把新內容送過來 */
 $('srcCard').hidden=false;$('btnGo').disabled=false;stat('等待工作台傳送講義內容…');
 sub('如果一直沒有反應，請回到工作台再按一次「編譯成 PDF」，或把 main.tex 貼到下面的框裡按「重新編譯」。');
 let n=0;const ping=setInterval(()=>{if(got||++n>60)return clearInterval(ping);if(window.opener)window.opener.postMessage({type:'handout-compile-ready',reuse:true},'*');},500);

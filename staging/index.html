@@ -5944,6 +5944,8 @@ function pgFollow(b,k){
   document.querySelectorAll('.blk.cur').forEach(e=>e.classList.remove('cur'));c.classList.add('cur');
 }
 function pgClose(){
+  /* 輸入法還在選字就點到別處：先讓它把字放進來再收，不然這幾個字會不見 */
+  if(PE&&PE.ta._rich.comp){const E=PE;E.rv.blur();if(PE===E&&E.ta._rich.comp){E.ta._rich.comp=false;E.cs=null;E.push();}}
   const E=PE;if(!E)return null;PE=null;const {b,k,ta,rv,el,part}=E,gone=blockById(E.id)!==b;let v=ta.value;
   if(E.dirty&&!gone){
     let w=rxEmpty(v);
@@ -5978,6 +5980,7 @@ function pgListen(E){
     rv.querySelectorAll('br').forEach(x=>{if(!x.closest('.rtm,.deco')){const p=x.parentNode;x.remove();if(!p.textContent&&p!==rv)p.append(document.createTextNode(ZW));}});
     const v=rxScan(rv,false).out;R.self=true;try{ta.value=v;if(!document.activeElement.closest('.tbl'))rxSyncSel(ta);rv.classList.toggle('empty',!v.trim());rxChanged(ta);}finally{R.self=false;}
   };
+  E.push=push;
   /* 內容變了：存進講義，左邊欄位稍後跟上 */
   ta.addEventListener('input',()=>{E.dirty=true;E.arm=null;b[k]=ta.value;changed();pgLeft(E);if(!R.self&&!R.comp)pgBuild();});
   ta.addEventListener('focus',()=>{if(R.redir)return;R.redir=true;try{rv.focus({preventScroll:true});pgSel(ta.selectionStart,ta.selectionEnd);}finally{R.redir=false;}});
@@ -8105,6 +8108,7 @@ const HIST=(()=>{
   if(!COMPILE_URL)return;
   const bytes=u=>{const m=u.match(/^data:[^,]*;base64,(.*)$/);if(!m)return null;const b=atob(m[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a;};
   let lastOn=null,pdf=null,tabW=null,tabReuse=false;
+  const TAB='handout-compile-'+KEY;
   function gotPdf(d){
     pdf={name:String(d.name||'講義').replace(/[\\/:*?"<>|]/g,' ')+'.pdf',data:new Blob([d.pdf],{type:'application/pdf'})};
     const b=document.getElementById('btnGetPdf');b.hidden=false;b.textContent='下載剛編好的 PDF';
@@ -8145,18 +8149,27 @@ const HIST=(()=>{
     },700);
   });
   function compile(opt){
+    pgClose();
     const cur=(opt&&opt.mode)||state.cfg.psolMode,fname=fileBase(),texs={};
     for(const m in PSOL_TXT)texs[m]=singleTex(m);
     const tex=texs[cur],imgs=imgsOf(Object.values(texs).join('\n'));
     const origin=new URL(COMPILE_VER_URL,location.href).origin;
-    /* 編譯分頁還開著就沿用，引擎不用重新載入；關掉了、換到別的網頁或還沒準備好，就開新的 */
+    /* 編譯分頁還開著就沿用，引擎不用重新載入。同一個網站時用名字找，工作台重新整理過也找得到，不會留下一個停在舊內容的分頁；
+       分頁是舊版程式就讓它重新載入，已經拿去看別的網頁就另開新的 */
+    const url=new URL(COMPILE_VER_URL,location.href);url.searchParams.set('v',HANDOUT_VER+'.'+HANDOUT_REV);
     let w=null,again=false;
-    if(tabW&&!tabW.closed&&tabReuse){
-      again=true;
-      if(origin===location.origin)try{again=tabW.location.href.split(/[?#]/)[0]===new URL(COMPILE_VER_URL,location.href).href;}catch(e){again=false;}
-      if(again)w=tabW;
+    if(origin===location.origin){
+      w=window.open('',TAB);
+      if(w){
+        let at='';try{at=w.location.href;}catch(e){at='x';}
+        if(at.split('#')[0]===url.href)again=!!w.HO_LIVE;
+        else if(!at||at==='about:blank'||at.split(/[?#]/)[0]===url.origin+url.pathname)w.location.href=url.href;
+        else w=window.open(url.href,'_blank');
+      }
+    }else{
+      if(tabW&&!tabW.closed&&tabReuse){again=true;w=tabW;}
+      if(!w)w=window.open(url.href,'_blank');
     }
-    if(!w)w=window.open(COMPILE_VER_URL,'_blank');
     if(!w){rxNote('瀏覽器擋住了新分頁，請允許彈出視窗後再按一次。');return false;}
     if(!again)tabReuse=false;
     tabW=w;
@@ -9407,10 +9420,11 @@ document.addEventListener('DOMContentLoaded',()=>HIST.reset());
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-29 19:46:57';
-const HANDOUT_REV='86';
+const HANDOUT_BUILD='2026-12-29 20:06:18';
+const HANDOUT_REV='87';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '修正：工作台重新整理後再編譯，會沿用原本的編譯分頁，不再另開一個而留下停在舊內容的分頁。在版面上打字、輸入法還在選字時就按「編譯成 PDF」或點到別處，剛打的字不會再不見。編譯頁會寫出內容是幾點送來的。',
   '編譯 PDF 時會一直顯示已經等了幾秒、正在排第幾輪，編完列出每一段花的時間。講義裡有「≒」這類符號時少排一輪。',
   '編譯 PDF 變快：編譯分頁不要關，回工作台改完再按「編譯成 PDF」會沿用同一個分頁，不用重新載入引擎；頁碼、目錄和引用沒有變動時只排一輪。頁數多的講義差別最明顯，排出來的版面不變，PDF 檔會稍大一點。',
   '收起左欄時，上方的按鈕收成一列，版面多出約四成高度；題庫、圖庫、設定、開啟舊檔、邊界設定和版號在「更多」。底部也有「新增」列，接在目前的區塊後面加一塊，打字時會自動淡出。',
