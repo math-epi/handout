@@ -454,6 +454,18 @@ body:not(.texon) .texonly,body:not(.texon) #outTabs,body:not(.texon) .rtopt:has(
 .rte .odc:not(.ch){display:inline-block;background:var(--soft);border-radius:6px;padding:0 .4em;cursor:pointer;font-size:.92em}
 .srcbox{width:min(760px,calc(100vw - 32px))!important;max-width:none!important}.srcbox textarea{width:100%;box-sizing:border-box;font:14px/1.6 ui-monospace,Consolas,monospace;max-height:60vh}
 #palFly .ck{display:flex;gap:10px;align-items:center;font-size:14px;cursor:pointer}#palFly .ck input{width:18px;height:18px;accent-color:#59D0FF}
+/* ---- 左欄打開：版面上方的按鈕和「功能」長條排成一行 ---- */
+.out-bar.one{flex-wrap:nowrap;gap:6px;padding:0 0 6px;position:relative}.out-bar.one>*{flex:none;order:3}.out-bar.one .btn{white-space:nowrap}
+.out-bar.one>#btnSide{order:0}.out-bar.one>#pgBar{order:1}.out-bar.one>#outInfo{order:2;flex:1 1 0;min-width:0;overflow:hidden}.out-bar.one>#btnPdf{order:5}.out-bar.one>#btnGetPdf{order:6}.out-bar.one>#outMore{order:7}
+.out-bar.one .pvver,.out-bar.one #pvZoomBox{font-size:0;gap:3px}
+.out-bar.one #pgBar.dock{padding:0}.out-bar.one #pgBar.dock #palBox{padding:2px;border-radius:11px;box-shadow:none}.out-bar.one #pgBar.dock :is(#palNav button,#palGrip){min-height:0;height:34px;padding-block:0}
+.out-bar.f1 #btnSide{font-size:0}.out-bar.f1 #btnSide::before{content:'◂ 收起';font-size:13px}
+.out-bar.f1 #pgBar.dock #palGrip{display:none}.out-bar.f1 #pgBar.dock #palNav{gap:0}.out-bar.f1 #pgBar.dock #palNav button{padding-inline:8px}.out-bar.f1 #pgBar.dock #palNav svg{display:none}
+.out-bar.f1 .btn{padding-inline:7px}.out-bar.f1{gap:5px}
+.out-bar.f2 #pgBar.dock #palNav svg{display:block}.out-bar.f2 #pgBar.dock #palNav button{font-size:0;gap:0;padding-inline:7px}
+.out-bar.f3{flex-wrap:wrap}
+#outMore{position:relative}#outMore>div{display:none;position:absolute;right:0;top:calc(100% + 6px);z-index:30;flex-direction:column;align-items:stretch;gap:8px;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 36px #0D172B44}#outMore.open>div{display:flex}
+.out-bar.one #outMore #pvZoomBox{font-size:12.5px;order:9;white-space:nowrap}
 /* ---- 收起左欄：上方收成一列 ---- */
 #slimBar{display:none}
 body.slim #slimBar{display:flex;flex:1;min-width:0;gap:6px;align-items:center;flex-wrap:wrap}
@@ -3772,7 +3784,7 @@ function renderOutput(){
   let r;try{r=t.gen();}catch(e){r={tex:'% 產生失敗：'+e.message,warns:[]};}
   lastOut=r.tex;
   const isPv=curTab==='preview';
-  $('#outPre').hidden=isPv;$('#pvHost').hidden=!isPv;const mb=document.getElementById('mgBar');if(mb)mb.hidden=!isPv;const mbt=document.getElementById('btnMg');if(mbt)mbt.hidden=!isPv;document.getElementById('pvZoomBox').hidden=!isPv;const tip=document.querySelector('.out-card .tip');if(tip)tip.hidden=isPv;$('#btnCopy').hidden=isPv;
+  $('#outPre').hidden=isPv;$('#pvHost').hidden=!isPv;const mb=document.getElementById('mgBar');if(mb)mb.hidden=!isPv;const mbt=document.getElementById('btnMg');if(mbt)mbt.hidden=!isPv;document.getElementById('pvZoomBox').hidden=!isPv;if(barOn&&barFit.pv!==isPv){barFit.pv=isPv;barFit();}const tip=document.querySelector('.out-card .tip');if(tip)tip.hidden=isPv;$('#btnCopy').hidden=isPv;
   if(isPv){try{pvStay(renderPreviewMain);}catch(e){$('#pvHost').textContent='預覽失敗：'+e.message;}$('#outInfo').textContent='';}
   else{$('#outPre').textContent=r.tex;$('#outInfo').textContent=t.file+'・'+r.tex.split('\n').length+' 行';}
   refreshBlockPreviews();
@@ -5319,7 +5331,33 @@ function pvFollowMath(ta,m){
 /* ====== 收起左欄時：上方收成一列，把高度讓給版面 © math.epi ======
    按鈕是把原本的搬過來，不是另做一份；打開左欄或畫面變窄就搬回原位 */
 let slimOn=false;const slimHome=new Map();
+/* 左欄打開時：照這一欄的寬度，放不下才依序收進「更多」。版本三個按鈕一直留在外面 */
+let barOn=false;const barHome=new Map();
+function barReset(){
+  const B=document.querySelector('.out-bar');if(!B||!barOn)return;barOn=false;B.classList.remove('one','f1','f2','f3');
+  [...barHome].reverse().forEach(([n,c])=>c.replaceWith(n));barHome.clear();const M=document.getElementById('outMore');if(M){M.classList.remove('open');M.remove();}
+}
+function barFit(){
+  const B=document.querySelector('.out-bar'),P=document.getElementById('pgBar');if(!B||!P)return;
+  if(document.body.classList.contains('noedit')||innerWidth<=1000||!B.clientWidth){barReset();return;}
+  barReset();barOn=true;B.classList.add('one');
+  let M=barFit.m;if(!M){
+    M=barFit.m=h('div',{id:'outMore'},h('button',{type:'button',class:'btn small','aria-expanded':'false',title:'下載剛編好的 PDF、邊界設定、縮放',onclick:()=>{const on=M.classList.toggle('open');M.firstChild.setAttribute('aria-expanded',String(on));}},'⋯ 更多'),h('div',{}));
+    const shut=()=>{M.classList.remove('open');M.firstChild.setAttribute('aria-expanded','false');};
+    document.addEventListener('click',e=>{if(!M.contains(e.target)||e.target.closest('#btnMg,#btnGetPdf'))shut();});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&M.classList.contains('open')){e.stopPropagation();shut();M.firstChild.focus();}},true);
+  }
+  const mv=(n,to,bef)=>{const c=document.createComment('bar');n.replaceWith(c);barHome.set(n,c);to.insertBefore(n,bef||null);},box=M.lastChild,over=()=>B.scrollWidth>B.clientWidth+1;
+  mv(P,B,document.getElementById('outInfo'));
+  for(const q of ['btnGetPdf','btnMg','pvZoomBox']){if(!over())break;const n=document.getElementById(q);if(!M.parentNode)B.append(M);mv(n,box);}
+  for(const c of ['f1','f2','f3']){if(!over())break;B.classList.add(c);}
+  /* 裡面只剩藏著的按鈕時，不用「更多」 */
+  M.hidden=![...box.children].some(n=>!n.hidden);
+}
 function slimSet(){
+  try{barReset();slimSet1();barFit();if(barOn)palPut();}catch(e){console.error(e);}
+}
+function slimSet1(){
   const want=document.body.classList.contains('noedit')&&innerWidth>1000,top=document.querySelector('.top');let S=document.getElementById('slimBar');
   if(!want){
     if(!slimOn)return;slimOn=false;document.body.classList.remove('slim','slimopen');
@@ -6373,12 +6411,12 @@ function pgField(k){
 let palK='',palPin=false,palT=0,palP={dock:true,x:60,y:200,v:false};try{palP={...palP,...JSON.parse(localStorage.getItem('handout-pal')||'{}')};}catch(e){}
 const palQ=s=>document.querySelector('#pgBar '+s),palSlim=()=>innerWidth<760,palDocked=()=>palP.dock||palSlim();
 function palPut(){
-  const P=document.getElementById('pgBar');if(!P)return;const dk=palDocked();P.classList.toggle('dock',dk);P.classList.toggle('vert',!dk&&palP.v);palQ('#palBack').hidden=dk;
+  const P=document.getElementById('pgBar');if(!P)return;const dk=palDocked();P.classList.toggle('dock',dk);if(barOn&&palPut.d!==dk){palPut.d=dk;setTimeout(barFit,0);}P.classList.toggle('vert',!dk&&palP.v);palQ('#palBack').hidden=dk;
   if(dk)P.style.left='',P.style.top=matchMedia('(max-width:1000px)').matches?TOPH()+'px':'';else{palP.x=Math.max(6,Math.min(palP.x,innerWidth-P.offsetWidth-6));palP.y=Math.max(TOPH()+4,Math.min(palP.y,innerHeight-P.offsetHeight-6));P.style.left=palP.x+'px';P.style.top=palP.y+'px';}
   palFly();try{localStorage.setItem('handout-pal',JSON.stringify(palP));}catch(e){}
 }
 function palFly(){
-  const F=palQ('#palFly');if(!palK){F.hidden=true;return;}F.hidden=false;const inl=palDocked()&&palPin&&!palSlim()&&!slimOn;F.classList.toggle('inl',inl);F.style.cssText='';if(inl)return;
+  const F=palQ('#palFly');if(!palK){F.hidden=true;return;}F.hidden=false;const inl=palDocked()&&palPin&&!palSlim()&&!slimOn&&!barOn;F.classList.toggle('inl',inl);F.style.cssText='';if(inl)return;
   const n=palQ('[data-g="'+palK+'"]').getBoundingClientRect(),a=palQ('#palBox').getBoundingClientRect(),w=F.offsetWidth;let x,y,mh;
   if(document.getElementById('pgBar').classList.contains('vert')){x=a.right+6+w<innerWidth?a.right+6:a.left-w-6;mh=Math.min(F.scrollHeight+2,innerHeight-24);y=Math.max(12,Math.min(n.top-4,innerHeight-mh-12));}
   else{x=Math.max(6,Math.min(n.left+n.width/2-w/2,innerWidth-w-6));const dn=innerHeight-a.bottom-14,up=a.top-14,hh=F.scrollHeight+2,below=dn>=Math.min(hh,300)||dn>=up;mh=Math.min(hh,below?dn:up,palSlim()?innerHeight*.5:1e4);y=below?a.bottom+6:a.top-6-mh;}
@@ -6422,7 +6460,7 @@ const pgBarSync=()=>{const x=document.getElementById('pgBar');if(!x)return;x.cla
 function initPgBar(){
   const fly=h('div',{id:'palFly',hidden:true}),nav=h('div',{id:'palNav'}),bar=h('div',{id:'pgBar',class:'off dock',role:'toolbar','aria-label':'排版功能'},h('div',{id:'palBox'},h('button',{type:'button',id:'palGrip',title:'拖曳：把功能長條搬到別的地方，拖到左右兩邊會變直的'},'⠿',h('span',{},'功能')),nav,h('button',{type:'button',id:'palBack',hidden:true,onclick:()=>{palP.dock=true;palPut();}},'放回上面')),fly);
   for(const [k,n] of [['a','加區塊'],['t','文字'],['p','段落與清單'],['i','插入'],['x','LaTeX']]){
-    const x=h('button',{type:'button','data-g':k,'aria-expanded':'false'});x.innerHTML='<svg viewBox="0 0 20 20" aria-hidden="true">'+PAL_ICO[k]+'</svg><span>'+n+'</span>';nav.append(x);
+    const x=h('button',{type:'button','data-g':k,title:n,'aria-label':n,'aria-expanded':'false'});x.innerHTML='<svg viewBox="0 0 20 20" aria-hidden="true">'+PAL_ICO[k]+'</svg><span>'+n+'</span>';nav.append(x);
     x.addEventListener('pointerenter',e=>{if(e.pointerType!=='mouse'||palPin||e.buttons)return;clearTimeout(palT);if(palK===k)return;palT=setTimeout(()=>palOpen(k,false),palK?110:70);});
     x.addEventListener('click',()=>{if(palK===k&&palPin)palShut();else palOpen(k,true);});
   }
@@ -6461,7 +6499,7 @@ function initPgBar(){
   host.addEventListener('scroll',mv,{passive:true});addEventListener('scroll',mv,{passive:true});addEventListener('resize',()=>{slimSet();palPut();mv();});addEventListener('load',slimSet);
   document.addEventListener('selectionchange',()=>{indSoon();if(palK){clearTimeout(palMark.t);palMark.t=setTimeout(palMark,60);}});document.addEventListener('focusout',indSoon);document.addEventListener('focusin',indSoon);
   document.addEventListener('input',e=>{if(PE&&PE.rv.contains(e.target))document.body.classList.add('pgtyping');},true);addEventListener('pointermove',e=>{if(e.pointerType==='mouse')document.body.classList.remove('pgtyping');},{passive:true});addEventListener('pointerdown',()=>document.body.classList.remove('pgtyping'),true);
-  new ResizeObserver(mv).observe(host);palBody();palPut();
+  new ResizeObserver(mv).observe(host);palBody();palPut();let bw=0;new ResizeObserver(es=>{const w=Math.round(es[0].contentRect.width);if(w!==bw){bw=w;if(!slimOn)barFit();}}).observe(document.querySelector('.col-out'));if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(barOn)barFit();});
   const L=h('button',{type:'button',class:'btn small',id:'btnSide'}),set=on=>{document.body.classList.toggle('noedit',on);L.textContent=on?'▸ 打開左欄':'◂ 收起左欄';L.title=on?'打開左邊的輸入欄':'收起左邊的輸入欄，只留版面';L.setAttribute('aria-pressed',on);setTimeout(slimSet,0);try{localStorage.setItem('handout-noedit',on?'1':'');}catch(e){}if(!on)autosizeAll([...document.querySelectorAll('#blocks .blk:not(.collapsed) .blk-b textarea.mm-target')]);pvFit();try{mgDraw();}catch(e){}updateFloat();};
   L.onclick=()=>set(!document.body.classList.contains('noedit'));window.sideShow=()=>{if(document.body.classList.contains('noedit'))set(false);};
   document.querySelector('.out-bar').prepend(L);let on=false;try{on=!!localStorage.getItem('handout-noedit');}catch(e){}set(on);pgBarSync();
@@ -8116,7 +8154,7 @@ const HIST=(()=>{
   const TAB='handout-compile-'+KEY;
   function gotPdf(d){
     pdf={name:String(d.name||'講義').replace(/[\\/:*?"<>|]/g,' ')+'.pdf',data:new Blob([d.pdf],{type:'application/pdf'})};
-    const b=document.getElementById('btnGetPdf');b.hidden=false;b.textContent='下載剛編好的 PDF';
+    const b=document.getElementById('btnGetPdf');b.hidden=false;setTimeout(()=>{if(barOn)barFit();},0);b.textContent='下載剛編好的 PDF';
   }
   async function getPdf(e){
     const b=e.currentTarget;
@@ -9435,10 +9473,11 @@ document.addEventListener('DOMContentLoaded',()=>HIST.reset());
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-29 21:31:51';
-const HANDOUT_REV='89';
+const HANDOUT_BUILD='2026-12-29 21:36:31';
+const HANDOUT_REV='90';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '左欄打開時，版面上方的按鈕和「功能」長條排成一行，可以打字的版面變大。教師版、學生版、留白版一直在外面；放不下時，下載 PDF、邊界設定、縮放會收進「⋯ 更多」，更窄時「功能」長條只留圖示，滑鼠移上去會顯示名稱。',
   '修正：收起左欄時進「專注寫講義」，右上角的「完成，回工作台」會被上方那一列蓋住而出不來。現在按鈕一直看得到，按 Esc 也能離開。',
   '在編譯分頁按「重新編譯」或換版本時，會先向工作台拿最新的內容再編，不會再編到舊的。拿不到時會寫明這是幾點送來的內容。在那一頁自己改過的 main.tex 不會被蓋掉。',
   '修正：工作台重新整理後再編譯，會沿用原本的編譯分頁，不再另開一個而留下停在舊內容的分頁。在版面上打字、輸入法還在選字時就按「編譯成 PDF」或點到別處，剛打的字不會再不見。編譯頁會寫出內容是幾點送來的。',
