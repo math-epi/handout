@@ -467,6 +467,30 @@ body:not(.texon) .texonly,body:not(.texon) #outTabs,body:not(.texon) .rtopt:has(
 .rte .odc:not(.ch){display:inline-block;background:var(--soft);border-radius:6px;padding:0 .4em;cursor:pointer;font-size:.92em}
 .srcbox{width:min(760px,calc(100vw - 32px))!important;max-width:none!important}.srcbox textarea{width:100%;box-sizing:border-box;font:14px/1.6 ui-monospace,Consolas,monospace;max-height:60vh}
 #palFly .ck{display:flex;gap:10px;align-items:center;font-size:14px;cursor:pointer}#palFly .ck input{width:18px;height:18px;accent-color:#59D0FF}
+/* ---- 小螢幕：「新增」列收成一顆按鈕、上方變矮，多留一點版面 ---- */
+.float-add .fa-open{display:none}
+
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .float-add .where{color:color-mix(in srgb,var(--tc,var(--accent)) 35%,#fff)}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .blk .blk-h .name{color:color-mix(in srgb,var(--kc,var(--k-raw)) 35%,#fff)}}:root[data-theme="dark"] .blk .blk-h .name{color:color-mix(in srgb,var(--kc,var(--k-raw)) 35%,#fff)}
+:root[data-theme="dark"] .float-add .where{color:color-mix(in srgb,var(--tc,var(--accent)) 35%,#fff)}
+@media screen and (max-height:800px),screen and (max-width:1180px){
+  .float-add .fa-open{display:inline-flex;font-weight:700;white-space:nowrap}
+  .float-add:not(.open){padding:0;border:0;background:none;box-shadow:none}.float-add:not(.open)>:not(.fa-open){display:none}
+  .float-add:not(.open) .fa-open{min-height:33px;background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--tc,var(--accent));box-shadow:0 4px 14px #0003}
+  .float-add.open{flex-direction:column;align-items:stretch;flex-wrap:nowrap;width:max-content;max-height:calc(100dvh - 90px);overflow:auto}.float-add.open .lbl{display:none}.float-add.open .btn{justify-content:flex-start}.float-add.open .fa-open{order:9;justify-content:center}
+  body.slim #floatAdd{left:14px;translate:none}
+  #mmLaunch{font-size:13px;padding:5px 10px;min-height:33px}#mmLaunch .mm-key{display:none}
+  body.slim #pvHost{padding-bottom:56px}
+}
+@media screen and (max-height:800px) and (min-width:1001px){
+  body:not(.slim) .top{padding:5px 16px;gap:4px 10px}
+  body:not(.slim) .brand{gap:8px}body:not(.slim) .brand .mark{width:24px;height:24px;font-size:15px;border-radius:7px}
+  body:not(.slim) .brand>div:not(.mark){display:flex;align-items:center;gap:10px}body:not(.slim) .brand h1{font-size:15px;white-space:nowrap}
+  body:not(.slim) .brand .sig{margin:0;flex-wrap:nowrap}body:not(.slim) .brand .sig .btn{min-height:0;padding-block:0}
+  body:not(.slim) .top-actions{gap:5px}body:not(.slim) .top-actions .btn{padding:4px 9px;font-size:13px;min-height:0;white-space:nowrap}
+  body:not(.slim) .banner.notice{padding-block:3px;font-size:12px;margin-block:6px 0}
+}
+@media screen and (max-width:1180px){body.slim #btnSide{font-size:0}body.slim #btnSide::before{content:'▸ 左欄';font-size:13px}}
 /* ---- 左欄打開：版面上方的按鈕和「功能」長條排成一行 ---- */
 .out-bar.one{flex-wrap:nowrap;gap:6px;padding:0 0 6px;position:relative}.out-bar.one>*{flex:none;order:3}.out-bar.one .btn{white-space:nowrap}
 .out-bar.one>#btnSide{order:0}.out-bar.one>#pgBar{order:1}.out-bar.one>#outInfo{order:2;flex:1 1 0;min-width:0;overflow:hidden}.out-bar.one>#btnPdf{order:5}.out-bar.one>#btnGetPdf{order:6}.out-bar.one>#outMore{order:7}
@@ -476,7 +500,10 @@ body:not(.texon) .texonly,body:not(.texon) #outTabs,body:not(.texon) .rtopt:has(
 .out-bar.f1 #pgBar.dock #palGrip{display:none}.out-bar.f1 #pgBar.dock #palNav{gap:0}.out-bar.f1 #pgBar.dock #palNav button{padding-inline:8px}.out-bar.f1 #pgBar.dock #palNav svg{display:none}
 .out-bar.f1 .btn{padding-inline:7px}.out-bar.f1{gap:5px}
 .out-bar.f2 #pgBar.dock #palNav svg{display:block}.out-bar.f2 #pgBar.dock #palNav button{font-size:0;gap:0;padding-inline:7px}
-.out-bar.f3{flex-wrap:wrap}
+.out-bar.f3{gap:3px}.out-bar.f3 .btn{padding-inline:6px}.out-bar.f3 #btnSide::before{content:'◂'}.out-bar.f3 #pgBar.dock #palNav button{padding-inline:5px}
+.out-bar.f3 :is(#btnPdf,#outMore>button,.pvver [data-psol]){font-size:0}.out-bar.f3 :is(#btnPdf,#outMore>button)::before{font-size:13px;content:'編譯'}.out-bar.f3 .pvver [data-psol]::before{font-size:13px}
+.out-bar.f3 #outMore>button::before{content:'⋯'}.out-bar.f3 .pvver [data-psol="show"]::before{content:'教師'}.out-bar.f3 .pvver [data-psol="hide"]::before{content:'學生'}.out-bar.f3 .pvver [data-psol="blank"]::before{content:'留白'}
+.out-bar.f4{flex-wrap:wrap}
 #outMore{position:relative}#outMore>div{display:none;position:absolute;right:0;top:calc(100% + 6px);z-index:30;flex-direction:column;align-items:stretch;gap:8px;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 36px #0D172B44}#outMore.open>div{display:flex}
 .out-bar.one #outMore #pvZoomBox{font-size:12.5px;order:9;white-space:nowrap}
 /* ---- 收起左欄：上方收成一列 ---- */
@@ -3492,7 +3519,10 @@ function initAddBar(){
   const bar=$('#addbar');bar.replaceChildren();
   let fl=document.getElementById('floatAdd');
   if(!fl){fl=h('div',{id:'floatAdd',class:'float-add',hidden:true,role:'toolbar','aria-label':'快速新增區塊'});document.body.append(fl);}
-  fl.replaceChildren(h('span',{class:'lbl'},'新增 →'),h('span',{class:'where',id:'floatWhere'}));
+  const tog=on=>{fl.classList.toggle('open',on);op.textContent=on?'✕ 收起':'＋ 新增區塊';op.setAttribute('aria-expanded',String(on));},op=h('button',{type:'button',class:'btn small fa-open','aria-expanded':'false',title:'新增觀念、例題、類題等',onclick:()=>tog(!fl.classList.contains('open'))},'＋ 新增區塊');
+  if(!fl._t){fl._t=1;document.addEventListener('click',e=>{if(fl.classList.contains('open')&&(!fl.contains(e.target)||e.target.closest('.btn:not(.fa-open)')))fl._tog(false);});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&fl.classList.contains('open')){e.stopPropagation();fl._tog(false);}},true);}
+  fl._tog=tog;fl.classList.remove('open');
+  fl.replaceChildren(op,h('span',{class:'lbl'},'新增 →'),h('span',{class:'where',id:'floatWhere'}));
   for(const k of ['concept','example','practice','note','head','raw']){
     const mk=after=>h('button',{type:'button',class:'btn small',style:'border-left:4px solid var('+KIND[k].color+')',
       title:after?'加在目前所在區塊的下方':'加在整份講義的最後面',onclick:()=>after?addBlockAfterCur(k):addBlockAt(k,state.blocks.length)},'＋ '+(KIND_LAB[k]?L(k):KIND[k].label));
@@ -5518,7 +5548,7 @@ let slimOn=false;const slimHome=new Map();
 /* 左欄打開時：照這一欄的寬度，放不下才依序收進「更多」。版本三個按鈕一直留在外面 */
 let barOn=false;const barHome=new Map();
 function barReset(){
-  const B=document.querySelector('.out-bar');if(!B||!barOn)return;barOn=false;B.classList.remove('one','f1','f2','f3');
+  const B=document.querySelector('.out-bar');if(!B||!barOn)return;barOn=false;B.classList.remove('one','f1','f2','f3','f4');
   [...barHome].reverse().forEach(([n,c])=>c.replaceWith(n));barHome.clear();const M=document.getElementById('outMore');if(M){M.classList.remove('open');M.remove();}
 }
 function barFit(){
@@ -5534,7 +5564,7 @@ function barFit(){
   const mv=(n,to,bef)=>{const c=document.createComment('bar');n.replaceWith(c);barHome.set(n,c);to.insertBefore(n,bef||null);},box=M.lastChild,over=()=>B.scrollWidth>B.clientWidth+1;
   mv(P,B,document.getElementById('outInfo'));
   for(const q of ['btnGetPdf','btnMg','pvZoomBox']){if(!over())break;const n=document.getElementById(q);if(!M.parentNode)B.append(M);mv(n,box);}
-  for(const c of ['f1','f2','f3']){if(!over())break;B.classList.add(c);}
+  for(const c of ['f1','f2','f3','f4']){if(!over())break;B.classList.add(c);}
   /* 裡面只剩藏著的按鈕時，不用「更多」 */
   M.hidden=![...box.children].some(n=>!n.hidden);
 }
@@ -5542,6 +5572,8 @@ function slimSet(){
   try{barReset();slimSet1();barFit();if(barOn)palPut();}catch(e){console.error(e);}
 }
 function slimSet1(){
+  /* 放大、縮小視窗跨過 1180 時，縮放按鈕換地方 */
+  if(slimOn&&slimSet1.n!==(innerWidth<=1180)&&innerWidth>1000){slimOn=false;[...slimHome].reverse().forEach(([n,c])=>{if(c.isConnected)c.replaceWith(n);});slimHome.clear();}slimSet1.n=innerWidth<=1180;
   const want=document.body.classList.contains('noedit')&&innerWidth>1000,top=document.querySelector('.top');let S=document.getElementById('slimBar');
   if(!want){
     if(!slimOn)return;slimOn=false;document.body.classList.remove('slim','slimopen');
@@ -5552,14 +5584,14 @@ function slimSet1(){
       S=h('div',{id:'slimBar'});top.insertBefore(S,document.querySelector('.top-actions'));
       const M=h('button',{type:'button',class:'btn small',id:'btnMore','aria-expanded':'false',title:'題庫、圖庫、設定、開啟舊檔、邊界設定',onclick:()=>slimMenu(!document.body.classList.contains('slimopen'))},'⋯ 更多');
       S.append(h('span',{class:'grow'}),M);
-      document.addEventListener('click',e=>{if(!e.target.closest('#btnMore')&&(!e.target.closest('.top-actions')||e.target.closest('.top-actions .btn')))slimMenu(false);});
+      document.addEventListener('click',e=>{if(!e.target.closest('#btnMore')&&(!e.target.closest('.top-actions')||e.target.closest('.top-actions .btn:not(#pvZoomBox *)')))slimMenu(false);});
       document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('slimopen')){e.stopPropagation();slimMenu(false);M.focus();}},true);
     }
     const mv=(q,to,bef)=>{const n=document.querySelector(q);if(!n||slimHome.has(n))return;const c=document.createComment('slim');n.replaceWith(c);slimHome.set(n,c);to.insertBefore(n,bef);};
     const g=S.querySelector('.grow'),m=document.getElementById('btnMore'),act=document.querySelector('.top-actions');
     for(const q of ['#btnSide','#btnUndo','#btnRedo','#pgBar'])mv(q,S,g);
-    for(const q of ['.pvver','#pvZoomBox','#btnPdf','#btnGetPdf','#btnExport'])mv(q,S,m);
-    mv('#btnMg',act,null);mv('.brand .sig',act,null);
+    for(const q of ['.pvver',...(innerWidth<=1180?[]:['#pvZoomBox']),'#btnPdf','#btnGetPdf','#btnExport'])mv(q,S,m);
+    mv('#btnMg',act,null);if(innerWidth<=1180)mv('#pvZoomBox',act,null);mv('.brand .sig',act,null);
   }
   try{palPut();pvFit();updateFloat();}catch(e){}
 }
@@ -9844,10 +9876,11 @@ document.addEventListener('DOMContentLoaded',()=>HIST.reset());
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-29 22:02:13';
-const HANDOUT_REV='91';
+const HANDOUT_BUILD='2026-12-29 22:10:48';
+const HANDOUT_REV='92';
 (function(){
-const LOG=[{v:'1.3',items:['圖的「文字讓位」可以拖到版面任意位置，旁邊的文字會自動避開，編譯出來的 PDF 也一樣；要圖壓在文字上，用「自由擺放」。舊講義裡已經放好的圖不會動。',
+const LOG=[{v:'1.3',items:[
+  '小螢幕（1366×768、1280×720、1024×768）看得到的版面變大：左下角的「新增」列收成一顆「＋ 新增區塊」，按了才展開；上方標題變矮，按鈕維持一列。深色模式下「接在…之後」和左欄的區塊標題改成看得清楚的顏色。','圖的「文字讓位」可以拖到版面任意位置，旁邊的文字會自動避開，編譯出來的 PDF 也一樣；要圖壓在文字上，用「自由擺放」。舊講義裡已經放好的圖不會動。',
   '離開「專注寫講義」時，按鈕馬上變成「正在回工作台…」，連按的那幾下不會再按到工作台的按鈕；長講義回來也比較快。「載入範例」換到「上一步」左邊，講義有內容時會先問過、也可以先存檔。',
   '左欄打開時，版面上方的按鈕和「功能」長條排成一行，可以打字的版面變大。教師版、學生版、留白版一直在外面；放不下時，下載 PDF、邊界設定、縮放會收進「⋯ 更多」，更窄時「功能」長條只留圖示，滑鼠移上去會顯示名稱。',
   '修正：收起左欄時進「專注寫講義」，右上角的「完成，回工作台」會被上方那一列蓋住而出不來。現在按鈕一直看得到，按 Esc 也能離開。',
