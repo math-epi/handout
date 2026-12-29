@@ -601,6 +601,10 @@ body.slim.pgtyping #floatAdd{opacity:0;pointer-events:none}body.slim #rxToast{bo
 .mf-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 14px;border-bottom:1px solid var(--line)}
 .mf-body{flex:1;min-height:0;position:relative}.mf-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
 .mf-note{position:absolute;left:50%;top:24px;transform:translateX(-50%);width:max-content;max-width:90%;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 18px;border-radius:10px;background:var(--panel,#fff);color:var(--ink);border:1px solid var(--line);box-shadow:0 4px 18px rgba(0,0,0,.2)}
+.mf-btns{display:flex;gap:8px}
+.mf-guide{line-height:1.75;font-size:14px;color:var(--ink)}.mf-guide h3{margin:0 0 6px;font-size:16px}.mf-guide p{margin:6px 0}.mf-guide ol{margin:6px 0;padding-left:1.6em}
+.mf-body .mf-guide{position:absolute;left:12px;top:12px;z-index:1;width:min(400px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;padding:14px 18px;border:1px solid var(--line);border-radius:10px;background:var(--panel,#fff);box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.mf-guide[hidden]{display:none!important}.mf-how summary{cursor:pointer}.mf-how .mf-guide{padding:6px 4px}
 .mf-note[hidden],.mf-note [hidden]{display:none}.mf-note.bad{color:#B42318;font-weight:700}
 @media print{#mfDlg{display:none!important}}
 @media (max-width:600px){#mfDlg{padding:0}.mf-card{border-radius:0}}
@@ -8185,11 +8189,13 @@ function mfOpen(data,onSave,onQuit){
   const load=()=>{ready=false;clearTimeout(timer);timer=setTimeout(fail,MF_WAIT);say('正在打開畫圖工具…');frame.src=url.href;};
   const close=()=>{clearTimeout(timer);removeEventListener('message',onMsg);removeEventListener('keydown',onKey,true);ov.remove();};
   const quit=()=>{close();if(onQuit)onQuit();else try{if(back&&back.isConnected)back.focus({preventScroll:true});}catch(e){}};
-  const x=h('button',{class:'btn small',type:'button',id:'mfClose'},'關閉'),ov=h('div',{id:'mfDlg',role:'dialog','aria-modal':'true','aria-label':'畫數學圖形'},h('div',{class:'mf-card'},h('div',{class:'mf-head'},h('b',{},data?'再改這張圖':'畫數學圖形'),x),h('div',{class:'mf-body'},frame,note)));
+  const guide=mfGuide();guide.hidden=true;guide.id='mfGuide';
+  const help=h('button',{class:'btn small',type:'button',id:'mfHelp','aria-expanded':'false','aria-controls':'mfGuide',onclick:()=>{guide.hidden=!guide.hidden;help.setAttribute('aria-expanded',String(!guide.hidden));help.textContent=guide.hidden?'使用說明':'收起說明';}},'使用說明');
+  const x=h('button',{class:'btn small',type:'button',id:'mfClose'},'關閉'),ov=h('div',{id:'mfDlg',role:'dialog','aria-modal':'true','aria-label':'畫數學圖形'},h('div',{class:'mf-card'},h('div',{class:'mf-head'},h('b',{},data?'再改這張圖':'畫數學圖形'),h('span',{class:'mf-btns'},help,x)),h('div',{class:'mf-body'},frame,guide,note)));
   /* 畫到一半時要按兩次才關 */
   x.onclick=()=>{if(!ready||x.classList.contains('armed'))return quit();x.classList.add('armed');x.textContent='還沒放進講義的圖會不見，再按一次關閉';setTimeout(()=>{x.classList.remove('armed');x.textContent='關閉';},4000);};
   /* 視窗開著時，快速鍵不會動到後面的講義 */
-  const onKey=e=>{e.stopImmediatePropagation();if(e.key==='Escape'){e.preventDefault();x.click();}};
+  const onKey=e=>{e.stopImmediatePropagation();if(e.key==='Escape'){e.preventDefault();(guide.hidden?x:help).click();}};
   const onMsg=async e=>{
     if(e.source!==frame.contentWindow||e.origin!==url.origin||!e.data||busy)return;const m=e.data;
     if(m.type==='math-figure:ready'){ready=true;clearTimeout(timer);say('');frame.contentWindow.postMessage(Object.assign({type:'math-figure:open',label:data?'改好了':'放進講義'},data?{data}:{}),url.origin);frame.focus();}
@@ -8225,6 +8231,17 @@ function mfHere(){
     pgText(b,k,to===undefined||!v.trim()?v.trimEnd()+(v.trim()?'\n':'')+me:figMoveTo(v+'\n'+me,n,to));
     PG.sel=id+':'+k+':'+n;save();renderLib();clearTimeout(outT);renderOutput();pgMark();HIST.commit();
   },()=>pgOpen(id,k,a));
+}
+/* 使用說明：畫圖視窗右上角的「使用說明」和圖庫都用這一段 */
+function mfGuide(){
+  const li=(...a)=>h('li',{},...a),p=(...a)=>h('p',{},...a),b=t=>h('b',{},t);
+  return h('div',{class:'mf-guide'},h('h3',{},'在圖上輸入數學式'),
+    p('畫圖時，可以寫數學的格子右邊有一個「∑」，按它就會開啟數學式編輯器。'),
+    h('ol',{},li('按格子右邊的「∑」。'),li('在編輯器裡打字，或點上方的符號，例如 A∩B、分數、根號、向量。'),li('按「插入並關閉」，數學式就會出現在圖上。')),
+    p(b('要修改：'),'再按一次「∑」。分數線、上橫線這類不能直接打字的式子，格子裡會顯示成數學式，點它就能修改，按右邊的「✕」可以清掉。'),
+    p(b('圖上的文字也能改：'),'點圖上的文字，旁邊跳出的框裡也有「∑」。坐標軸和數線上的刻度數字除外。'),
+    p(b('簡單的式子可以直接打：'),'例如 A∩B、x^2、1/2、sqrt(3)，不用開編輯器。'),
+    p(b('快速鍵：'),'游標在格子裡時按 '+KEY_ALT+'＋M，也會開啟編輯器。'));
 }
 function mfNewBtn(use){return MATHFIG_URL?h('button',{class:'btn primary mf-new',type:'button',title:'選圖形、填條件就畫好：函數、向量、三角形、立體圖形、統計圖…',onclick:()=>mfNew(use)},'畫數學圖形…'):null;}
 function mfAgainBtn(f){return MATHFIG_URL&&f&&f.mf?h('button',{class:'btn small mf-again',type:'button',title:'打開畫圖工具，從上次填的條件接著改',onclick:()=>mfAgain(f)},'再改這張圖…'):null;}
@@ -8580,7 +8597,7 @@ function mfAgainBtn(f){return MATHFIG_URL&&f&&f.mf?h('button',{class:'btn small 
       const go=h('a',{class:'btn primary att-conv',target:'_blank',rel:'noopener',href:FIGS2_URL+figsEdition()},'✦ 手繪圖轉向量圖：前往 Claude版轉換 ↗');
       ta.placeholder='把「手繪圖轉向量圖」複製出來的圖形資料（JSON）貼在這裡；也可以直接貼 TikZ 程式碼（整份文件或只有 tikzpicture）。';
       ta.rows=3;
-      const c1=card('01','加入圖形',[...(MATHFIG_URL?[h('div',{class:'tools-row'},mfNewBtn(id=>rxNote('已加入圖 '+id+'，到區塊欄位下方的「附圖／表格」選用。')),h('span',{class:'hint'},'函數、向量、三角形、立體圖形、統計圖…選好圖形、填條件就畫好。'))]:[]),go,p,ta,tr,drop]);
+      const c1=card('01','加入圖形',[...(MATHFIG_URL?[h('div',{class:'tools-row'},mfNewBtn(id=>rxNote('已加入圖 '+id+'，到區塊欄位下方的「附圖／表格」選用。')),h('span',{class:'hint'},'函數、向量、三角形、立體圖形、統計圖…選好圖形、填條件就畫好。')),h('details',{class:'mf-how'},h('summary',{class:'hint'},'使用說明：在圖上輸入數學式'),mfGuide())]:[]),go,p,ta,tr,drop]);
       const c2=card('02','圖庫',[h('div',{class:'hint'},'圖要放進講義，請到區塊欄位下方的「附圖／表格」選用。每張圖可複製完整 TikZ、另存 .tex，或回轉換頁修改。'),list]);
       sec.append(c1,c2);
     }
@@ -10205,10 +10222,11 @@ document.addEventListener('DOMContentLoaded',()=>{HIST.reset();AUTO.start();});
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-29 22:50:14';
-const HANDOUT_REV='95';
+const HANDOUT_BUILD='2026-12-29 23:02:00';
+const HANDOUT_REV='96';
 (function(){
 const LOG=[{v:'1.3',items:[
+  ...(MATHFIG_URL?['畫數學圖形的視窗右上角多了「使用說明」，教怎麼用格子右邊的「∑」開啟數學式編輯器、在圖上輸入數學式。圖庫的「加入圖形」也看得到同一段說明。']:[]),
   '修正：同時開好幾份講義時，手繪圖轉換頁送回的圖會加進每一份的圖庫。現在只送回當初開轉換頁的那份；那份已經關掉時，會在新分頁打開它再加圖。好幾份都開過轉換頁時，會先問要送回哪一份。',
   '版面上的字級、行距、間距改成和 PDF 用同一把尺，折行位置也跟著一致；粗體和重點詞的中文改成黑體、清單編號靠右，和 PDF 相同。編譯出來的 PDF 不變。',
   '「文字讓位」：清單的項目用「重點」這類粗體開頭時，PDF 的文字也會在圖旁邊換行，不再整點移到圖的下面。',
