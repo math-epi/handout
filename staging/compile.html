@@ -123,7 +123,29 @@ function rareAhead(t){
     return [...new Set(t.replace(/(^|[^\\])%.*$/gm,'$1').match(/[\u3400-\u9FFF\uF900-\uFAFF]|[\u{20000}-\u{323AF}]/gu)||[])].filter(c=>!rare.has(c)&&inFonts.some(h=>!h(c.codePointAt(0))));
   }catch(e){console.error(e);return [];}
 }
-function patchTex(t){
+/* 記下每個區塊印在第幾頁的哪個高度，編完送回工作台校正「版面上的分頁」。
+   位置寫在外框的裝飾圖層裡，不佔空間，所以版面和沒有記錄時完全一樣。工作台送來的內容才有「% [區塊 12]」這種標記，自己貼的 main.tex 沒有 */
+const POS_TAG=/^% \[區塊 (\d+)\]$/gm,POS_TEX=String.raw`
+\makeatletter
+\newwrite\hopgout \immediate\openout\hopgout=\jobname.hopg
+\newcount\hopgn \newcount\hopgk \gdef\hopgid{0}
+\def\hopg#1{\gdef\hopgid{#1}\ClearHookNext{para/begin}\AddToHookNext{para/begin}{\hopgpar}}
+\def\hopgpar{\begingroup\edef\x{\endgroup\write\hopgout{r\hopgid,\noexpand\the\hopgn,\noexpand\the\pdflastypos;}}\pdfsavepos\x}
+\def\hopgput{\begingroup
+  \pgfpointanchor{frame}{north}\edef\hopgt{\number\pgf@y}%
+  \pgfpointanchor{frame}{south}\edef\hopgb{\number\pgf@y}%
+  \edef\x{\endgroup\write\hopgout{b\hopgid,\the\hopgk,\noexpand\the\hopgn,\noexpand\the\pdflastypos,\hopgt,\hopgb;}}\pdfsavepos\x}
+\tcbset{every box on layer 1/.append style={code={\global\advance\hopgk\@ne},overlay={\node[inner sep=\z@,outer sep=\z@,anchor=base] at (0,0) {\hopgput};}}}
+\AtBeginDocument{\let\hopg@makecol\@makecol
+  \def\@makecol{\global\advance\hopgn\@ne
+    \begingroup\vbadness\@M\vfuzz\maxdimen\setbox\z@\vbox{\unvcopy\@cclv}%
+    \immediate\write\hopgout{p\the\hopgn,\number\dimexpr\@colht-\ht\z@\relax;}\endgroup
+    \hopg@makecol}}
+\makeatother
+`;
+const posTex=t=>t.search(POS_TAG)<0?t:t.replace(POS_TAG,'\\hopg{$1}').replace('\\begin{document}',()=>POS_TEX+'\\begin{document}');
+function patchTex(t0){
+  const t=posTex(t0);
   const cs=[...rare.keys()].filter(c=>t.includes(c)),s=patchFonts(t);if(!cs.length)return s;
   return s.replace('\\begin{document}',()=>rareSetup(bodyFont(t),cs)+'\\begin{document}'+rareMath(cs));
 }
@@ -221,7 +243,8 @@ async function typeset(src,all,ver,seed,stop){
     try{r=await x.compile({input:src,rerun:false,additionalFiles:[...all,...l]});}catch(e){dropEngine();throw e;}finally{clearInterval(tick);}
     lap('第 '+n+' 輪',t);
     if(!r.success)return r;
-    const now=(await runner.readProjectFiles()).filter(f=>AUX.test(f.path)).map(f=>({path:f.path,content:dec.decode(f.content)}));
+    const out=await runner.readProjectFiles(),ps=out.find(f=>f.path==='main.hopg'),now=out.filter(f=>AUX.test(f.path)).map(f=>({path:f.path,content:dec.decode(f.content)}));
+    r.pos=ps?dec.decode(ps.content):'';
     const same=auxText(now)===auxText(l);l=now;
     if(same)break;
     if(i===0&&stop&&stop(r)){r.partial=true;break;}
@@ -255,12 +278,12 @@ async function showPages(data){
     }
   }catch(e){console.error(e);box.textContent='預覽畫不出來，請用「下載 PDF」開啟。';}
 }
-function showPdf(bytes,file,ver){
+function showPdf(bytes,file,ver,pos){
   if(pdfUrl)URL.revokeObjectURL(pdfUrl);
   pdfUrl=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
   $('pdf').hidden=false;showPages(bytes.slice());
   /* 有些環境（從 claude.ai 開出的分頁）不准下載，所以把 PDF 也送回工作台 */
-  if(window.opener)window.opener.postMessage({type:'handout-pdf',name:file,pdf:bytes.slice()},openerOrigin||'*');
+  if(window.opener)window.opener.postMessage({type:'handout-pdf',name:file,pdf:bytes.slice(),pos:got&&!changed(cur)?pos:'',snap,ver},openerOrigin||'*');
   const dl=$('btnDl');dl.href=pdfUrl;dl.download=file+'.pdf';dl.textContent='下載 PDF'+(ver?'（'+vName(ver)+'）':'');dl.style.display='';
 }
 /* 補充字型也沒有的字，列出來提醒，免得印出去才發現 */
@@ -269,7 +292,7 @@ async function go(reuse){
   if(busy)return;
   const ver=cur,text=$('tex').value,old=reuse===true&&done.get(text);
   $('btnDl').style.display='none';showN++;$('pdf').hidden=true;
-  if(old){const o=document.getElementById('errSum');if(o)o.remove();$('logCard').hidden=true;$('log').textContent=old.log;showLost(old.lost);$('btnLog').style.display='';showPdf(old.pdf,outName(ver),ver);bar(100);stat('完成 ✓（'+vName(ver)+'，剛才編好的）');sub(cameNote()+'和剛才編的內容完全相同，直接顯示那份 PDF。要再編一次請按「重新編譯」。');return;}
+  if(old){const o=document.getElementById('errSum');if(o)o.remove();$('logCard').hidden=true;$('log').textContent=old.log;showLost(old.lost);$('btnLog').style.display='';showPdf(old.pdf,outName(ver),ver,old.pos);bar(100);stat('完成 ✓（'+vName(ver)+'，剛才編好的）');sub(cameNote()+'和剛才編的內容完全相同，直接顯示那份 PDF。要再編一次請按「重新編譯」。');return;}
   busy=true;verSync();showLost([]);{const o=document.getElementById('errSum');if(o)o.remove();} $('btnGo').disabled=true;$('logCard').hidden=true;$('btnLog').style.display='none';
   const note=cameNote();
   try{
@@ -301,8 +324,8 @@ async function go(reuse){
     const sec=((performance.now()-t0)/1000).toFixed(1);
     if(r.success&&r.pdf){
       const lost=[...missingIn(lastLog).keys()];
-      if(!rareFail)done.set(text,{pdf:r.pdf,log:lastLog.slice(-20000),lost});showLost(lost);
-      showPdf(r.pdf,outName(ver),ver);
+      if(!rareFail)done.set(text,{pdf:r.pdf,pos:r.pos,log:lastLog.slice(-20000),lost});showLost(lost);
+      showPdf(r.pdf,outName(ver),ver,r.pos);
       bar(100);stat('完成 ✓（'+(ver?vName(ver)+'，':'')+'編譯 '+sec+' 秒）');sub(note+'全部 '+waited()+' 秒：'+laps.join('、')+'。PDF 檔 '+(r.pdf.length/1024).toFixed(0)+' KB，用 XeLaTeX 編譯，和 Overleaf 同一套排版引擎。');
     }else{
       bar(0);stat('編譯失敗');
@@ -342,7 +365,7 @@ $('btnLog').addEventListener('click',()=>{$('logCard').hidden=!$('logCard').hidd
 /* 內容由工作台用 postMessage 傳來（跨網址也可以）；也能自己貼 main.tex */
 const OK_ORIGIN=o=>o!=='null'&&(o===location.origin||o==='https://mathedu.tw'||o==='https://claude.ai'||/\.claudeusercontent\.com$/.test(new URL(o).hostname)||/^https:\/\/[a-z0-9-]+\.claude(mcp)?content\.com$/.test(o));
 /* 工作台再按一次「編譯成 PDF」時會沿用這個分頁（訊息帶 run 編號），引擎不用重新載入 */
-let got=false,lastRun=0,next=null,came='';
+let snap=0,got=false,lastRun=0,next=null,came='';
 const sameImgs=(a,b)=>a.length===b.length&&a.every((f,i)=>f.path===b[i].path&&f.content.length===b[i].content.length&&f.content.every((x,k)=>x===b[i].content[k]));
 function take(d,pulled){
   if(pull)endPull();
@@ -350,6 +373,7 @@ function take(d,pulled){
   /* 自己改過的 main.tex：重新編譯拿新內容時，別的版本改過的照留；從工作台按編譯時換成新的，改過的另外留著可以換回來 */
   const kept={};for(const v in orig)if(changed(v)){const t=v===cur?$('tex').value:texs[v];if(pulled)kept[v]=t;else mine[v]=t;}
   const im=(d.imgs||[]).filter(f=>/^[A-Za-z0-9._-]+$/.test(f.path)&&f.content instanceof Uint8Array);
+  snap=d.snap||0;
   texs={};orig={};cur='';
   if(d.texs&&typeof d.texs==='object')for(const [v] of VN)if(typeof d.texs[v]==='string')texs[v]=orig[v]=d.texs[v];
   for(const v in kept)if(texs[v]!==undefined)texs[v]=kept[v];
