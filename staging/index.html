@@ -454,6 +454,28 @@ body:not(.texon) .texonly,body:not(.texon) #outTabs,body:not(.texon) .rtopt:has(
 .rte .odc:not(.ch){display:inline-block;background:var(--soft);border-radius:6px;padding:0 .4em;cursor:pointer;font-size:.92em}
 .srcbox{width:min(760px,calc(100vw - 32px))!important;max-width:none!important}.srcbox textarea{width:100%;box-sizing:border-box;font:14px/1.6 ui-monospace,Consolas,monospace;max-height:60vh}
 #palFly .ck{display:flex;gap:10px;align-items:center;font-size:14px;cursor:pointer}#palFly .ck input{width:18px;height:18px;accent-color:#59D0FF}
+/* ---- 收起左欄：上方收成一列 ---- */
+#slimBar{display:none}
+body.slim #slimBar{display:flex;flex:1;min-width:0;gap:6px;align-items:center;flex-wrap:wrap}
+body.slim .top{z-index:37;padding:5px 14px;gap:10px;flex-wrap:nowrap;align-items:center}
+body.slim .brand>div:not(.mark),body.slim .banner.notice,body.slim .pv-hint,body.slim .pvver{font-size:0}
+body.slim .brand>div:not(.mark),body.slim .banner.notice,body.slim .pv-hint,body.slim .out-bar:not(:has(.btn:not([hidden]))){display:none}
+#slimBar .grow{flex:1}
+body.slim .brand .mark{width:32px;height:32px;font-size:18px}
+body.slim #pvZoomBox{font-size:0}body.slim #slimBar .btn{white-space:nowrap}
+body.slim #slimBar :is(#btnUndo,#btnRedo){font-size:0;padding:4px 9px}body.slim #slimBar :is(#btnUndo,#btnRedo)::before{font-size:15px;line-height:1.3;content:'↶'}body.slim #slimBar #btnRedo::before{content:'↷'}
+body.slim #slimBar #btnExport{padding:4px 10px;font-size:13px}
+body.slim #pgBar.dock{padding:0}body.slim #pgBar.dock #palBox{padding:2px;border-radius:11px;box-shadow:none}body.slim #pgBar.dock :is(#palNav button,#palGrip){min-height:0;height:36px;padding-block:0}
+body.slim .top-actions{display:none;position:absolute;right:14px;top:calc(100% + 4px);width:220px;flex-direction:column;flex-wrap:nowrap;gap:6px;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 36px #0D172B44;max-height:calc(100dvh - 80px);overflow:auto}
+body.slimopen .top-actions{display:flex}body.slim .top-actions .btn{justify-content:flex-start;font-size:14px;width:100%}
+body.slim .top-actions .sig{border-top:1px solid var(--line);padding-top:10px;display:flex;gap:8px;flex-wrap:wrap}body.slim .top-actions #verBtn{width:auto;border-radius:999px;background:#1E407C;color:#fff;font-size:12px;border:0}
+body.slim .layout{padding:6px 14px 40px}body.slim .col-out{top:calc(var(--top-h,48px) + 6px);height:calc(100dvh - var(--top-h,48px) - 12px)}body.slim .out-card{padding:4px}body.slim .out-card .tip{display:none}
+body.slim #pvHost{padding-bottom:84px}
+body.slim:not(:has(#mgBar.open)) .mg-ov{display:none}
+body.slim #floatAdd{z-index:36;left:50%;bottom:14px;translate:-50% 0;width:max-content;max-width:calc(100vw - 420px);transition:opacity .2s}
+body.slim.pgtyping #floatAdd{opacity:0;pointer-events:none}body.slim #rxToast{bottom:84px}
+@media(max-width:1400px){body.slim #palGrip{display:none!important}#slimBar .grow{min-width:0}body.slim #palNav button{padding-inline:8px}body.slim #palNav button svg{display:none}body.slim #slimBar{gap:4px}body.slim #floatAdd{left:14px;translate:none;max-width:calc(100vw - 230px)}}
+@media print{#slimBar{display:none!important}}
 /* ---- 「功能」長條、縮排光線、選位置 ---- */
 #pgBar{--g1:#0AA5E8;--gl:#59D0FF;--pt:#EAF2FF;--pm:#A9BAD6;position:fixed;z-index:35;color:var(--pt);font-size:14px;display:block;padding:0}
 #pgBar.dock{position:relative;z-index:auto;padding:2px 0 8px}
@@ -1762,6 +1784,7 @@ function mgOpen(on){
   let at=null;try{at=JSON.parse(localStorage.getItem(MG_POS));}catch(e){}
   if(at&&isFinite(at.x)&&isFinite(at.y)){mgPlace(at.x,at.y);return;}
   /* 第一次：畫面夠寬就開在預覽欄左邊，完全不蓋到預覽 */
+  if(slimOn){mgPlace(innerWidth-p.offsetWidth-24,TOPH()+10);return;}
   const col=b.closest('.col-out')||b.parentElement,c=col.getBoundingClientRect(),r=b.getBoundingClientRect();
   if(c.left>=p.offsetWidth+16)mgPlace(c.left-p.offsetWidth-8,r.top);else mgPlace(r.left,r.bottom+6);
 }
@@ -5291,7 +5314,43 @@ function pvFollowMath(ta,m){
   mj[idx].classList.add('hit');setTimeout(()=>mj[idx].classList.remove('hit'),1500);
 }
 /* 浮動「新增」列：加在目前這個區塊之後；目前區塊底下會出現提示條 */
+/* ====== 收起左欄時：上方收成一列，把高度讓給版面 © math.epi ======
+   按鈕是把原本的搬過來，不是另做一份；打開左欄或畫面變窄就搬回原位 */
+let slimOn=false;const slimHome=new Map();
+function slimSet(){
+  const want=document.body.classList.contains('noedit')&&innerWidth>1000,top=document.querySelector('.top');let S=document.getElementById('slimBar');
+  if(!want){
+    if(!slimOn)return;slimOn=false;document.body.classList.remove('slim','slimopen');
+    [...slimHome].reverse().forEach(([n,c])=>{if(c.isConnected)c.replaceWith(n);});slimHome.clear();
+  }else{
+    slimOn=true;document.body.classList.add('slim');
+    if(!S){
+      S=h('div',{id:'slimBar'});top.insertBefore(S,document.querySelector('.top-actions'));
+      const M=h('button',{type:'button',class:'btn small',id:'btnMore','aria-expanded':'false',title:'題庫、圖庫、設定、開啟舊檔、邊界設定',onclick:()=>slimMenu(!document.body.classList.contains('slimopen'))},'⋯ 更多');
+      S.append(h('span',{class:'grow'}),M);
+      document.addEventListener('click',e=>{if(!e.target.closest('#btnMore')&&(!e.target.closest('.top-actions')||e.target.closest('.top-actions .btn:not(#btnReset)')))slimMenu(false);});
+      document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('slimopen')){e.stopPropagation();slimMenu(false);M.focus();}},true);
+    }
+    const mv=(q,to,bef)=>{const n=document.querySelector(q);if(!n||slimHome.has(n))return;const c=document.createComment('slim');n.replaceWith(c);slimHome.set(n,c);to.insertBefore(n,bef);};
+    const g=S.querySelector('.grow'),m=document.getElementById('btnMore'),act=document.querySelector('.top-actions');
+    for(const q of ['#btnSide','#btnUndo','#btnRedo','#pgBar'])mv(q,S,g);
+    for(const q of ['.pvver','#pvZoomBox','#btnPdf','#btnGetPdf','#btnExport'])mv(q,S,m);
+    mv('#btnMg',act,null);mv('.brand .sig',act,null);
+  }
+  try{palPut();pvFit();updateFloat();}catch(e){}
+}
+function slimMenu(on){document.body.classList.toggle('slimopen',on);const m=document.getElementById('btnMore');if(m)m.setAttribute('aria-expanded',String(on));}
+/* 收起左欄時的「新增」列：接在正在打字的、或畫面上最靠近中間的區塊後面 */
+function slimFloat(){
+  const f=document.getElementById('floatAdd');if(!f)return;const H=document.getElementById('pvHost').getBoundingClientRect(),at=id=>{const L=[...document.querySelectorAll('#pvHost [data-pb="'+id+'"]')].map(e=>e.getBoundingClientRect());return L.length&&L.some(r=>r.bottom>H.top+20&&r.top<H.bottom-60);};
+  let id=PE?PE.id:lastFocusB!=null&&at(lastFocusB)?lastFocusB:null;
+  if(id==null){const y=H.top+H.height*.4;for(const e of document.querySelectorAll('#pvHost [data-pb]')){if(e.getBoundingClientRect().top>y)break;id=+e.dataset.pb;}}
+  const b=id==null?null:blockById(id);curLoc=b?{id:b.id}:null;f.hidden=curTab!=='preview';
+  const w=document.getElementById('floatWhere');if(w)w.textContent=b?'（接在「'+blkName(b)+'」之後）':'（加在最前面）';
+  f.style.setProperty('--tc','var('+(b?KIND[b.kind].color:'--accent')+')');
+}
 function updateFloat(){
+  if(slimOn){document.querySelectorAll('#pvHost .pcur').forEach(e=>e.classList.remove('pcur'));const t=document.getElementById('wTag');if(t)t.hidden=true;slimFloat();return;}
   if(document.body.classList.contains('noedit')||PE){if(!PE){const t=document.getElementById('wTag'),f=document.getElementById('floatAdd');if(t)t.hidden=true;if(f)f.hidden=true;document.querySelectorAll('#pvHost .pcur').forEach(e=>e.classList.remove('pcur'));}return;}
   const cur=curBlock();curLoc=cur;
   try{updateTag(cur);markPv(cur);}catch(e){}
@@ -5314,6 +5373,7 @@ function updateFloat(){
   }
 }
 function addBlockAfterCur(kind){
+  if(slimOn){placeAt(kind,curLoc?{after:curLoc.id}:{before:(state.blocks[0]||{}).id});return;}
   const c=curLoc||curBlock();
   const idx=c?state.blocks.findIndex(x=>x.id===c.id)+1:0;
   addBlockAt(kind,idx);
@@ -5866,7 +5926,7 @@ function pgOpen(id,k,p,q){
   rv.focus({preventScroll:true});
   if(q){const s=getSelection(),x=pgAt(p||q),y=pgAt(q);if(x&&y&&Math.hypot(p[0]-q[0],p[1]-q[1])>4)s.setBaseAndExtent(...x,...y);else if(y)s.collapse(...y);pgSync();pgSel(ta.selectionStart,ta.selectionEnd);}
   else{const n=p===undefined?ta.value.length:p;ta._ssr(n,n);pgBuild();}
-  lastFocusB=id;lastFocusF=k;userScrolled=false;pgBarSync();pgFollow(b,k);
+  lastFocusB=id;lastFocusF=k;userScrolled=false;pgBarSync();if(slimOn)slimFloat();pgFollow(b,k);
   return true;
 }
 /* 畫面座標 → 最近的文字位置 */
@@ -6285,6 +6345,8 @@ function placeStart(k,drag){
 function placeEnd(){if(!PL2)return;PL2=null;document.body.classList.remove('placing');document.getElementById('pgPlace').hidden=true;document.getElementById('pgSlots').replaceChildren();palMark();}
 function placeAt(k,s){
   const ix=id=>state.blocks.findIndex(b=>b.id===id),at=s.after?ix(s.after)+1:s.before?ix(s.before):state.blocks.length,nb=newBlock(k==='text'||k==='np'?'raw':k);if(k==='text')nb.body='';
+  /* 接在題目後面：歸屬跟著前一塊，不然會被排到別的地方 */
+  const pb=s.after&&blockById(s.after);if(pb&&!isExtra(nb)){if(parentKinds(nb).includes(pb.kind)&&tabOf(pb)!==tabOf(nb))nb.parent=pb.id;else if(parentOf(pb)&&parentKinds(nb).includes(parentOf(pb).kind))nb.parent=pb.parent;}
   state.blocks.splice(Math.max(0,at),0,nb);markProg();changedAll();clearTimeout(outT);renderOutput();
   if(k==='np'){rxNote('已加上換頁，下面的內容從新的一頁開始。按「上一步」可以取消。');return;}
   pgGo(nb.id,'body');if(k==='head')rxNote('直接打標題的文字。');
@@ -6311,7 +6373,7 @@ function palPut(){
   palFly();try{localStorage.setItem('handout-pal',JSON.stringify(palP));}catch(e){}
 }
 function palFly(){
-  const F=palQ('#palFly');if(!palK){F.hidden=true;return;}F.hidden=false;const inl=palDocked()&&palPin&&!palSlim();F.classList.toggle('inl',inl);F.style.cssText='';if(inl)return;
+  const F=palQ('#palFly');if(!palK){F.hidden=true;return;}F.hidden=false;const inl=palDocked()&&palPin&&!palSlim()&&!slimOn;F.classList.toggle('inl',inl);F.style.cssText='';if(inl)return;
   const n=palQ('[data-g="'+palK+'"]').getBoundingClientRect(),a=palQ('#palBox').getBoundingClientRect(),w=F.offsetWidth;let x,y,mh;
   if(document.getElementById('pgBar').classList.contains('vert')){x=a.right+6+w<innerWidth?a.right+6:a.left-w-6;mh=Math.min(F.scrollHeight+2,innerHeight-24);y=Math.max(12,Math.min(n.top-4,innerHeight-mh-12));}
   else{x=Math.max(6,Math.min(n.left+n.width/2-w/2,innerWidth-w-6));const dn=innerHeight-a.bottom-14,up=a.top-14,hh=F.scrollHeight+2,below=dn>=Math.min(hh,300)||dn>=up;mh=Math.min(hh,below?dn:up,palSlim()?innerHeight*.5:1e4);y=below?a.bottom+6:a.top-6-mh;}
@@ -6388,14 +6450,14 @@ function initPgBar(){
   document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(PL2){e.stopPropagation();placeEnd();}else if(palK&&!PE)palShut();},true);
   IND.addEventListener('pointerdown',e=>{const t=e.target.closest('.ih');if(t)indDrag(e,t.dataset.k);});IND.addEventListener('mousedown',e=>e.preventDefault());
   IND.addEventListener('keydown',e=>{const t=e.target.closest('.ih'),d={ArrowLeft:-1,ArrowRight:1}[e.key];if(t&&d){e.preventDefault();e.stopPropagation();indKeyMove(t.dataset.k,d*(e.shiftKey?.5:.1));}else if(e.key==='Escape'&&PE){e.preventDefault();PE.rv.focus({preventScroll:true});}});
-  const host=document.getElementById('pvHost'),mv=()=>{indSoon();if(PL2)slotDraw();if(palK)palFly();};
+  const host=document.getElementById('pvHost'),mv=()=>{indSoon();if(PL2)slotDraw();if(palK)palFly();if(slimOn){clearTimeout(mv.t);mv.t=setTimeout(updateFloat,80);}};
   /* 滾輪在加區塊時照樣捲動版面 */
   S.addEventListener('wheel',e=>{host.scrollTop+=e.deltaY;},{passive:true});
-  host.addEventListener('scroll',mv,{passive:true});addEventListener('scroll',mv,{passive:true});addEventListener('resize',()=>{palPut();mv();});
+  host.addEventListener('scroll',mv,{passive:true});addEventListener('scroll',mv,{passive:true});addEventListener('resize',()=>{slimSet();palPut();mv();});addEventListener('load',slimSet);
   document.addEventListener('selectionchange',()=>{indSoon();if(palK){clearTimeout(palMark.t);palMark.t=setTimeout(palMark,60);}});document.addEventListener('focusout',indSoon);document.addEventListener('focusin',indSoon);
   document.addEventListener('input',e=>{if(PE&&PE.rv.contains(e.target))document.body.classList.add('pgtyping');},true);addEventListener('pointermove',e=>{if(e.pointerType==='mouse')document.body.classList.remove('pgtyping');},{passive:true});addEventListener('pointerdown',()=>document.body.classList.remove('pgtyping'),true);
   new ResizeObserver(mv).observe(host);palBody();palPut();
-  const L=h('button',{type:'button',class:'btn small',id:'btnSide'}),set=on=>{document.body.classList.toggle('noedit',on);L.textContent=on?'▸ 打開左欄':'◂ 收起左欄';L.title=on?'打開左邊的輸入欄':'收起左邊的輸入欄，只留版面';L.setAttribute('aria-pressed',on);try{localStorage.setItem('handout-noedit',on?'1':'');}catch(e){}if(!on)autosizeAll([...document.querySelectorAll('#blocks .blk:not(.collapsed) .blk-b textarea.mm-target')]);pvFit();try{mgDraw();}catch(e){}updateFloat();};
+  const L=h('button',{type:'button',class:'btn small',id:'btnSide'}),set=on=>{document.body.classList.toggle('noedit',on);L.textContent=on?'▸ 打開左欄':'◂ 收起左欄';L.title=on?'打開左邊的輸入欄':'收起左邊的輸入欄，只留版面';L.setAttribute('aria-pressed',on);setTimeout(slimSet,0);try{localStorage.setItem('handout-noedit',on?'1':'');}catch(e){}if(!on)autosizeAll([...document.querySelectorAll('#blocks .blk:not(.collapsed) .blk-b textarea.mm-target')]);pvFit();try{mgDraw();}catch(e){}updateFloat();};
   L.onclick=()=>set(!document.body.classList.contains('noedit'));window.sideShow=()=>{if(document.body.classList.contains('noedit'))set(false);};
   document.querySelector('.out-bar').prepend(L);let on=false;try{on=!!localStorage.getItem('handout-noedit');}catch(e){}set(on);pgBarSync();
 }
@@ -9328,10 +9390,11 @@ document.addEventListener('DOMContentLoaded',()=>HIST.reset());
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-29 17:48:57';
-const HANDOUT_REV='83';
+const HANDOUT_BUILD='2026-12-29 19:09:53';
+const HANDOUT_REV='84';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '收起左欄時，上方的按鈕收成一列，版面多出約四成高度；題庫、圖庫、設定、開啟舊檔、邊界設定和版號在「更多」。底部也有「新增」列，接在目前的區塊後面加一塊，打字時會自動淡出。',
   '在版面上打字時，游標改成直線；縮排的光點上是左右箭頭。選到的區塊改成在框外左邊亮一條藍線，框本身和印出來的一樣，左欄收起或打開都相同。',
   ...(MATHFIG_URL?['可以直接畫數學圖形：在欄位下方的「附圖／表格」、圖庫，或「功能」長條的「插入」按「畫數學圖形」，選圖形、填條件，再按「放進講義」。有函數（含塗色、分段）、向量、三角形、圓、圓錐曲線、立體圖形、統計圖等。畫好的圖之後可以按「再改這張圖」，從上次填的條件接著改；設成「只印在教師版」的部分，學生版和留白版不會印。原本的圖和舊講義不受影響。']:[]),
   '新增「會用 LaTeX 的老師」開關，在「功能」長條的「LaTeX」。平常是關的：畫面上不會出現指令，工作台還沒有按鈕的指令改用文字說明，內容原樣保留，PDF 不變。打開後可以看 main.tex、改每一欄的原始碼、看小標籤的指令；改壞了按「上一步」就能復原。開關只影響畫面，不會改到講義內容。',
