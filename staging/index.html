@@ -177,6 +177,19 @@ pre.code{margin:0;flex:1;min-height:200px;overflow:auto;border:1px solid var(--l
 .mgbar .chk{display:inline-flex;align-items:center;gap:4px;cursor:pointer}
 .mgbar .btn[disabled]{opacity:.45;cursor:default}
 .pv-paper{position:relative}
+/* 版面分頁 */
+.pgo{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:visible}
+.pgo .pv-strip{position:absolute;margin:0}
+.pgo-gap{position:absolute;left:-1px;right:-1px;background:var(--soft);border-top:1px solid #C9D2E0;border-bottom:1px solid #C9D2E0;box-shadow:inset 0 3px 4px -3px rgba(0,0,0,.25)}
+.pgo-rem{position:absolute;left:50%;transform:translate(-50%,-50%);font:500 12px/1 var(--font-ui)!important;color:#5E7294;background:#F1F5FC;border:1px dashed #B9C7DF;border-radius:99px;padding:5px 12px;white-space:nowrap}
+.pgo-rem.s{padding:2px 9px;font-size:11px}
+.pgo-mid{position:absolute;left:0;right:0;border-top:1.5px dashed #7C8FB3}
+.pgo-mid b{position:absolute;right:4px;top:0;transform:translateY(-50%);font:600 11px/1 var(--font-ui)!important;color:#fff;background:#5E7294;border-radius:99px;padding:4px 9px;white-space:nowrap}
+.pgo-now{position:sticky;top:6px;height:0;z-index:7;text-align:right;pointer-events:none}
+.pgo-now span{display:inline-block;margin-right:6px;font:500 12px/1 var(--font-ui)!important;color:#fff;background:rgba(38,54,84,.8);border-radius:99px;padding:6px 12px;pointer-events:auto}
+.paged .pv-break,.paged .pv-keep{height:0;margin:0;border:0;overflow:hidden}
+.paged .pv-hidden{height:calc(var(--pt)*14);margin:0;line-height:calc(var(--pt)*14);overflow:visible}
+@media print{.pgo,.pgo-now{display:none!important}}
 /* 隨點即書 */
 #pvHost.cton,#pvHost.cton *{cursor:text!important}
 .ctg{position:absolute;z-index:8;pointer-events:none;width:0}
@@ -956,10 +969,10 @@ a.btn{text-decoration:none}
     </div>
     <div class="mgbar" id="mgBar" role="dialog" aria-label="邊界設定" hidden>
       <div class="mghead" title="按住這裡可以把面板拖到別處"><b>⠿ 邊界設定（公分）</b><button type="button" class="btn small" id="mgClose" aria-label="關閉邊界設定">✕</button></div>
-      <label class="chk"><input type="checkbox" id="mgShow"> 顯示邊界線</label>
+      <label class="chk"><input type="checkbox" id="mgShow"> 顯示邊界線</label> <label class="chk"><input type="checkbox" id="pgShow"> 顯示分頁</label>
       <span class="mgnums">上 <input type="number" data-mg="mTop" min="0.5" max="6" step="0.1" aria-label="上邊界 公分"> 下 <input type="number" data-mg="mBottom" min="0.5" max="6" step="0.1" aria-label="下邊界 公分"> 左 <input type="number" data-mg="mLeft" min="0.5" max="6" step="0.1" aria-label="左邊界 公分"> 右 <input type="number" data-mg="mRight" min="0.5" max="6" step="0.1" aria-label="右邊界 公分"></span>
       <button type="button" class="btn small hist-undo" id="mgUndo" title="回到上一步（Ctrl+Z／⌘Z）" disabled>↶ 上一步</button><button type="button" class="btn small hist-redo" id="mgRedo" title="下一步（Ctrl+Shift+Z／⌘⇧Z）" disabled>↷ 下一步</button><button type="button" class="btn small mgResetBtn">恢復預設</button>
-      <span class="hint">在預覽上拖動藍色虛線就能調整邊界（按住 Shift 以 0.5 公分為單位）；拉壞了按「上一步」。預覽是連續的一頁，下邊界線標示的是第 1 頁的位置。</span>
+      <span class="hint">在預覽上拖動藍色虛線就能調整邊界（按住 Shift 以 0.5 公分為單位）；拉壞了按「上一步」。下邊界線標示的是第 1 頁的位置。</span>
     </div>
     <div id="pvHost" aria-label="講義預覽"></div>
     <pre class="code" id="outPre" tabindex="0" aria-label="輸出的 LaTeX"></pre>
@@ -2113,6 +2126,8 @@ const HEADROOM_TEX=String.raw`\makeatletter
   \ifdim\dimen@<\textheight \ifdim\pagetotal>\z@ \ifdim\dimexpr\pagegoal-\pagetotal-\lastskip\relax<\dimen@ \newpage \fi\fi\fi
   #1\par}{}
 \makeatother`;
+/* 送去編譯時在每個區塊前面加一行註解「% [區塊 12]」，編譯頁靠它記下位置；其他輸出不加 */
+let PGTAG=false;
 function blocksTex(){
   const out=[],warns=[],used=new Set();let ex=0,pr=0,hasFig=false;
   const B=state.blocks,hm=state.cfg.keepHead&&state.cfg.keepUnit===false,isT=b=>b.kind==='raw'&&(isHeadLine(b.body)||titleLike(b.body)),isHd=b=>b.kind==='raw'&&(isHeadLine(b.body)||hm&&titleLike(b.body)),brk=new Set();
@@ -2126,6 +2141,7 @@ function blocksTex(){
     if(join&&!open){x='\\begin{pgkeep}\n'+x;}
     if(open&&!join)x+='\n\\end{pgkeep}';
     open=!!join;
+    if(PGTAG)x='% [區塊 '+b.id+']\n'+x;
     if(brk.has(b))x='\\newpage\n'+x;
     out[i]=x;
   };
@@ -3928,7 +3944,7 @@ function pvPatch(paper,htmls,ids){
   const next=htmls.map(x=>{const l=old.get(x),p=l&&l.shift();return p||pvPart(x);}),keep=new Set(next);
   pvParts.forEach(p=>{if(!keep.has(p)){p.gone=true;p.nodes.forEach(n=>{if(pvIO&&pvEl(n))pvIO.unobserve(n);n.remove();});}});
   /* 邊界線那一層（mg-ov）不是內容，跳過 */
-  const skip=n=>{while(n&&n.classList&&/^(?:mg-ov|ctg|ctx)\b/.test(n.className))n=n.nextSibling;return n;};
+  const skip=n=>{while(n&&n.classList&&/^(?:mg-ov|pgo|ctg|ctx)\b/.test(n.className))n=n.nextSibling;return n;};
   let at=skip(paper.firstChild);
   for(const p of next)for(const n of p.nodes){if(n===at)at=skip(at.nextSibling);else paper.insertBefore(n,at);}
   while(at){const n=at;at=skip(at.nextSibling);n.remove();}
@@ -4286,7 +4302,7 @@ function renderPreviewMain(){
   const parts=['<div class="pv-strip" data-ph="1"><span>'+escHtml(c.hdrLeft)+'</span><span>'+escHtml(c.hdrRight)+'</span></div>'];
   if(c.showTitle)parts.push('<div class="pv-title" data-ph="1">'+escHtml(c.hdrLeft)+'<small>'+escHtml(c.hdrRight)+'</small></div>');
   state.blocks.forEach((b,i)=>parts.push((b.pg==='new'&&i?'<div class="pv-break">— 換頁 —</div>':'')+pvBlock(b,nums[b.id])+(b.pg==='next'&&state.blocks[i+1]?'<div class="pv-keep">↕ 和下一個區塊同一頁</div>':'')));
-  parts.push('<div class="pv-strip foot" data-ph="1"><span>'+escHtml(c.ftrLeft)+'</span><span title="預覽是連續的一頁，不分頁；實際頁碼與總頁數以編譯結果為準">'+escHtml((PAGEFMT[c.pageFmt]||PAGEFMT.full).sample)+'</span><span>'+escHtml(c.ftrRight)+'</span></div>');
+  parts.push('<div class="pv-strip foot" data-ph="1"><span>'+escHtml(c.ftrLeft)+'</span><span title="編譯成 PDF 後，換頁位置會照 PDF 校正">'+escHtml((PAGEFMT[c.pageFmt]||PAGEFMT.full).sample)+'</span><span>'+escHtml(c.ftrRight)+'</span></div>');
   const ids=[...parts.slice(0,parts.length-1-state.blocks.length).map(()=>0),...state.blocks.map(b=>b.id),0];
   let paper=host.querySelector(':scope>.pv-paper');
   if(!paper){pvDrop();host.innerHTML='<p class="pv-hint">近似版面預覽，實際以編譯出來的 PDF 為準</p><div class="pv-paper"></div>';paper=host.lastChild;}
@@ -4298,7 +4314,281 @@ function renderPreviewMain(){
   try{mgDraw();}catch(e){}
   try{markPv();}catch(e){}
   try{pgMark();}catch(e){}
+  try{pgnWatch(paper);pgnRun();}catch(e){console.error(e);}
 }
+/* ============ 版面分頁 ============
+   版面仍是連續的一份，換頁處用「下一頁第一個區塊的上邊距」空出頁尾、灰色間隔和頁首，再疊一層 .pgo 畫頁首頁尾和「還剩幾公分」。
+   換頁位置：
+   1. 編譯過、之後沒改的區塊照 PDF 的位置（編譯頁送回每個框在第幾頁、上下緣在哪裡，見 compile.html 的 POS_TEX）。
+   2. 改過或還沒編譯的，用版面上量到的高度照 LaTeX 的換頁規則推算；推算到某個區塊又和 PDF 一樣排在頁首時，後面改回照 PDF。
+   長度單位除了特別註明都是公分，y 從那一頁的內文上緣算起。只動邊距和 .pgo，不動內容，所以打字、選取、存檔都不受影響。 */
+const PGN_KEY=KEY+'-pages',PGN={on:true,d:{},snap:0,snaps:new Map(),app:[],spec:'',res:null,ms:0,ro:null,t:0,raf:0,skip:0};
+try{PGN.on=localStorage.getItem('handout-paging')!=='0';}catch(e){}
+try{const o=JSON.parse(localStorage.getItem(PGN_KEY));if(o&&o.v===1)PGN.d=o.d||{};}catch(e){}
+const pgnHash=s=>{let a=5381,b=52711;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=(a*33^c)|0;b=(b*31+c)|0;}return (a>>>0).toString(36)+(b>>>0).toString(36);};
+const PGN_NOB=new Set(['id','collapsed','showPv','mode','blankFill','parent','bank']),PGN_NOC=new Set(['hdrLeft','hdrRight','ftrLeft','ftrRight','pageFmt','mShow','psolMode','showPsol','theme','headColor','inlineTheme','fillMin','fillMax','fillOne']);
+/* 區塊的內容（連同用到的圖）有沒有改過 */
+function pgnSigs(){
+  const F=new Map();for(const f of state.figs)F.set(f.id,f);
+  const fs=f=>f._ps&&f._ps[0]===f.body&&f._ps[1]===f.svg&&f._ps[2]===f.data?f._ps[3]:0;
+  return state.blocks.map(b=>{
+    const s=JSON.stringify(b,(k,v)=>PGN_NOB.has(k)?undefined:v);let x=s;
+    for(const m of s.matchAll(/\{\{fig:(\d+)/g)){const f=F.get(+m[1]);if(f)x+=JSON.stringify(f,(k,v)=>typeof v==='string'&&v.length>300?v.length+v.slice(0,40)+v.slice(-40):v);}
+    return pgnHash(x);
+  });
+}
+const pgnCfg=()=>pgnHash(JSON.stringify(state.cfg,(k,v)=>PGN_NOC.has(k)?undefined:v)+(state.cfg.showTitle?state.cfg.hdrLeft+'|'+state.cfg.hdrRight:''));
+/* 送去編譯時記下當時的內容，位置送回來才對得上 */
+function pgnSnap(){
+  const n=++PGN.snap,id=Date.now()+n;PGN.snaps.set(id,{cfg:pgnCfg(),ids:state.blocks.map(b=>b.id),sig:pgnSigs()});
+  for(const k of [...PGN.snaps.keys()].slice(0,-6))PGN.snaps.delete(k);
+  return id;
+}
+/* 編譯當時每個框在版面上的高度：之後改了這一塊，新的高度＝現在的版面高度＋當時 PDF 和版面的差 */
+function pgnPv(s){
+  const pv={},paper=mgPaper();if(!paper||!paper.clientWidth)return pv;
+  const sig=pgnSigs(),at=new Map(s.ids.map((x,i)=>[x,i])),z=paper.getBoundingClientRect().width/paper.offsetWidth||1,ppc=mgCm(paper.clientWidth);
+  state.blocks.forEach((b,i)=>{if(s.sig[at.get(b.id)]===sig[i])pv[b.id]=[...paper.querySelectorAll(':scope>[data-pb="'+b.id+'"]')].map(e=>+(e.getBoundingClientRect().height/z/ppc).toFixed(3));});
+  return pv;
+}
+/* 編譯頁送回的位置：p頁,剩餘; b區塊,第幾個框,頁,原點,上緣,下緣; r區塊,頁,第一行基線; （單位 sp，從頁面底部往上量） */
+function pgnTake(d){
+  const s=PGN.snaps.get(d.snap),ver=d.ver||'show';if(!s||typeof d.pos!=='string'||!d.pos)return;
+  const SP=1864679.8,rec={},raw={};let pages=0;
+  for(const x of d.pos.split(';')){
+    const t=x.trim(),v=t.slice(1).split(',').map(Number);if(v.some(n=>!isFinite(n)))continue;
+    if(t[0]==='p')pages=Math.max(pages,v[0]);
+    if(t[0]==='r'&&v.length===3&&!raw[v[0]])raw[v[0]]=[v[1],+(29.7-v[2]/SP).toFixed(3)];
+    if(t[0]!=='b'||v.length!==6)continue;
+    const [id,k,p,y0,a,b]=v,r=rec[id]=rec[id]||[];let q=r.find(z=>z.k===k);if(!q)r.push(q={k,s:[]});
+    q.s.push([p,+(29.7-(y0+a)/SP).toFixed(3),+(29.7-(y0+b)/SP).toFixed(3)]);
+  }
+  if(!pages)return;
+  for(const k in rec)rec[k]=rec[k].map(q=>q.s);
+  PGN.d[ver]={cfg:s.cfg,ids:s.ids,sig:s.sig,rec,raw,pages,pv:pgnPv(s)};
+  try{localStorage.setItem(PGN_KEY,JSON.stringify({v:1,d:PGN.d}));}catch(e){try{localStorage.removeItem(PGN_KEY);}catch(x){}}
+  pgnSoon(0);
+}
+/* 框裡面每一行的下緣（從 el 上緣算起，px）；只有會跨頁的框才量 */
+function pgnLines(el,z){
+  const top=el.getBoundingClientRect().top,R=[],w=document.createTreeWalker(el,5,{acceptNode:n=>n.nodeType===1?(/^(MJX-CONTAINER|IMG|TABLE)$/.test(n.nodeName)||n.classList.contains('pv-fig')||n.classList.contains('pv-note')?(R.push(n.getBoundingClientRect()),2):n.matches('.gapz,.pv-tab,.hd,.pgframe,svg,style')?2:3):1});
+  for(let n;(n=w.nextNode());){if(!n.data.trim())continue;const g=document.createRange();g.selectNodeContents(n);for(const r of g.getClientRects())if(r.height>1&&r.width>0)R.push(r);}
+  /* 上下重疊的算同一行 */
+  const L=[];R.map(r=>[(r.top-top)/z,(r.bottom-top)/z]).filter(r=>r[1]-r[0]>1).sort((a,b)=>a[0]-b[0]).forEach(r=>{const l=L[L.length-1];if(l&&r[0]<l[1]-(Math.min(l[1]-l[0],r[1]-r[0]))*.3)l[1]=Math.max(l[1],r[1]);else L.push(r.slice());});
+  return L;
+}
+const PGN_PAD=.3,PGN_AFTER=14/28.3465;
+/* 量版面、算出每一頁從哪裡開始。傳回 {brk:[換頁],end:[每頁最後的 y],exact:[這頁是否照 PDF]} */
+function pgnPlan(paper,z,ppc){
+  const c=state.cfg,TH=29.7-marVal(c,'mTop')-marVal(c,'mBottom'),mT=marVal(c,'mTop'),fk=bodyPt()/12,pt=ppc*2.54/72.27,EPS=.03;
+  /* 先扣掉自己加的邊距，還原成連續版面的位置 */
+  const P0=paper.getBoundingClientRect().top,off=new Map();for(const a of PGN.app)off.set(a.el,a.d);
+  const strip=paper.querySelector(':scope>.pv-strip:not(.foot)'),foot=paper.querySelector(':scope>.pv-strip.foot'),T1=(strip.getBoundingClientRect().bottom-P0)/z+21*pt;
+  const els=[];let sh=0;
+  for(let e=strip;e;e=e.nextElementSibling){if(off.has(e))sh+=off.get(e);if(e.dataset.pb||e===foot){const r=e.getBoundingClientRect();const t=((r.top-P0)/z-sh-T1)/ppc,b=((r.bottom-P0)/z-sh-T1)/ppc;els.push({el:e,t,b,H:b-t});}}
+  const footAt=els.pop();
+  /* 每個區塊的框 */
+  const G=[];let k=0;
+  for(const b of state.blocks){
+    const it=[];while(k<els.length&&els[k].el.dataset.pb===String(b.id))it.push(els[k++]);
+    G.push({b,it});
+  }
+  const D0=PGN.d[c.psolMode],D=D0&&D0.cfg===pgnCfg()?D0:null,sig=D?pgnSigs():null,at=D?new Map(D.ids.map((x,i)=>[x,i])):null;
+  const ku=c.keepUnit!==false,Q=b=>b.kind==='example'||b.kind==='practice',B=state.blocks,hm=c.keepHead&&!ku;
+  let pb=null;
+  G.forEach((g,i)=>{
+    const {b,it}=g;g.i=i;g.head=b.kind==='raw'&&(isHeadLine(b.body)||titleLike(b.body));
+    if(!it.length){g.none=true;return;}
+    
+    const r0=D&&D.rec[b.id],v0=D&&D.pv&&D.pv[b.id],sm=D&&at.has(b.id)&&D.sig[at.get(b.id)]===sig[i];
+    if(r0&&b.kind!=='raw'&&r0.length===it.length)it.forEach((x,j)=>{const s=r0[j];if(s.length!==1)return;const p=s[0][2]-s[0][1];if(sm)x.H=p;else if(v0&&v0.length===it.length)x.H=Math.max(.3,x.H+p-v0[j]);});
+    g.t=it[0].t;g.h=it.reduce((a,x,j)=>a+x.H+(j?x.t-it[j-1].b:0),0);g.gap=pb===null?g.t:g.t-pb;pb=it[it.length-1].b;
+    g.lead=b.kind==='concept'?(24.5*fk-10)/28.3465:0;
+    g.unit=ku&&Q(b);g.after=Q(b)&&(it.length>1||String(b.psol||b.sol||'').trim())?PGN_AFTER:0;
+    g.nl=b.kind==='raw'&&/\\(?:newpage|clearpage)(?![a-zA-Z])/.test(b.body||'');
+    if(D&&at.has(b.id)&&D.sig[at.get(b.id)]===sig[i]){
+      g.same=true;const r=D.rec[b.id];
+      if(b.kind==='raw'&&D.raw&&D.raw[b.id])g.rp=[D.raw[b.id][0],D.raw[b.id][1]-mT];
+      if(r&&b.kind!=='raw'&&r.length===it.length)g.rec=r.map(s=>s.map(x=>[x[0],x[1]-mT,x[2]-mT]));
+    }
+  });
+  const N=G.filter(g=>!g.none);N.forEach((g,i)=>{g.n=i;});
+  /* 從新的一頁開始：連前面的標題一起 */
+  N.forEach((g,i)=>{if(g.b.pg!=='new')return;while(i>0&&N[i-1].head&&N[i-1].b.pg!=='new')i--;if(i>0)N[i].force=true;});
+  const adj=g=>{ /* 前面接的還是編譯時那一塊 */
+    const i=g.i,p=at.get(g.b.id);if(i===0)return p===0;return p>0&&D.ids[p-1]===G[i-1].b.id;
+  };
+  /* 兩個框在 PDF 同一頁、中間都沒改過：之間的距離（含自由文字）照 PDF */
+  if(D){let q=null,ok=false;for(const g of N){
+    if(q&&!(g.same&&adj(g))||g.nl)ok=false;
+    if(g.rec){
+      if(q&&ok){const a=q.rec[q.rec.length-1],e=a[a.length-1],s=g.rec[0][0];if(e[0]===s[0]){const d=(s[1]-e[2])-(g.t-q.it[q.it.length-1].b);if(Math.abs(d)<3)g.gap+=d;}}
+      q=g;ok=true;
+    }else if(g.b.kind!=='raw')ok=false;
+  }}
+  const brk=[],end=[0],exact=[true];let P=0,y=0,fresh=true,sync=!!D,dP=0;
+  const clean=(g,j,lead)=>{end[P]=y;P++;y=0;fresh=true;end[P]=0;exact[P]=true;brk.push({el:g.it[j].el,g,j,lead:lead||0});};
+  const mid=(it,px,forced)=>{end[P]=TH;P++;y=0;fresh=false;end[P]=0;exact[P]=true;brk.push({el:it.el,mid:px,forced});};
+  const lines=it=>it.L||(it.L=pgnLines(it.el,z));
+  /* 第一行自成一段：可以只留一行在頁尾；同一段的前兩行不能拆開 */
+  const alone=L=>L.length>1&&L[1][0]-L[0][1]>.25*ppc;
+  /* 一個框從現在的位置放下去，放不下就從行間切開 */
+  const flow=(g,j,box)=>{
+    const it=g.it[j],H=it.H,pad=box?PGN_PAD:0;let done=0,extra=0;
+    for(let n=0;n<60;n++){
+      if(y+H-done+extra<=TH+EPS){y+=H-done+extra;return;}
+      const lim=(TH-y-pad-extra+done)*ppc,L=lines(it),ok=L.filter(l=>l[1]<=lim+1&&l[1]>done*ppc+4),lead=j===0?g.lead:0;
+      if(!done&&!fresh&&(ok.length<2&&!alone(L)||ok.length>=L.length&&L.length<3)){clean(g,j,lead);y=lead;fresh=true;if(H+lead<=TH){y+=H;return;}continue;}
+      if(!ok.length||ok[ok.length-1]===L[L.length-1]){y=Math.min(TH,y+H-done+extra);return;}
+      const l=ok[ok.length-1],nx=L[L.indexOf(l)+1];mid(it,(l[1]+nx[0])/2);done=l[1]/ppc;extra=pad;
+    }
+  };
+  /* 這一塊（連同必須跟著的下一塊）至少要多高才留在這一頁 */
+  const need=(i)=>{
+    const g=N[i],nx=N[i+1];
+    if(g.b.pg==='next'&&nx&&!nx.force){let e=i,h=g.h;while(N[e].b.pg==='next'&&N[e+1]&&!N[e+1].force){e++;h+=N[e].gap+N[e].h;}h+=20/28.35;if(h<TH)return h;}
+    if(g.unit){const h=g.h+g.after;return h<TH?h:3;}
+    if(g.b.kind==='note')return g.h;
+    if(g.head&&nx&&!nx.force){const m=need(i+1);if(nx.b.kind==='raw'&&!nx.head)return g.h+nx.gap+Math.min(nx.h,1.5);return g.h+nx.gap+Math.min(m,TH-g.h-nx.gap-.1);}
+    if(Q(g.b)&&c.keepHead){const a=g.it[0].H;return Math.min(TH-.1,a+Math.min(g.h-a,100/28.35));}
+    if(g.b.kind==='concept'){if(y+g.gap+2.6<=TH)return Math.min(g.h,2.6);const L=lines(g.it[0]),l=L[alone(L)?0:1];return Math.min(g.h,l?l[1]/ppc+PGN_PAD:2.6);}
+    if(g.b.kind==='raw')return Math.min(g.h,.5);
+    return Math.min(g.h,2.2);
+  };
+  for(let i=0;i<N.length;i++){
+    const g=N[i];
+    /* 重新對上：推算的位置和 PDF 都在頁首，或剛好同一個位置 */
+    if(D&&g.same&&g.rec&&!sync){
+      const s=g.rec[0][0],nd=need(i),up=g.force||!fresh&&y+g.gap+nd>TH+EPS,first=s[1]<g.lead+.06;
+      if(first&&(up||fresh)){if(up)clean(g,0,g.lead);sync=true;dP=P+1-s[0];y=0;}
+      else if(!up&&!first&&Math.abs(y+g.gap-s[1])<.02&&g.same){sync=true;dP=P+1-s[0];}
+    }else if(D&&sync&&!(g.same&&adj(g)))sync=false;
+    if(sync&&g.b.pg==='next'&&N[i+1]&&!N[i+1].same)sync=false;
+    if(sync&&g.rec){
+      g.it.forEach((it,j)=>{
+        const S=g.rec[j],sum=S.reduce((a,s)=>a+s[2]-s[1],0)-(S.length-1)*2*PGN_PAD,k=(it.b-it.t)/sum;let cum=0;
+        S.forEach((s,q)=>{
+          const p=s[0]-1+dP;
+          if(p>P){
+            while(P<p-1){end[P]=TH;P++;end[P]=0;exact[P]=true;}
+            if(q===0)clean(g,j,s[1]);
+            else{const L=lines(it),lim=(cum*k+.12)*ppc;let l=0;while(l<L.length-2&&L[l+1][1]<=lim)l++;const a=L[l],b=L[l+1]||a;mid(it,(a[1]+b[0])/2);}
+          }
+          y=s[2];fresh=false;cum+=s[2]-s[1]-(S.length>1?(q===0||q===S.length-1?1:2)*PGN_PAD:0);
+        });
+      });
+      continue;
+    }
+    if(sync&&g.b.kind==='raw'){
+      /* 自由文字：PDF 只記第一行在哪裡，後半由下一塊的位置反推 */
+      const nx=N[i+1],np=nx&&nx.same&&adj(nx)?nx.rec?nx.rec[0][0]:nx.rp:null,px=g.rp?g.rp[0]-1+dP:P,q=np?np[0]-1+dP:-1;
+      if(!g.nl&&(px===P||px===P+1)&&(q===px||q===px+1)){
+        if(px>P)clean(g,0,0);else y+=g.gap;
+        fresh=false;
+        const it=g.it[0],top=nx.rec?np[1]:np[1]-.42,rest=top-nx.gap;
+        if(q>px&&rest>.35&&rest<g.h-.3){ /* 下一塊不在頁首：這一塊有 rest 公分排到下一頁 */
+          const L=lines(it),want=(g.h-rest)*ppc;let l=0;for(let n=0;n<L.length-1;n++)if(Math.abs(L[n][1]-want)<Math.abs(L[l][1]-want))l=n;
+          if(L.length>1){mid(it,(L[l][1]+L[l+1][0])/2);y=rest;}else y+=g.h;
+        }else y+=g.h;
+        continue;
+      }
+    }
+    exact[P]=false;
+    const nd=need(i);
+    if(g.force&&i>0||!fresh&&y+g.gap+nd>TH+EPS){clean(g,0,g.lead);y=g.lead;exact[P]=false;}
+    else y+=fresh&&i>0?g.lead:g.gap;
+    const was=P;
+    if(g.nl){
+      /* 內文裡自己寫的換頁 */
+      const it=g.it[0],m=[...it.el.querySelectorAll('.pv-break')].map(e=>{const r=e.getBoundingClientRect();return (r.top+r.height/2-it.el.getBoundingClientRect().top)/z;});let last=0;
+      for(const px of m){y+=(px-last)/ppc;const e=y;mid(it,px,true);end[P-1]=Math.min(TH,e);last=px;}
+      y+=Math.max(0,g.h-last/ppc);fresh=y<.05;
+    }else if(g.unit&&g.h+g.after<TH||g.b.kind==='note'){y+=g.h;fresh=false;}
+    else g.it.forEach((it,j)=>{if(j)y+=it.t-g.it[j-1].b;flow(g,j,g.b.kind!=='raw');fresh=false;});
+    for(let p=was;p<=P;p++)exact[p]=false;
+  }
+  end[P]=y;
+  return {brk,end,exact,TH,T1,pt,ppc,els,footAt,foot,strip,pages:P+1};
+}
+const pgnNum=(n,all)=>{const s=(PAGEFMT[state.cfg.pageFmt]||PAGEFMT.full).sample;return s.replace('1',n).replace('Y',all);};
+function pgnClear(){for(const a of PGN.app)a.el.style.marginTop='';PGN.app=[];}
+/* 算好以後：設邊距、畫頁尾頁首。結果沒變就什麼都不動 */
+function pgnRun(){
+  clearTimeout(PGN.t);PGN.t=0;
+  const paper=mgPaper();if(!paper||!paper.clientWidth)return;
+  if(!PGN.on||document.body.classList.contains('printing')){if(PGN.app.length||PGN.res){pgnClear();PGN.res=null;PGN.spec='';const o=paper.querySelector(':scope>.pgo');if(o)o.remove();paper.classList.remove('paged');mgDraw();pgnNow();}return;}
+  const t0=performance.now(),ppc=mgCm(paper.clientWidth),z=paper.getBoundingClientRect().width/paper.offsetWidth||1;
+  paper.classList.add('paged');
+  /* 前一個元素換掉了，原本記的邊距差就不準，拿掉重量 */
+  PGN.app=PGN.app.filter(a=>{if(a.el.isConnected&&a.el.previousElementSibling===a.prev&&a.ppc===ppc&&a.el.style.marginTop===a.css)return true;a.el.style.marginTop='';return false;});
+  const R=pgnPlan(paper,z,ppc),c=state.cfg,X=k=>(marVal(c,k)-MAR_DEF[k])*ppc;
+  const sh=R.strip.offsetHeight,fh=R.foot.offsetHeight,padB=Math.max(4,14+X('mBottom')),padT=Math.max(4,18+X('mTop')),GAP=18,gapH=14+fh+padB+GAP+padT+sh+21*R.pt;
+  /* 每一頁內文上緣在版面上的 px；s：到目前為止加了多少邊距 */
+  const T=[R.T1],draw=[],app=[];let s=0;const top=e=>R.els.find(x=>x.el===e);
+  const nat=v=>R.T1+v*ppc;
+  R.brk.forEach((b,i)=>{
+    const p=i,it=top(b.el),k=R.els.indexOf(it),pv=R.els[k-1];
+    if(b.mid!==undefined){const y=nat(it.t)+s+b.mid;T.push(y);draw.push({k:'mid',y,n:i+2,forced:b.forced});return;}
+    const eb=pv?nat(pv.b)+s:R.T1,B=Math.max(T[p]+R.TH*ppc,eb+2),t=B+gapH,want=t+b.lead*ppc,d=want-(nat(it.t)+s);
+    /* 邊距要從前一個元素的下緣算起 */
+    const prev=b.el.previousElementSibling,pr=prev.getBoundingClientRect();
+    app.push({el:b.el,prev,d,ppc,want});s+=d;T.push(t);
+    draw.push({k:'gap',eb,B,n:i+2,left:R.TH-R.end[p],exact:R.exact[p],fh,padB,sh,padT});
+  });
+  const L=R.pages-1,lb=R.els[R.els.length-1],eb=lb?nat(lb.b)+s:R.T1,B=Math.max(T[L]+R.TH*ppc,eb+2);
+  { const d=B+14-(nat(R.footAt.t)+s);app.push({el:R.foot,prev:R.foot.previousElementSibling,d,ppc,want:B+14}); }
+  draw.push({k:'end',eb,B,left:R.TH-R.end[L],exact:R.exact[L]});
+  /* 套用：由上往下，每個的邊距＝目標－前一個元素的下緣（前一個元素的位置用算的，不重新量） */
+  const old=new Map(PGN.app.map(a=>[a.el,a])),P0=paper.getBoundingClientRect().top,now=e=>(e.getBoundingClientRect().bottom-P0)/z;
+  const natB=e=>{let q=0;for(const a of PGN.app){if(a.el===e||a.el.compareDocumentPosition(e)&4)q+=a.d;}return now(e)-q;};
+  let cum=0,ch=app.length!==PGN.app.length;
+  for(const a of app){a.m=a.want-(natB(a.prev)+cum);cum+=a.d;const o=old.get(a.el);a.css=o&&Math.abs(o.m-a.m)<.6?o.css:a.m.toFixed(1)+'px';if(!o||o.css!==a.css)ch=true;else{a.m=o.m;a.d=o.d;}}
+  if(ch){const keep=new Set(app.map(a=>a.el));for(const a of PGN.app)if(!keep.has(a.el))a.el.style.marginTop='';for(const a of app)if(a.el.style.marginTop!==a.css)a.el.style.setProperty('margin-top',a.css,'important');for(const a of app)a.css=a.el.style.marginTop;}
+  PGN.app=app;
+  /* 正在打字或拖圖的那一塊換到別頁時，畫面跟著它，不會突然不見。用算出來的位置比，重畫途中暫時沒有邊距也不影響 */
+  { const wid=PE?PE.id:typeof PG!=='undefined'&&PG.sel?parseInt(PG.sel):0,ys=new Map(),am=new Map(app.map(a=>[a.el,a.d]));let q=0;
+    for(const x of R.els){q+=am.get(x.el)||0;if(!ys.has(x.el.dataset.pb))ys.set(x.el.dataset.pb,nat(x.t)+q);}
+    const o=PGN.ys&&PGN.ys.get(String(wid)),y=ys.get(String(wid));PGN.ys=ys;
+    if(wid&&o!==undefined&&y!==undefined&&Math.abs(y-o)>gapH*.8)document.getElementById('pvHost').scrollTop+=(y-o)*z; }
+  /* 沒有任何換頁資料時的估計和真正量到的差：exact 才不寫「約」 */
+  R.T=T;R.draw=draw;PGN.res=R;
+  const all=R.pages,rem=d=>d.left>.25?'<b class="pgo-rem'+(d.B-d.eb<30?' s':'')+'" style="top:'+(d.eb+(d.B-d.eb)/2).toFixed(1)+'px">這頁還剩'+(d.exact?' ':'約 ')+d.left.toFixed(1)+' 公分</b>':'';
+  const hd='<span>'+escHtml(c.hdrLeft)+'</span><span>'+escHtml(c.hdrRight)+'</span>',ft=n=>'<span>'+escHtml(c.ftrLeft)+'</span><span>'+escHtml(pgnNum(n,all))+'</span><span>'+escHtml(c.ftrRight)+'</span>';
+  const pl=paper.style.paddingLeft,pr=paper.style.paddingRight,side='left:'+pl+';right:'+pr;
+  const html=draw.map(d=>d.k==='mid'?'<div class="pgo-mid" style="top:'+d.y.toFixed(1)+'px"><b>第 '+d.n+' 頁從這裡開始</b></div>'
+    :rem(d)+(d.k==='end'?'':'<div class="pv-strip foot" style="'+side+';top:'+(d.B+14).toFixed(1)+'px">'+ft(d.n-1)+'</div><div class="pgo-gap" style="top:'+(d.B+14+d.fh+d.padB).toFixed(1)+'px;height:'+GAP+'px"></div><div class="pv-strip" style="'+side+';top:'+(d.B+14+d.fh+d.padB+GAP+d.padT).toFixed(1)+'px">'+hd+'</div>')).join('');
+  if(html!==PGN.spec||!paper.querySelector(':scope>.pgo')){
+    PGN.spec=html;let o=paper.querySelector(':scope>.pgo');if(!o){o=h('div',{class:'pgo','aria-hidden':'true'});paper.append(o);}o.innerHTML=html;
+  }
+  const fn=R.foot.children[1],ftx=pgnNum(all,all);if(fn&&fn.textContent!==ftx){fn.textContent=ftx;}
+  /* 藍色的下邊界線放在第 1 頁的內文下緣 */
+  const mb=paper.querySelector(':scope>.mg-ov .mg-l[data-k="mBottom"]');if(mb)mb.style.top=((R.brk[0]&&R.brk[0].mid!==undefined?T[1]:draw[0].B)-6).toFixed(1)+'px';
+  PGN.ms=performance.now()-t0;pgnNow();
+}
+/* 高度變了就重算：算得快時當場重算（同一個畫面更新，不會跳動），慢的話等打字停一下 */
+function pgnSoon(ms){if(PGN.t&&ms)return;clearTimeout(PGN.t);PGN.t=setTimeout(()=>{try{pgnRun();}catch(e){console.error(e);}},ms);}
+function pgnWatch(paper){
+  if(!window.ResizeObserver||PGN.paper===paper)return;PGN.paper=paper;PGN.app=[];PGN.spec='';PGN.ys=null;
+  if(PGN.ro)PGN.ro.disconnect();PGN.ro=new ResizeObserver(()=>{if(PGN.on)PGN.ms<14?pgnRun():pgnSoon(180);});PGN.ro.observe(paper);
+}
+/* 角落的「第幾頁、還剩多少」：正在打字時看游標那一頁，否則看畫面中間那一頁 */
+function pgnNow(){
+  const host=document.getElementById('pvHost'),R=PGN.res;let e=host.querySelector(':scope>.pgo-now');
+  if(!R||!PGN.on){if(e)e.remove();return;}
+  if(!e){e=h('div',{class:'pgo-now'},h('span'));host.prepend(e);}
+  const paper=mgPaper();if(!paper)return;
+  const r=paper.getBoundingClientRect(),z=r.width/paper.offsetWidth||1,v=host.getBoundingClientRect();let y=(v.top+v.height/2-r.top)/z,cur=false;
+  if(PE){const s=getSelection();if(s.rangeCount&&PE.rv&&PE.rv.contains(s.anchorNode)){const g=s.getRangeAt(0).getClientRects()[0]||(s.anchorNode.nodeType===1?s.anchorNode:s.anchorNode.parentElement).getBoundingClientRect();y=((g.top+g.bottom)/2-r.top)/z;cur=true;}}
+  let p=0;while(p<R.pages-1&&y>=R.T[p+1]-(R.draw[p].k==='gap'?60:0))p++;
+  const left=R.TH-R.end[p],t='第 '+(p+1)+' 頁，共 '+R.pages+' 頁'+(left>.25?'・這頁還剩'+(R.exact[p]?' ':'約 ')+left.toFixed(1)+' 公分':'・這頁已排滿'),n=e.firstChild;
+  if(n.textContent!==t)n.textContent=t;
+  n.title=R.exact.every(x=>x)?'換頁位置照最近一次編譯的 PDF':'還沒編譯或改過的地方是推算的，編譯成 PDF 後會自動校正';
+}
+document.addEventListener('selectionchange',()=>{if(PE&&PGN.on)pgnLater();});
+const pgnLater=()=>{if(!PGN.raf)PGN.raf=requestAnimationFrame(()=>{PGN.raf=0;try{pgnNow();}catch(e){}});};
+document.getElementById('pvHost').addEventListener('scroll',pgnLater,{passive:true});
+function pgnSet(on){PGN.on=on;try{localStorage.setItem('handout-paging',on?'1':'0');}catch(e){}pvStay(pgnRun);}
+{const e=document.getElementById('pgShow');if(e){e.checked=PGN.on;e.addEventListener('change',()=>pgnSet(e.checked));}}
 
 /* ============ 輸出面板 ============ */
 const OUT_TABS=[
@@ -4520,7 +4810,7 @@ async function printPreview(mode){
   try{
     pgClose();renderTabs();renderOutput();await pvReady();await mjQ;
     box=h('div',{id:'printRoot'});box.append($('#pvHost .pv-paper').cloneNode(true));
-    box.querySelectorAll('.mg-ov,.gapz,.pgframe,.ctg,.ctx').forEach(x=>x.remove());{const f=box.querySelector('.pv-strip.foot');if(f)f.style.marginTop='';}box.firstElementChild.style.setProperty('--cm','1cm');
+    box.querySelectorAll('.mg-ov,.gapz,.pgframe,.ctg,.ctx,.pgo').forEach(x=>x.remove());box.firstElementChild.classList.remove('paged');for(const x of box.firstElementChild.children)x.style.marginTop='';{const f=box.querySelector('.pv-strip.foot');if(f)f.style.marginTop='';}box.firstElementChild.style.setProperty('--cm','1cm');
   }finally{[c.psolMode,c.showPsol]=keep;}
   document.body.append(box);document.body.classList.add('printing');document.title=fileBase();
   const done=()=>{window.removeEventListener('afterprint',done);box.remove();document.body.classList.remove('printing');document.title=title;curTab=tab;renderTabs();renderOutput();};
@@ -7186,7 +7476,7 @@ function ctHit(cx,cy,t){
     const els=[...paper.querySelectorAll(':scope>[data-pb],:scope>.pv-gap,:scope>.pv-title,:scope>.pv-strip:not(.foot)')],e=els[els.length-1],foot=paper.querySelector(':scope>.pv-strip.foot');if(!e||!foot)return null;
     const b=(e.getBoundingClientRect().bottom-p.top)/z,f=(foot.getBoundingClientRect().top-p.top)/z;if(y<b+4||y>f-2)return null;
     const pl=parseFloat(cs.paddingLeft),pr=parseFloat(cs.paddingRight);
-    r={z:'E',b,y:Math.max(b+6,Math.min(f-lh,y-lh/2)),l:pl,w:paper.clientWidth-pl-pr,raw:true};
+    r={z:'E',b,y:Math.max(b+6,Math.min(f-lh-(PGN.on?14+.2*ppc:0),y-lh/2)),l:pl,w:paper.clientWidth-pl-pr,raw:true};
   }
   /* 左右：靠左、縮排（每次半個字）、置中、靠右 */
   const d=x-r.l,em=fp*12;r.lh=lh;r.em=em;
@@ -7279,6 +7569,7 @@ function ctPut(r,t){
 }
 /* 版面最後留一段可以點的空白：第 1 頁沒排滿時頁尾放在紙的下緣，更長的講義在最後一塊下面留 5 公分 */
 function ctFoot(){
+  if(PGN.on)return;
   const paper=mgPaper(),f=paper&&paper.querySelector(':scope>.pv-strip.foot');if(!f||!paper.clientWidth)return;
   const pv=f.previousElementSibling,ppc=mgCm(paper.clientWidth),v=mgGet(),pt=18+(v.mTop-MAR_DEF.mTop)*ppc,b=pv?pv.offsetTop+pv.offsetHeight:0,end=pt+(29.7-v.mTop-v.mBottom)*ppc,m=Math.round(Math.max(5*ppc,end-b))+'px';
   if(f.style.marginTop!==m)f.style.marginTop=m;
@@ -9691,6 +9982,7 @@ const HIST=(()=>{
   let lastOn=null,pdf=null,tabW=null,tabReuse=false;
   const TAB='handout-compile-'+KEY;
   function gotPdf(d){
+    try{pgnTake(d);}catch(e){console.error(e);}
     pdf={name:String(d.name||'講義').replace(/[\\/:*?"<>|]/g,' ')+'.pdf',data:new Blob([d.pdf],{type:'application/pdf'})};
     const b=document.getElementById('btnGetPdf');b.hidden=false;setTimeout(()=>{if(barOn)barFit();},0);b.textContent='下載剛編好的 PDF';
   }
@@ -9730,8 +10022,8 @@ const HIST=(()=>{
     },700);
   });
   /* 送給編譯分頁的內容：三個版本一次帶過去 */
-  const pack=cur=>{const texs={};for(const m in PSOL_TXT)texs[m]=singleTex(m);if(texs[cur]===undefined)cur=state.cfg.psolMode;
-    return {type:'handout-tex',tex:texs[cur],texs,cur,imgs:imgsOf(Object.values(texs).join('\n')),name:fileBase()};};
+  const pack=cur=>{const texs={},snap=pgnSnap();PGTAG=true;try{for(const m in PSOL_TXT)texs[m]=singleTex(m);}finally{PGTAG=false;}if(texs[cur]===undefined)cur=state.cfg.psolMode;
+    return {type:'handout-tex',tex:texs[cur],texs,cur,snap,imgs:imgsOf(Object.values(texs).join('\n')),name:fileBase()};};
   /* 在編譯分頁按「重新編譯」或換版本時，那一頁會先來拿最新的內容（工作台重新整理過也一樣） */
   const COMPILE_ORIGIN=new URL(COMPILE_VER_URL,location.href).origin;
   addEventListener('message',e=>{
@@ -11050,10 +11342,11 @@ document.addEventListener('DOMContentLoaded',()=>{HIST.reset();AUTO.start();});
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-30 00:02:42';
-const HANDOUT_REV='103';
+const HANDOUT_BUILD='2026-12-30 00:35:57';
+const HANDOUT_REV='104';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '版面顯示分頁：看得到一頁一頁，也看得到這頁還剩幾公分。編譯成 PDF 後，換頁位置會照 PDF 校正；還沒編譯或改過的地方是推算的，寫「約」。不想看分頁，在「更多」的邊界線設定裡關掉「顯示分頁」。',
   '隨點即書：點版面的空白處（最後一個區塊下面，或區塊裡空出來的地方），就能從那裡開始打字。滑鼠移過去會先顯示游標的位置，左右可以是靠左、縮排、置中、靠右。沒打字就離開，不會留下空白。',
   '在版面上點表格、圖、算式或清單下面的空白，游標會落在最後面，可以接著打字；按幾次 Enter 就空幾行，PDF 也一樣。在一段的最前面按 Enter，前面會多空一行。清單裡第一行的字放大時，編號會和那一行對齊。',
   '「↶ 上一步」「↷ 下一步」變快：長講義原本每按一次都要重畫全部題目，現在只換有變的那幾題。按下去按鈕馬上變色並顯示「正在回到上一步…」，完成後會寫出改到哪裡；還沒看到結果前多按的幾下不算，不會一口氣退好幾步。',
