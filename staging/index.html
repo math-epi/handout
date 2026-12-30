@@ -247,8 +247,8 @@ body.slim:not(:has(#mgBar.open)) .hdl .mg-l:not(:hover):not(.drag) .mg-dot{opaci
 .pv-ming,.rte .rtf.fming{--pv-serif:HandoutLatin,'Noto Serif TC','Songti TC',serif;font-family:var(--pv-serif)}
 .pv-paper :is(.pv-kai,.pv-ming) svg text[font-family="serif"],html.bodyfont .pv-paper svg text[font-family="serif"]{font-family:var(--pv-serif)}
 html.bodyfont .pv-paper .pv-sf svg text[font-family="serif"]{font-family:'Noto Sans TC',var(--font-ui)}
-.pv-paper p{margin:0}.pv-paper p:has(>mjx-container.fs:first-child){display:flow-root}.pv-paper p+p{margin-top:var(--ps,0)}.pv-item>.ct>*+p{margin-top:var(--ps,calc(var(--pt)*5))}
-.pv-paper mjx-container[display="true"]{margin:calc(var(--fp)*7) 0!important;text-indent:0;line-height:0;min-height:calc(var(--fp)*30.2);box-sizing:border-box;align-content:center}.pv-paper mjx-container[display="true"].sh{margin:calc(var(--fp)*-3.6) 0 calc(var(--fp)*.1)!important}.pv-paper mjx-container[display="true"].fs{margin-top:calc(var(--fp)*16.7)!important}.pv-paper mjx-container[display="true"].fs:not(.sh){margin-top:calc(var(--fp)*27.3)!important}
+.pv-paper p{margin:0}.pv-paper p:has(>mjx-container.fs:first-child),.pgv p:has(>.ln:first-child>.rtd>mjx-container.fs){display:flow-root}.pv-paper p+p{margin-top:var(--ps,0)}.pv-item>.ct>*+p{margin-top:var(--ps,calc(var(--pt)*5))}
+.pv-paper mjx-container[display="true"]{margin:calc(calc(var(--fp)*7) + var(--dt,0px)) 0 var(--db,calc(var(--fp)*7))!important;text-indent:0;line-height:0;min-height:calc(var(--fp)*30.2);box-sizing:border-box;align-content:center}.pv-paper mjx-container[display="true"].sh{margin:calc(calc(var(--fp)*-3.6) + var(--dt,0px)) 0 var(--db,calc(var(--fp)*.1))!important}.pv-paper mjx-container[display="true"].fs{margin-top:calc(calc(var(--fp)*16.7) + var(--dt,0px))!important}.pv-paper mjx-container[display="true"].fs:not(.sh){margin-top:calc(calc(var(--fp)*27.3) + var(--dt,0px))!important}
 /* 不在框裡的段落，第一行和 PDF 一樣縮排 */
 .rw p{text-indent:calc(var(--fp)*17.6)}.rw p.nb,.rw :is(.pv-item,.pv-note,.pv-center,.pv-opts,.pv-side) p,.rw p>*{text-indent:0}.rw p>.ln:first-of-type{text-indent:inherit}.rw p>.ln:first-of-type>*{text-indent:0}
 .pv-paper mjx-container{max-width:100%;overflow-x:auto;overflow-y:hidden}
@@ -273,6 +273,15 @@ html.bodyfont .pv-paper .pv-sf svg text[font-family="serif"]{font-family:'Noto S
 .pv-solution>.ttl{display:block;color:var(--pe);font:700 calc(var(--fp)*12)/var(--ls,1.6917) var(--font-ui);padding-bottom:calc(var(--pt)*6)}
 .pv-psol{border-left:calc(var(--pt)*2.5) solid var(--pp);background:var(--ppsb);padding:calc(calc(var(--pt)*9.85) + calc(var(--sp)*4.25) - .5lh) calc(var(--pt)*14.85) calc(calc(var(--pt)*10.85) + calc(var(--sp)*6.2) - .5lh) calc(var(--pt)*12.9);margin:calc(var(--pt)*2) 0 calc(var(--pt)*14);font-size:var(--sfs,calc(var(--sp)*11));line-height:var(--lss,2.0364)}
 .pv-paper :is(.pv-note,.pv-psol)>.ttl{float:left;margin:0 .2em 0 0}
+/* 小區塊放在別的區塊裡、清單的項目裡時，前後的距離照 PDF；例題的「簡答：」和答案同一行 */
+:is(.pf,.pgv) .pv-note{margin:calc(var(--pt)*7.1) 0 calc(var(--pt)*3.8)}
+:is(.pf,.pgv) .pv-note+:is(.pv-note,.zw+.pv-note,.zw+.zw+.pv-note,.zw+.zw+.zw+.pv-note){margin-top:calc(var(--pt)*10)}
+:is(.pf,.pgv) .pv-item+:is(.pv-note,.zw+.pv-note,.zw+.zw+.pv-note,.zw+.zw+.zw+.pv-note){margin-top:calc(var(--pt)*9.1)}
+.pv-paper .pv-note+:is(.pv-item,.zw+.pv-item,.zw+.zw+.pv-item,.zw+.zw+.zw+.pv-item,.zw+.zw+.zw+.zw+.pv-item){margin-top:calc(var(--is,calc(var(--pt)*6)) + calc(var(--pt)*.2))}
+:is(.pf,.pgv) .pv-item:has(~ .pv-item)>.ct>.pv-note:not(:has(~ :not(.zw,.aft,.pvs))){margin-bottom:calc(var(--pt)*-5.6)}
+:is(.pf,.pgv)>.pv-note:not(:has(~ :not(.zw,.aft,.pvs))){margin-bottom:calc(var(--pt)*1.8)}:is(.pf,.pgv)>.pv-note:not(:not(.zw,.pvs,textarea)~.pv-note){margin-top:calc(var(--pt)*5.4)}
+.pv-solution :is(.pf,.pgv)>.pv-item:not(:not(.zw,.pvs,textarea)~.pv-item){margin-top:calc(var(--is,calc(var(--pt)*6)) + calc(var(--pt)*7.3))}
+.pv-solution [data-fk="ans"]:not(:last-child){padding-bottom:calc(var(--pt)*6)}.pv-solution [data-fk="ans"]{display:flow-root}.pv-solution [data-fk="ans"]>b{float:left}
 /* 標題和內容的第一行排在一起；內容一開始就是清單、表格時，標題自己一行 */
 .pv-paper :is(.pv-note,.pv-psol)>.ttl:is(:has(+ :is(.pv-item,.pv-center,.pv-tbl,.pv-fig,.bw[style])),:has(+ .pf>:is(.pv-item,.pv-center,.pv-tbl,.pv-fig,.pv-opts,.pv-wrap):first-child),:has(+ .pf>.zw:first-child+:is(.pv-item,.pv-center,.pv-opts)),:has(+ .pf>.pgv>:is(.zw:first-child+.pv-item,.zw:first-child+.zw+.pv-item)),:has(+ .zw+.pv-item),:has(+ .zw+.zw+.pv-item)){float:none;display:block}
 .pv-psol>.ttl{color:var(--pp);font-weight:700;font-family:var(--font-ui)}
@@ -1724,13 +1733,36 @@ const OPTS_TEX=String.raw`\makeatletter
 function dispFit(root){
   const L=[...root.querySelectorAll('mjx-container[display="true"]')].filter(e=>e.offsetWidth&&e.closest('.pv-paper')).map(e=>{
     const m=(e.querySelector('mjx-math')||e.firstElementChild||e).getBoundingClientRect(),p=e.closest('p,.ct,.pf,.bd');if(!p)return [e];
-    const w=e.closest('[data-raw]'),al=/^D?\s*\\begin\{(?:align|gather|equation)\*?\}/.test(w?w.dataset.raw:e.dataset.tx||'');
+    const w=e.closest('[data-raw]'),al=/^D?\s*\\begin\{(?:align|gather)\*?\}/.test(w?w.dataset.raw:e.dataset.tx||'');
     const g=document.createRange();g.setStart(p,0);g.setEndBefore(e);
     const R=[...g.getClientRects()].filter(r=>r.width>2&&r.height>4),b=R.length?Math.max(...R.map(r=>r.bottom)):0,z=e.getBoundingClientRect().width/e.offsetWidth||1;
     const x=Math.max(0,...R.filter(r=>r.bottom>b-6).map(r=>r.width>e.offsetWidth*z-2?0:r.right));
-    return [e,!al&&(R.length?!!x&&x+2*parseFloat(getComputedStyle(p).fontSize)*z<m.left:true),!R.length&&p.matches('p')];
+    return [e,al,!al&&(R.length?!!x&&x+2*parseFloat(getComputedStyle(p).fontSize)*z<m.left:true),!R.length&&p.matches('p')];
   });
-  for(const [e,y,f] of L){e.classList.toggle('sh',!!y);e.classList.toggle('fs',!!f);}
+  for(const [e,al,y,f] of L){
+    e.classList.toggle('sh',!!y);e.classList.toggle('fs',!!f);
+    const [t,b]=dispGap(e,al,y,f),S=(k,v)=>{const x=v===null?'':'calc(var(--fp)*'+v.toFixed(2)+')';if(e.style.getPropertyValue(k)!==x)x?e.style.setProperty(k,x):e.style.removeProperty(k);};S('--dt',t);S('--db',b);
+    /* 打字時算式後面有一格放游標的地方（.aft），負的邊距要算在它上面 */
+    const w=e.closest('.pgv .rtd');let a=w&&w.nextElementSibling;while(a&&a.matches('.zw,.pvs'))a=a.nextElementSibling;
+    if(a&&a.matches('.aft')){const x=b!==null&&b<0?'calc(var(--fp)*'+b.toFixed(2)+' - 8px)':'';if(x)a.style.marginTop=x;else if(a.style.marginTop)a.style.marginTop='';}
+  }
+}
+/* 整行算式在一段的最後或最前面時，和旁邊的清單、小區塊、框邊的距離：LaTeX 會把算式後面的空白和清單的間距併在一起，框的最後也不留。
+   傳回 [上面要加多少, 下面的邊距]（12 級字的點數，照編譯引擎量到的值），null 是照平常的 */
+function dispGap(e,al,sh,fs){
+  const skip=n=>n.nodeType===3?!n.data.replace(/[\u200b\s]/g,''):n.nodeType!==1||n.matches('.zw:not(.hsp),.aft,.pvs,textarea,.wra,.wrb,.wrfs');
+  const go=(n,d)=>{for(;n;n=n.parentElement){let q=d>0?n.nextSibling:n.previousSibling;while(q&&skip(q))q=d>0?q.nextSibling:q.previousSibling;if(q)return {q,n};const p=n.parentElement;if(!p||p.matches('.ct,.pf,.pgv,.pv-note,.bd,.pv-wrap'))return {p};}return {};};
+  const zws=(q,n)=>{let x='';for(let k=q.nextSibling;k&&k!==n;k=k.nextSibling)if(k.nodeType===1&&k.dataset.raw)x+=k.dataset.raw;return /\n[ \t]*\n/.test(x);};
+  let t=null,b=null;const B=sh?.1:7,ed=!!e.closest('.pgv');
+  if(fs){const {q,n}=go(e,-1);if(q&&q.nodeType===1){if(q.matches('.pv-item'))t=(ed?!zws(q,n):n.matches('.nb'))?-18.3:2;else if(q.matches('.pv-note'))t=-10.9;}}
+  const g=e.querySelector('svg'),v=g?(g.getAttribute('viewBox')||'').split(/\s+/).map(Number):[],dp=v.length>3?(v[3]+v[1])/1000*12:9,low=Math.max(0,7.2-dp*.85);
+  let r=go(e,1);
+  if(r.q){if(r.q.nodeType===1){if(r.q.matches('.pv-item'))b=al?-2.25:-5.7;else if(r.q.matches('.pv-note'))b=al?(ed?3.8:10.9):-2.6-low;}}
+  else if(r.p){
+    let k=0;for(;r.p&&r.p.matches('.ct');k++){r=go(r.p.parentElement,1);if(r.q){b=B-(r.q.nodeType===1&&r.q.matches('.pv-item')?4.2:al?5.4:3.9);break;}}
+    if(!r.q&&r.p)b=B-(al?5.2:low);
+  }
+  return [t,b];
 }
 /* 行內的分數、根號比一行高時，照 LaTeX 的規則排：上一行的深加這一行的高，離行距不到 2 點（分數行距設寬是 4 點）時，兩行之間改成留 4 點（7 點）；沒超過就維持原來的行距 */
 function lnFit(root){
@@ -1765,7 +1797,7 @@ function lnFit(root){
           let c=dir<0?q.lastChild:q.firstChild;while(c&&nz(c))c=dir<0?c.previousSibling:c.nextSibling;if(!c)return {el:q};q=c;}
         return null;
       }
-      n=n.parentElement;if(!n||!n.matches('p,.ln,.ct,.pf,.pgv,.pv-item'))return null;
+      n=n.parentElement;if(dir>0&&n&&n.matches('[data-fk="ans"]')&&n.nextElementSibling)return {el:n};if(!n||!n.matches('p,.ln,.ct,.pf,.pgv,.pv-item'))return null;
     }
     return null;
   };
@@ -1776,8 +1808,10 @@ function lnFit(root){
     for(const m of L){const y=m.g.getBoundingClientRect().bottom/z-m.dr*m.fs,s=ds.filter(d=>d.compareDocumentPosition(m.e)&4).length,l=R[R.length-1];if(l&&l.s===s&&Math.abs(l.y-y)<m.lh*.4)l.m.push(m);else R.push({y,s,m:[m],h,q:m});}
     R.forEach((r,i)=>{
       const q=r.q,g=document.createRange(),mid=b=>((b.top+b.bottom)/2)/z,near=k=>[...g.getClientRects()].some(b=>b.width>1&&b.height>4&&(k<0?mid(b)<r.y-q.lh*.55:mid(b)>r.y+q.lh*.3));
-      if(r.s)g.setStartAfter(ds[r.s-1]);else g.setStart(h,0);g.setEndBefore(r.m[0].e);r.up=near(-1);
+      if(r.s)g.setStartAfter(ds[r.s-1]);else g.setStart(h,0);g.setEndBefore(r.m[0].e);r.up=near(-1);const nd=ds[r.s];
       g.setStartAfter(r.m[r.m.length-1].e);if(ds[r.s])g.setEndBefore(ds[r.s]);else g.setEnd(h,h.childNodes.length);r.dn=near(1);
+      /* 下一個是整行算式：它的第一行夠矮、這一行的分數碰不到時，間距不變 */
+      if(nd&&!r.dn){const sv=nd.querySelector('svg'),b=((sv&&sv.getAttribute('viewBox'))||'').split(/\s+/).map(Number);if(b.length>3)r.dh=/\\begin\{(?:align|gather|alignat|multline)\*?\}/.test(nd.dataset.tx||'')?.958*q.f:-b[1]/1000*q.f;}
       r.H=Math.max(q.h0,...r.m.map(m=>m.h));r.d=Math.max(q.d0,...r.m.map(m=>m.dp));r.L=!ds[r.s];
       const p=R[i-1];r.prev=r.up?p&&p.s===r.s&&r.y-p.y<q.lh*1.9?p:1:r.s?null:nb(h,-1);r.next=r.dn?1:r.L?nb(h,1):null;rows.push(r);
     });
@@ -1794,7 +1828,7 @@ function lnFit(root){
     r.xa=up;
   }
   for(const r of rows){
-    const q=r.q,dn=r.done?0:r.next?need(r.d,q.h0,q):Math.max(0,r.d-q.d0),t=r.m.reduce((a,b)=>b.h>a.h?b:a),u=r.m.reduce((a,b)=>b.dp>a.dp?b:a);
+    const q=r.q,dn=r.done?0:r.dh?Math.max(0,need(r.d,r.dh,q)-need(q.d0,r.dh,q)):r.next?need(r.d,q.h0,q):Math.max(0,r.d-q.d0),t=r.m.reduce((a,b)=>b.h>a.h?b:a),u=r.m.reduce((a,b)=>b.dp>a.dp?b:a);
     if(r.xa>.2)t.g.style.marginTop=((t.A+r.xa-t.h)/t.fs).toFixed(4)+'em';
     if(dn>.2)u.mb((u.D+dn)/u.fs-u.dr);
   }
@@ -4062,9 +4096,11 @@ const MJF={now:'stix',fonts:{}},NPAR={
 /* 多行算式的行高：PDF 每一行都撐到整份講義的行距，MathJax 排得比較密。在每一行補一個看不見的支柱，行距就和 PDF 相同 */
 function mjRows(){
   const jax=MathJax.startup.document.inputJax[0];if(jax._hdRows)return;jax._hdRows=1;
-  jax.postFilters.add(({data})=>{
+  jax.postFilters.add(({math,data})=>{
     const T=[],walk=n=>{if(!n||!n.childNodes)return;if(n.kind==='mtable')T.push(n);n.childNodes.forEach(walk);},has=(n,k)=>!!n&&(n.kind===k||!!n.childNodes&&n.childNodes.some(c=>has(c,k)));walk(data.root);
-    const L=14.5*(+numStr(state.cfg.ls,0.8,3)||1.4)/12;
+    let L=14.5*(+numStr(state.cfg.ls,0.8,3)||1.4)/12;
+    /* 小區塊、類題簡答的字小、行距大，多行算式跟著它的行距 */
+    try{const o=math.start.node&&math.start.node.parentElement,n=o&&o.closest('.pv-paper .pv-note,.pv-paper .pv-psol');if(n){const c=getComputedStyle(n),x=parseFloat(c.lineHeight)/parseFloat(c.fontSize);if(x>.8&&x<4)L=x;}}catch(e){}
     for(const t of T)try{
       const A=t.attributes,rs=String(A.getExplicit('rowspacing')||'').trim().split(/\s+/).filter(Boolean),em=x=>{const m=/^(-?[\d.]+)(em|pt|ex)$/.exec(x);return m?+m[1]*{em:1,pt:.1,ex:.43}[m[2]]:0;};
       const al=A.getExplicit('displaystyle')===true,cs=!al&&/em$/.test(rs[0]||''),base=al?.3:cs?.2:.4;if(!rs.length||cs&&em(rs[0])<.15)continue;
@@ -11821,10 +11857,11 @@ document.addEventListener('DOMContentLoaded',()=>{HIST.reset();AUTO.start();});
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-30 09:56:57';
-const HANDOUT_REV='112';
+const HANDOUT_BUILD='2026-12-30 10:29:15';
+const HANDOUT_REV='113';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '版面上區塊的高度和 PDF 一致：詳解裡同時有步驟清單、小區塊和多行算式時，框不再比 PDF 高一大截；算式前面那一行有分數時也一樣。「簡答：」和答案排在同一行，跟 PDF 相同。只改版面的顯示，PDF 不變。',
   '版面左邊多了「導覽」：照階層列出標題、觀念、例題、類題和習題，旁邊有頁碼，點一下就跳過去；捲動時會標出目前在哪裡，每一層可以收合。上面的格子輸入頁碼、按 Enter 就到那一頁，點右上角的「第幾頁」也可以。畫面放得下時排在版面旁邊，不會把版面擠小；放不下時按右上角的「☰ 導覽」叫出來，點完自動收起。左欄收起或打開都能用，按 ✕ 關掉。編譯前或改過以後，頁碼是推算的，寫「約」。',
   '換上新的標誌「書上的 Σ」：左上角和瀏覽器分頁都看得到，開很多分頁時比較好找。',
   '修好「有新版本」的通知：前幾版開著不會跳出通知，要自己重新整理才會更新。',
