@@ -1488,7 +1488,7 @@ async function mfMeasure(figs){
   const L=figs.filter(f=>f&&f.mf),font=state.cfg.mathFont,todo=new Set(),el=document.createElement('textarea');
   for(const f of L)for(const s of [f.svg,f.mf.full&&mfSvg(f.mf.full)])for(const m of String(s||'').matchAll(/ data-mid="[^"]*" data-tex="([^"]*)"/g)){el.innerHTML=m[1];if(!MFW.has(font+'|'+el.value))todo.add(el.value);}
   if(!todo.size)return false;
-  for(const t of todo){let v;try{const b=(await MathJax.tex2svgPromise(t,{display:false}),mjOrg(()=>MathJax.tex2svg(t,{display:false}))).querySelector('svg').getAttribute('viewBox').split(/\s+/).map(Number);v=[b[2]/1000,b[3]/1000];}catch(e){}MFW.set(font+'|'+t,v);}
+  for(const t of todo){let v;try{const b=(await MathJax.tex2svgPromise(t,{display:false}),mjOrg(()=>mfLab(()=>MathJax.tex2svg(t,{display:false})))).querySelector('svg').getAttribute('viewBox').split(/\s+/).map(Number);v=[b[2]/1000,b[3]/1000];}catch(e){}MFW.set(font+'|'+t,v);}
   let diff=false;const old=new Map(MFS);MFS.clear();
   for(const f of L){const was=f.svg;f.svg='';figEnsureSvg(f);if(f.svg!==was||f.mf.full&&mfSvg(f.mf.full)!==old.get(f.mf.full))diff=true;}
   return diff;
@@ -3472,7 +3472,7 @@ function mathSvg(svgText){
   svg.querySelectorAll('text[data-tex]').forEach(t=>{
     try{
       const fs=parseFloat(t.getAttribute('font-size'))||16;
-      const node=MathJax.tex2svg(t.getAttribute('data-tex'),{display:false}).querySelector('svg');
+      const mk=()=>MathJax.tex2svg(t.getAttribute('data-tex'),{display:false}),node=(t.getAttribute('data-mid')==null?mk():mfLab(mk)).querySelector('svg');
       const vb=node.getAttribute('viewBox').split(/\s+/).map(Number);
       const w=vb[2]/1000*fs,hh=vb[3]/1000*fs;
       const x=parseFloat(t.getAttribute('x'))||0,y=parseFloat(t.getAttribute('y'))||0,an=t.getAttribute('text-anchor')||'start';
@@ -4158,6 +4158,9 @@ const pvEls=new Map();
 /* 排算式會不斷增減節點。監看整頁的程式只需要理會預覽、欄位內容以外的變動，否則每排一段就掃描整頁一次 */
 const uiMut=ms=>ms.some(m=>{const t=m.target.nodeType===1?m.target:m.target.parentElement;return !(t&&t.closest('.rtv,.pv-paper,.pv,#pvHost,mjx-container'));});
 let mmReady=false,mjQ=Promise.resolve();
+/* 數學繪圖工具的標籤：PDF 在圖裡把行距設回 1 倍（MATHFIG_TEX 的 \linespread{1}），多行標籤不跟講義的行距 */
+let MF_LAB=false;
+const mfLab=fn=>{MF_LAB=true;try{return fn();}finally{MF_LAB=false;}};
 /* 預覽的數學字型跟著講義設定換。排版一律排在 mjQ 裡，換字型時不會有算式排到一半 */
 const MJF={now:'stix',fonts:{}},NPAR={
   stix:'\\mathrel{\\mkern.5mu/\\mkern-7.68mu\\raise.052em{\\mmlToken{mi}[mathvariant="normal" mathsize="80%"]{⟍}}\\mkern-7.68mu/\\mkern.5mu}',
@@ -4170,6 +4173,7 @@ function mjRows(){
     let L=14.5*(+numStr(state.cfg.ls,0.8,3)||1.4)/12;
     /* 小區塊、類題簡答的字小、行距大，多行算式跟著它的行距 */
     try{const o=math.start.node&&math.start.node.parentElement,n=o&&o.closest('.pv-paper .pv-note,.pv-paper .pv-psol');if(n){const c=getComputedStyle(n),x=parseFloat(c.lineHeight)/parseFloat(c.fontSize);if(x>.8&&x<4)L=x;}}catch(e){}
+    if(MF_LAB)L=14.5/12;
     for(const t of T)try{
       const A=t.attributes,rs=String(A.getExplicit('rowspacing')||'').trim().split(/\s+/).filter(Boolean),em=x=>{const m=/^(-?[\d.]+)(em|pt|ex)$/.exec(x);return m?+m[1]*{em:1,pt:.1,ex:.43}[m[2]]:0;};
       const al=A.getExplicit('displaystyle')===true,cs=!al&&/em$/.test(rs[0]||''),base=al?.3:cs?.2:.4;if(!rs.length||cs&&em(rs[0])<.15)continue;
@@ -11988,10 +11992,11 @@ document.addEventListener('DOMContentLoaded',()=>{HIST.reset();AUTO.start();});
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-30 12:26:42';
-const HANDOUT_REV='115';
+const HANDOUT_BUILD='2026-12-30 15:39:23';
+const HANDOUT_REV='116';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '用「畫數學圖形」畫的圖，兩行以上的標籤（例如擺線的參數式）在版面上的行距和位置改成和 PDF 一樣。',
   '從掛載題庫帶進來的表格、沒有置中的表格比一頁長時，也會從列與列之間接到下一頁；切不開的表格和算式一樣，會在版面上用橘色提醒。',
   '版面上表格的列高、固定欄寬，和題庫寬表格的縮小，都改成和 PDF 一樣。',
   '詳解比一頁長時會完整接到下一頁：很長的多行算式、表格和小區塊以前超過一頁的部分會被裁掉，現在從行與行之間換頁。放得進一頁的講義，換頁位置不變。',
