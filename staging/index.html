@@ -2875,6 +2875,25 @@ ${bodyFontTex(c.bodyFont,r.tex)}
 
 % 繪圖（手繪稿轉出的向量圖使用 TikZ；現成圖片用 graphicx 插入）
 \usepackage{graphicx}
+\ifstixmath
+% 撇號（A'、f'(x)）：這套字型的撇號印出來又小又高，放大並往下放。內部指令找不到時維持原樣
+\makeatletter
+\def\hd@primebox#1#2{%
+  \setbox\z@\hbox{\scalebox{1.28}{$\m@th#1#2$}}\dimen@\ht\z@
+  \setbox\z@\hbox{\kern-.058\dimen@\lower.5424\dimen@\box\z@\kern-.061\dimen@}\dp\z@\z@\box\z@}
+\def\hd@prime#1{\mathchoice{#1}{#1}{\hbox{\hd@primebox\textstyle{#1}}}{\hbox{\hd@primebox\scriptstyle{#1}}}}
+\ExplSyntaxOn
+\AtBeginDocument{
+  \cs_if_exist:NT \__um_superscript:n { \cs_if_exist:NT \__um_arg_i_before_egroup:n {
+    \cs_set:Npn \__um_superscript:n #1
+      { ^ \bgroup \hd@prime {#1} \peek_meaning_remove:NTF ^ { \__um_arg_i_before_egroup:n } { \egroup } }
+    \cs_set_eq:NN \hd_prime_char: \prime
+    \cs_set:Npn \prime { { \hd@prime { \hd_prime_char: } } }
+  } }
+}
+\ExplSyntaxOff
+\makeatother
+\fi
 \usepackage{tikz}
 \usetikzlibrary{${tikzLibsAll()}}
 ${/\\[bx]?cancel(?![a-zA-Z])/.test(r.tex)?CANCEL_TEX:''}${ULEM_RE.test(r.tex)?ULEM_TEX:''}
@@ -4520,6 +4539,7 @@ function texToHtml(src,blk){
   if(!texOn)t=t.replace(/\\begin\{(tikzpicture|verbatim)\}[\s\S]*?\\end\{\1\}/g,m=>'\\'+(m[7]==='t'?'tikzpic':'verbatimtext')+' ');
   t=t.replace(/\$\$([\s\S]+?)\$\$/g,(m,x)=>stash('\\['+x+'\\]'));
   t=t.replace(/\\begin\{(align\*?|equation\*?|gather\*?)\}[\s\S]*?\\end\{\1\}/g,m=>stash(m));
+  t=t.replace(/\\\\|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)/g,m=>m==='\\\\'?m:stash(m)); // 手打的 \[ \]、\( \)：裡面的 \{ \} \, \quad 要留給 MathJax
   t=t.replace(/\$((?:\\.|[^$\\])+)\$/g,(m,x)=>stash('\\('+x+'\\)'));
   t=t.replace(/\{\{fig:(\d+)\}\}/g,(m,id)=>''+id+'');
   t=t.replace(/\\renewcommand\{\\arraystretch\}\{([\d.]+)\}\s*\\begin\{tabular\}/g,'\\begin{tabular}\\hdst{$1}');
@@ -11992,10 +12012,12 @@ document.addEventListener('DOMContentLoaded',()=>{HIST.reset();AUTO.start();});
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-30 15:39:23';
-const HANDOUT_REV='116';
+const HANDOUT_BUILD='2026-12-30 17:05:22';
+const HANDOUT_REV='117';
 (function(){
 const LOG=[{v:'1.3',items:[
+  'PDF 裡的撇號（例如 f′(x)、A′）改成正常大小和高度，和版面上看到的一樣；只影響 STIX 字型。撇號會寬一點點，撇號多的段落換行可能差一個字。',
+  '用 \\[ \\] 打的算式，版面上會正確顯示大括號 { } 和間距。',
   '用「畫數學圖形」畫的圖，兩行以上的標籤（例如擺線的參數式）在版面上的行距和位置改成和 PDF 一樣。',
   '從掛載題庫帶進來的表格、沒有置中的表格比一頁長時，也會從列與列之間接到下一頁；切不開的表格和算式一樣，會在版面上用橘色提醒。',
   '版面上表格的列高、固定欄寬，和題庫寬表格的縮小，都改成和 PDF 一樣。',
