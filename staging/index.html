@@ -5,6 +5,10 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>講義排版工作台（測試站）</title>
+<link rel="icon" href="icons/logo.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="icons/icon-16.png" type="image/png" sizes="16x16">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
@@ -46,7 +50,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 h1,h2,h3,p{margin:0}
 .top{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:10px 20px;background:var(--panel);border-bottom:1px solid var(--line)}
 .brand{display:flex;gap:12px;align-items:center}
-.mark{display:grid;place-items:center;width:38px;height:38px;border-radius:8px;background:var(--accent);color:var(--accent-ink);font-size:22px;font-weight:700}
+.mark{display:grid;place-items:center;width:38px;height:38px}
+.mark svg{display:block;width:100%;height:100%}
 .brand h1{font-size:18px;line-height:1.2}
 .brand p{font-size:12.5px;color:var(--muted)}
 .top-actions{display:flex;gap:8px;flex-wrap:wrap}
@@ -833,7 +838,7 @@ a.btn{text-decoration:none}
 <body class="no-ai">
 <header class="top">
   <div class="brand">
-    <div class="mark" aria-hidden="true">∑</div>
+    <div class="mark" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><clipPath id="logo-r"><rect width="192" height="192" rx="36"/></clipPath><g clip-path="url(#logo-r)"><defs><linearGradient id="logo-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0B3B3A"/><stop offset="1" stop-color="#0F766E"/></linearGradient><linearGradient id="logo-fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A7F3D0"/><stop offset="1" stop-color="#34D399"/></linearGradient></defs><rect width="192" height="192" fill="url(#logo-bg)"/><path fill="url(#logo-fg)" d="M47.25 16.00L144.75 16.00L144.75 41.50L90.00 41.50L117.00 70.00L90.00 98.50L144.75 98.50L144.75 124.00L47.25 124.00L47.25 104.50L81.00 70.00L47.25 35.50Z"/><path fill="#fff" d="M92 150C74 136 48 133 22 137V167C48 163 74 166 92 180Z"/><path fill="#fff" d="M100 150C118 136 144 133 170 137V167C144 163 118 166 100 180Z"/></g></svg></div>
     <div><h1>講義排版工作台（測試站）</h1><p>輸入題目與解答，輸出可在 Overleaf 以 XeLaTeX 編譯的講義</p></div>
   </div>
   <div class="top-actions">
@@ -11556,10 +11561,12 @@ document.addEventListener('DOMContentLoaded',()=>{HIST.reset();AUTO.start();});
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-30 09:21:02';
-const HANDOUT_REV='109';
+const HANDOUT_BUILD='2026-12-30 09:39:06';
+const HANDOUT_REV='110';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '換上新的標誌「書上的 Σ」：左上角和瀏覽器分頁都看得到，開很多分頁時比較好找。',
+  '修好「有新版本」的通知：前幾版開著不會跳出通知，要自己重新整理才會更新。',
   '版面和 PDF 更接近：換行加的間距、水平空隙都會顯示，分數行的行距、算式的大小、清單和圖的上下空白照 PDF，自由擺放的圖和旁邊的文字也對得上。',
   '編譯頁的 PDF 預覽變清楚：依螢幕的解析度來畫，Retina 螢幕不再糊糊的。只畫看得到的那幾頁，長講義捲動時才接著畫。要列印請用「下載 PDF」的檔案。',
   '版面上拉線和圓點時，滑鼠改成上下或左右箭頭；區塊標題不再變成手指，停一下會說明點了會跳到左欄。',
@@ -11730,7 +11737,7 @@ async function check(force){
   try{
     const r=await fetch(location.pathname,{cache:'no-cache'});if(!r.ok)return;
     const t=await r.text();
-    const b=/\nconst HANDOUT_BUILD='2026-12-29 23:01:04';/.exec(t),v=/\nconst HANDOUT_VER='([\d.]+)';/.exec(t);
+    const b=/\nconst HANDOUT_BUILD='([\d: -]+)';/.exec(t),v=/\nconst HANDOUT_VER='([\d.]+)';/.exec(t);
     if(b&&v&&b[1]>HANDOUT_BUILD&&b[1]!==later)show(v[1],b[1]);
   }catch(e){}
 }
