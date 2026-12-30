@@ -205,7 +205,7 @@ pre.code{margin:0;flex:1;min-height:200px;overflow:auto;border:1px solid var(--l
 .ctg i{position:absolute;left:-1px;top:8%;height:84%;width:2px;background:#0AA5E8;box-shadow:0 0 6px #0AA5E8}
 .ctg b{position:absolute;left:9px;top:50%;transform:translateY(-50%);font:500 11.5px/1 var(--font-ui)!important;color:#0B6FA0;background:#E8F6FD;border-radius:99px;padding:5px 9px;white-space:nowrap}
 .ctg.ar b{left:auto;right:9px}
-.ctg.n b{display:none}.ctg.ln b{left:var(--w);transform:translate(-100%,-50%)}.ctg.ln.rn b{left:calc(var(--w) + 12px);transform:translateY(-50%)}.ctx.fmn{z-index:9;padding:0 6px}.ctx.fmn:empty::before{content:attr(data-ph);color:#9aa3b2;font-size:13px;pointer-events:none}.ctg.m::before{content:'';position:absolute;left:0;top:50%;width:var(--w);border-top:2px dashed #0AA5E8}.ctx.m{background:#fff;box-shadow:-2px 0 0 #0AA5E8,0 0 0 3px #fff,0 0 0 4px #9BD7F3;border-radius:2px;min-width:7em}
+.ctg.n b{display:none}.ctg.ln b{left:var(--w);transform:translate(-100%,-50%)}.ctg.ln.rn b{left:calc(var(--w) + 12px);transform:translateY(-50%)}.ctx.fmn{z-index:9;padding:0 6px}.ctx.fmn.em::after{content:attr(data-hint);color:#9aa3b2;font-size:13px;pointer-events:none;position:absolute;left:8px;top:0}.ctx.fmn.em{min-width:13em}.ctg.m::before{content:'';position:absolute;left:0;top:50%;width:var(--w);border-top:2px dashed #0AA5E8}.ctx.m{background:#fff;box-shadow:-2px 0 0 #0AA5E8,0 0 0 3px #fff,0 0 0 4px #9BD7F3;border-radius:2px;min-width:7em}
 #pvHost .pv-blank{cursor:default}
 .ctx{position:absolute;z-index:8;min-width:3px;white-space:pre;outline:none;font-size:calc(var(--fp)*12);caret-color:#0AA5E8;box-shadow:-1px 0 0 #0AA5E866}
 .ctx.ac{transform:translateX(-50%);text-align:center}.ctx.ar{transform:translateX(-100%);text-align:right}
@@ -545,18 +545,17 @@ body.rt-raw .rtv{display:none}
 .pgv.empty::before{content:attr(data-ph);color:#9aa3b2;position:absolute;pointer-events:none;font-size:13px}
 .pgv .rtm:not(.gl):not(.tbl){-webkit-user-select:all;user-select:all}
 .pgv .rtm[data-raw^="$"],.pgv .laychip{cursor:text;border-radius:4px}.pgv .laychip{cursor:pointer}
-.pgv .rtm.fsel,.pgv .rtm.fsel:hover{background:none;box-shadow:none}.pgv .rtm.fsel mjx-container>svg{background:rgba(10,165,232,.14);box-shadow:0 0 0 3px rgba(10,165,232,.14),0 0 0 4px rgba(10,165,232,.4);border-radius:3px}
+#fmHi{position:fixed;z-index:9;pointer-events:none;background:rgba(10,165,232,.13);box-shadow:0 0 0 1px rgba(10,165,232,.45);border-radius:5px}#fmHi[hidden]{display:none}
 #fmBtn{position:fixed;z-index:33;height:30px;padding:0 12px;border:1px solid #59D0FF66;border-radius:99px;background:linear-gradient(180deg,#16233F,#0D172B);color:#EAF2FF;font:600 13px/1 var(--font-ui);white-space:nowrap;cursor:pointer;box-shadow:0 4px 14px rgba(13,23,43,.28)}#fmBtn:hover{border-color:#59D0FF;color:#9BE4FF}#fmBtn:focus-visible{outline:2px solid #59D0FF;outline-offset:2px}#fmBtn[hidden]{display:none}
 @media (pointer:coarse){#fmBtn{height:38px;padding:0 16px}}
-.pgv .rtm[data-raw^="$"]:not(.fsel):hover mjx-container>svg{background:rgba(10,165,232,.08);box-shadow:0 0 0 3px rgba(10,165,232,.08),0 0 0 4px rgba(10,165,232,.35);border-radius:3px}
+.pgv .rtm[data-raw^="$"]:hover mjx-container>svg{background:rgba(10,165,232,.08);box-shadow:0 0 0 3px rgba(10,165,232,.08),0 0 0 4px rgba(10,165,232,.35);border-radius:3px}
 .pgv .laychip:hover,.pgv .ptbl:hover{background:rgba(10,165,232,.1);box-shadow:0 0 0 1px rgba(10,165,232,.45)}
 .pgv .rtd{display:block}.pgv .vsp{display:block;border-radius:4px}.pgv .vsp:hover{background:rgba(10,165,232,.1)}
 .pv-item>.ct>p:first-of-type{margin-top:0}
 .pgv .odd{display:inline-block;font:12px/1.7 var(--font-ui);color:#64748b;border:1px dashed #b6c2d6;border-radius:6px;padding:0 .5em}
 .pgv .aft{line-height:8px;height:8px;margin-top:-8px;position:relative}
-.pgv .aft.bef{position:absolute;margin-top:-10px!important;min-width:1px}
+.pgv .aft.bef{position:absolute;margin-top:0!important;min-width:1px;height:auto;line-height:1.5;transform:translateY(calc(-100% + 6px));background:#fffd;border-radius:3px;z-index:2}.pgv .aft.bef.on::before{top:100%}
 .pgv .aft.on::before{content:'';position:absolute;left:0;top:50%;width:100%;min-width:9em;border-top:1.5px dashed #7CCBF0;pointer-events:none}
-.pgv .aft.cmp{position:static;height:auto;line-height:inherit;margin:0!important}.pgv .aft.cmp::before{content:none}
 .pgv p:has(>.ln:last-child>.aft:last-child){margin-bottom:0}
 .pgv .arm{outline:2px solid #DC2626;outline-offset:2px;border-radius:4px}
 .pgv .pv-opts.m .oc{white-space:nowrap}.pgv .rtf.pv-al{white-space:pre-wrap}
@@ -704,7 +703,7 @@ body.slim.nvdock #floatAdd{left:calc(var(--nvw,268px) + 28px);translate:none;max
 @media(max-width:1000px){#pgBar.dock{position:sticky;z-index:29}}
 @media(pointer:coarse){#palFly .pc button{height:40px}}
 @media(prefers-reduced-motion:reduce){#pgBar *,#pgInd *,#pgBeam,#pgBeam *{animation:none!important;transition:none!important}}
-@media print{#selBar,#fmBtn,#pgBar,#pgInd,#pgBeam,#pgSlots,#pgPlace,.pgchip{display:none!important}}
+@media print{#selBar,#fmBtn,#fmHi,#pgBar,#pgInd,#pgBeam,#pgSlots,#pgPlace,.pgchip{display:none!important}}
 
 #findDlg{position:fixed;right:16px;top:72px;z-index:3998;width:min(360px,calc(100vw - 32px));background:var(--panel,#fff);color:var(--ink,#1B2230);border:1px solid var(--line,#ccd2de);border-radius:12px;box-shadow:0 8px 28px rgba(20,26,40,.28);padding:12px 14px;display:flex;flex-direction:column;gap:8px}
 #findDlg .fh{display:flex;justify-content:space-between;align-items:center}#findDlg label.ft{display:flex;align-items:center;gap:8px}#findDlg label.ft span{flex:none;width:3.2em}#findDlg input[type=text]{flex:1;min-width:0;font:inherit;padding:5px 8px}#findDlg .row{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}#findDlg .fm{min-height:1.4em;font-size:.92em}
@@ -7580,7 +7579,6 @@ function pgDraw(v,b,k,car){
     const d=g.w>1,e=vis(d?'div':'span',d?'rtd':'',raw,'m');
     const c=pgPool&&pgPool.get((d?'D':'I')+g.body);
     if(c)e.append(c.cloneNode(true));else e.textContent=mmReady?(g.w===3?g.body:d?'\\['+g.body+'\\]':'\\('+g.body+'\\)'):raw;
-    if(g.w<3)e.title='點一下放游標，點兩下用數學式編輯器修改';
     return e;
   };
   const plain=raw=>texToHtml(raw,b).replace(/^<p>([\s\S]*)<\/p>$/,'$1');
@@ -8025,7 +8023,7 @@ function pgListen(E){
     if(l&&l.textContent.replace(ZWR,'')){pgBuild();return;}
     if(e.data==='$'&&n.nodeType===3&&(n.data.match(/(?<!\\)\$/g)||[]).length>1)pgBuild();
   });
-  rv.addEventListener('compositionstart',e=>{if(tbl(e))return;pgSync();const s=getSelection();R.comp=true;fmOff();{const l=s.anchorNode&&s.anchorNode.nodeType===3&&s.anchorNode.parentNode.closest('.aft');if(l)l.classList.add('cmp');}E.cs=s.anchorNode===s.focusNode&&s.anchorNode.nodeType===3?null:{v:ta.value,a:ta.selectionStart,z:ta.selectionEnd};});
+  rv.addEventListener('compositionstart',e=>{if(tbl(e))return;pgSync();const s=getSelection();R.comp=true;fmOff();E.cs=s.anchorNode===s.focusNode&&s.anchorNode.nodeType===3?null:{v:ta.value,a:ta.selectionStart,z:ta.selectionEnd};});
   rv.addEventListener('compositionend',e=>{
     if(tbl(e))return;R.comp=false;const c=E.cs;E.cs=null;
     if(c){ta.value=c.v;ta._ssr(c.a,c.z);R.hold=true;rv.replaceChildren(pgDraw(c.v,b,k,-1));R.hold=false;pgType(e.data||'');return;}
@@ -8068,7 +8066,7 @@ function pgListen(E){
   rv.addEventListener('copy',e=>cp(e,false));rv.addEventListener('cut',e=>cp(e,true));
   const skip=d=>{const s=getSelection(),n=s.anchorNode,o=s.anchorOffset;if(!s.isCollapsed||!n||n.nodeType!==3)return;if(d<0&&o>0&&n.data[o-1]===ZW&&o>1)s.collapse(n,o-1);else if(d>0&&n.data[o]===ZW)s.collapse(n,o+1);};
   rv.addEventListener('keydown',e=>{
-    if(e.isComposing||R.comp||tbl(e))return;const mod=e.ctrlKey||e.metaKey,key=e.key.toLowerCase();
+    if(e.isComposing||e.keyCode===229||R.comp||tbl(e))return;const mod=e.ctrlKey||e.metaKey,key=e.key.toLowerCase();
     if(e.key==='Enter'&&!mod&&!e.altKey){e.preventDefault();pgSync();if(ta.selectionEnd>ta.selectionStart){const c=pgCut(ta.value,ta.selectionStart,ta.selectionEnd);pgPut(c.v,c.a);}pgEnter(e.shiftKey);return;}
     if(e.key==='Escape'&&!(window.MathEditor&&MathEditor.isOpen&&MathEditor.isOpen())){e.preventDefault();pgClose();return;}
     if(mod&&!e.altKey&&(key==='z'||key==='y')){e.preventDefault();if(key==='y'||e.shiftKey)HIST.redo(e);else HIST.undo(e);return;}
@@ -8084,6 +8082,7 @@ function pgListen(E){
       e.preventDefault();const g=rxParse(m.dataset.raw,0,m.dataset.raw.length)[0],t=rxAtom(g);t.dataset.g='m';m.replaceWith(t);
       const i=t.querySelector('td input,textarea');if(i)i.focus({preventScroll:true});return;
     }
+    if(fmIs(m)&&R.comp){e.preventDefault();const x=e.clientX,y=e.clientY;rv.blur();setTimeout(()=>{if(PE!==E||R.comp)return;const q=document.elementFromPoint(x,y),n=q&&q.closest('.pgv .rtm');rv.focus({preventScroll:true});if(fmIs(n))fmPick(n,x,y);},30);return;}
     if(fmIs(m)){e.preventDefault();if(!e.shiftKey&&fmTwice(e)){fmOff();pgMath(m);}else fmDown(m,e);}
   });
   /* 離開表格就換回印出來的樣子 */
@@ -8105,7 +8104,7 @@ document.addEventListener('focusin',e=>{if(PE&&e.target.closest&&e.target.closes
 /* ====== 整塊都是算式的地方，也能放游標、插入文字 © math.epi ======
    點一下算式：游標放在較近的那一側（整行的算式分上下），算式亮起來，旁邊出現「∑ 編輯」；點兩下直接開數學式編輯器。
    整行算式、多行算式的上下方：滑鼠移過去出現虛線（ctHit 的 z:'L'），點一下在那裡加一行文字 */
-const FM={m:null,btn:null,a:-1,t:0,p:null};
+const FM={m:null,btn:null,hi:null,a:-1,t:0,p:null};
 const fmIs=m=>!!m&&m.dataset.g==='m'&&/^(?:\$|\\begin\{(?:align|equation|gather))/.test(m.dataset.raw||'');
 const fmSib=(n,d)=>{do n=d<0?n.previousSibling:n.nextSibling;while(n&&(n.nodeType===1&&n.classList.contains('zw')||n.nodeType===3&&!n.data));return n;};
 const fmBox=e=>{const s=[...e.querySelectorAll('svg')].map(x=>x.getBoundingClientRect()).filter(r=>r.width&&r.height);if(!s.length)return e.getBoundingClientRect();const l=Math.min(...s.map(r=>r.left)),t=Math.min(...s.map(r=>r.top)),r=Math.max(...s.map(r=>r.right)),b=Math.max(...s.map(r=>r.bottom));return {left:l,top:t,right:r,bottom:b,width:r-l,height:b-t};};
@@ -8133,17 +8132,18 @@ function fmDown(m,e){
 }
 function fmPick(m,x,y){
   const d=fmHalf(m,x,y);
-  PE.rv.focus({preventScroll:true});fmSide(m,d);fmOff();FM.m=m;FM.a=PE.ta.selectionStart;m.classList.add('fsel');fmBtn();
+  PE.rv.focus({preventScroll:true});fmSide(m,d);fmOff();FM.m=m;FM.a=PE.ta.selectionStart;fmBtn();
 }
-function fmOff(){if(FM.m)FM.m.classList.remove('fsel');FM.m=null;if(FM.btn)FM.btn.hidden=true;}
+/* 按鈕和淡藍色標示都在編輯區外面：輸入法組字時編輯區裡什麼都不能動，不然有的輸入法會斷掉 */
+function fmOff(){FM.m=null;if(FM.btn)FM.btn.hidden=FM.hi.hidden=true;}
 /* 「∑ 編輯」：算式右邊沒有內容就放右邊，不然放上方，不蓋到算式和游標 */
 function fmBtn(){
   const m=FM.m;if(!m)return;if(!PE||!m.isConnected||!PE.rv.contains(m)){fmOff();return;}
   if(!FM.btn){
     FM.btn=h('button',{type:'button',id:'fmBtn',title:'修改這個算式（在算式上點兩下也可以）',onclick:()=>{const m=FM.m;fmOff();if(m&&PE&&PE.rv.contains(m))pgMath(m);}},'∑ 編輯');
-    FM.btn.addEventListener('mousedown',e=>e.preventDefault());document.body.append(FM.btn);
+    FM.btn.addEventListener('mousedown',e=>e.preventDefault());FM.hi=h('div',{id:'fmHi','aria-hidden':'true'});document.body.append(FM.hi,FM.btn);
   }
-  const b=FM.btn,r=fmBox(m),H=pgHR();b.hidden=false;if(r.bottom<H.top||r.top>H.bottom){b.style.visibility='hidden';return;}b.style.visibility='';
+  const b=FM.btn,r=fmBox(m),H=pgHR(),q=FM.hi,t0=Math.max(r.top-4,H.top),b0=Math.min(r.bottom+4,H.bottom);b.hidden=false;q.hidden=b0<=t0;q.style.left=(r.left-4)+'px';q.style.width=(r.width+8)+'px';q.style.top=t0+'px';q.style.height=Math.max(0,b0-t0)+'px';if(r.bottom<H.top||r.top>H.bottom){b.style.visibility='hidden';return;}b.style.visibility='';
   const w=b.offsetWidth,t=b.offsetHeight,side=r.right+10+w<H.right-6&&(m.classList.contains('rtd')||(()=>{for(let n=fmSib(m,1);n;n=fmSib(n,1))if(n.nodeType===1?!n.matches('.gl,.aft'):n.data.replace(ZWR,'').trim())return n.nodeType===1&&n.matches('.rtd');return true;})());let x,y;
   if(side){x=r.right+10;y=Math.max(H.top+4,Math.min((r.top+r.bottom)/2-t/2,H.bottom-t-4));}
   else{x=r.right-w/2;y=r.top-t-6;if(y<H.top+2)y=r.bottom+6;}
@@ -8205,7 +8205,7 @@ function fmRowHit(f,cx,cy,z){
 function fmNote(r){
   const m=(fmAll(PE.rv)[r.i]||document.body).closest('.pgv .rtm');if(!m||!fmIs(m))return false;const o=fmRows(m.dataset.raw);if(!o||r.n+1>=o.R.length)return false;
   const {id,k,rv}=PE,raw=m.dataset.raw,st=rxOff(rv,m.parentNode,[...m.parentNode.childNodes].indexOf(m)),paper=mgPaper();fmOff();
-  const e=h('div',{class:'ctx m fmn',contenteditable:'true',role:'textbox','aria-label':'兩行算式中間的說明',spellcheck:'false','data-ph':'輸入說明，按 Enter 放進去'});
+  const e=h('div',{class:'ctx m fmn',contenteditable:'true',role:'textbox','aria-label':'兩行算式中間的說明',spellcheck:'false','data-hint':'輸入說明，按 Enter 放進去'},ZW);
   const P=paper.getBoundingClientRect(),z=P.width/paper.offsetWidth||1,L=fmRowEl(fmAll(rv)[r.i]),B=L&&L[r.n+1]&&L.map(x=>x.getBoundingClientRect()),c=B&&L[r.n+1].querySelectorAll('[data-mml-node="mtd"]')[1],g=c&&c.getBoundingClientRect();
   e.style.left=(((g&&g.width?g.left:B?B[r.n+1].left:P.left)-P.left)/z).toFixed(1)+'px';e.style.top=(((B?(B[r.n].bottom+B[r.n+1].top)/2:P.top)-P.top)/z-12).toFixed(1)+'px';e.style.lineHeight='24px';
   let done=false,comp=false;
@@ -8221,9 +8221,10 @@ function fmNote(r){
   };
   e.addEventListener('compositionstart',()=>{comp=true;});e.addEventListener('compositionend',()=>{comp=false;});
   e.addEventListener('paste',ev=>{ev.preventDefault();ev.stopPropagation();document.execCommand('insertText',false,(ev.clipboardData.getData('text/plain')||'').replace(/\s+/g,' '));});e.addEventListener('drop',ev=>ev.preventDefault());
-  e.addEventListener('keydown',ev=>{if(ev.isComposing||comp)return;ev.stopPropagation();if(ev.key==='Enter'){ev.preventDefault();end(true,true);}else if(ev.key==='Escape'){ev.preventDefault();end(false,true);}});
+  e.addEventListener('keydown',ev=>{if(ev.isComposing||ev.keyCode===229||comp)return;ev.stopPropagation();if(ev.key==='Enter'){ev.preventDefault();end(true,true);}else if(ev.key==='Escape'){ev.preventDefault();end(false,true);}});
   e.addEventListener('blur',()=>setTimeout(()=>{const a=document.activeElement;end(true,!!PE&&a===PE.rv);},0));
-  paper.append(e);e.focus({preventScroll:true});return true;
+  const em=()=>{if(!comp)e.classList.toggle('em',!e.textContent.replace(ZWR,''));};e.addEventListener('input',em);e.addEventListener('compositionend',em);em();
+  paper.append(e);e.focus({preventScroll:true});ctZw(e);return true;
 }
 function fmHit(cx,cy,t){
   if(!t.closest||t.closest('.hd,.pv-tab,.gapz,.pv-ans,.pv-hidden,.pv-break,.pv-fig,.pv-figrow,.tbl,table,.vsp,.ctv,.pv-opts,.mg-ov'))return null;
@@ -8264,7 +8265,7 @@ function fmLine(r){
 /* 收起來的時候：沒打字就照原來的；打過字就把多的空白行拿掉 */
 const fmClean=(E,v)=>E.g0===undefined?v:v===E.gw?E.g0:v.replace(/\n(?:[ \t]*\n){3,}/g,'\n\n');
 document.addEventListener('selectionchange',()=>{
-  if(!PE)return;const s=getSelection(),n=s.anchorNode,l=s.isCollapsed&&n&&PE.rv.contains(n)?(n.nodeType===3?n.parentNode:n).closest('.aft'):null;
+  if(!PE||PE.ta._rich.comp)return;const s=getSelection(),n=s.anchorNode,l=s.isCollapsed&&n&&PE.rv.contains(n)?(n.nodeType===3?n.parentNode:n).closest('.aft'):null;
   PE.rv.querySelectorAll('.aft.on').forEach(e=>{if(e!==l)e.classList.remove('on');});if(l)l.classList.add('on');
   if(FM.m&&(!FM.m.isConnected||PE.ta.selectionStart!==FM.a||!s.isCollapsed))setTimeout(()=>{if(FM.m&&(!PE||!FM.m.isConnected||PE.ta.selectionStart!==FM.a||!getSelection().isCollapsed))fmOff();},0);
 });
@@ -8361,26 +8362,28 @@ function ctFind(r){
   if(m){r.v=PE.ta.value;r.a=rxOff(PE.rv,m.parentNode,[...m.parentNode.childNodes].indexOf(m));r.e=r.a+m.dataset.raw.length;}
   pgClose();return !!m&&r.v.slice(r.a,r.e)===m.dataset.raw;
 }
+/* 游標放進看不見的字後面 */
+const ctZw=e=>{const n=e.firstChild;if(n&&n.nodeType===3)getSelection().collapse(n,n.data.length);};
 /* 點下去：暫時的輸入框 */
 function ctOpen(r){
   ctGhost(null);ctDrop();const paper=mgPaper();
-  const e=h('div',{class:'ctx a'+(r.al==='c'?'c':r.al==='r'?'r':'l')+(r.z==='M'?' m':''),contenteditable:'true',role:'textbox','aria-label':'從這裡開始打字（'+ctName(r)+'）',spellcheck:'false'});
+  const e=h('div',{class:'ctx a'+(r.al==='c'?'c':r.al==='r'?'r':'l')+(r.z==='M'?' m':''),contenteditable:'true',role:'textbox','aria-label':'從這裡開始打字（'+ctName(r)+'）',spellcheck:'false'},ZW);
   e.style.left=r.x.toFixed(1)+'px';e.style.top=r.y.toFixed(1)+'px';e.style.lineHeight=r.lh.toFixed(1)+'px';e.style.minHeight=r.lh.toFixed(1)+'px';
   CT.box=e;CT.at=r;let comp=false;paper.append(e);
-  const go=()=>{const t=e.textContent;if(t)ctCommit(t);};
+  const go=()=>{const t=e.textContent.replace(ZWR,'');if(t)ctCommit(t);};
   e.addEventListener('compositionstart',()=>{comp=true;});
   e.addEventListener('compositionend',()=>{comp=false;setTimeout(go,0);});
   e.addEventListener('input',()=>{if(!comp)go();});
   e.addEventListener('paste',ev=>{ev.preventDefault();ev.stopPropagation();const cd=ev.clipboardData;if(ctCommit('')&&PE)PE.rv.dispatchEvent(new ClipboardEvent('paste',{clipboardData:cd,bubbles:true,cancelable:true}));});
   e.addEventListener('drop',ev=>ev.preventDefault());
   e.addEventListener('keydown',ev=>{
-    if(ev.isComposing||comp)return;
+    if(ev.isComposing||ev.keyCode===229||comp)return;
     if(ev.key==='Escape'||ev.key==='Backspace'||ev.key==='Delete'){ev.preventDefault();ev.stopPropagation();ctDrop();}
     else if(ev.key==='Enter'){ev.preventDefault();if(r.z==='E'){r.y=Math.min(r.y+r.lh,Math.max(r.y,r.max));e.style.top=r.y.toFixed(1)+'px';}}
     else if((ev.ctrlKey||ev.metaKey)&&/^[zy]$/i.test(ev.key)){ev.preventDefault();ctDrop();if(/y/i.test(ev.key)||ev.shiftKey)HIST.redo();else HIST.undo();}
   });
-  e.addEventListener('blur',()=>setTimeout(()=>{if(CT.box!==e)return;const t=e.textContent;if(t){ctCommit(t);if(document.activeElement!==(PE&&PE.rv))pgClose();}else ctDrop();},0));
-  e.focus({preventScroll:true});
+  e.addEventListener('blur',()=>setTimeout(()=>{if(CT.box!==e)return;const t=e.textContent.replace(ZWR,'');if(t){ctCommit(t);if(document.activeElement!==(PE&&PE.rv))pgClose();}else ctDrop();},0));
+  e.focus({preventScroll:true});ctZw(e);
 }
 function ctDrop(){const e=CT.box;CT.box=CT.at=null;if(e)e.remove();}
 /* 寫進講義。上面的高度先照算的寫，畫出來量一次再修正，那一行才會落在剛才點的地方 */
@@ -8434,7 +8437,7 @@ function ctFoot(){
 }
 {
   const host=document.getElementById('pvHost');let raf=0,ev=null;
-  host.addEventListener('pointermove',e=>{ev=e;if(!raf)raf=requestAnimationFrame(()=>{raf=0;const e=ev;ctGhost(e.pointerType==='mouse'&&!e.buttons&&!CT.box?ctHit(e.clientX,e.clientY,e.target):null);});});
+  host.addEventListener('pointermove',e=>{ev=e;if(!raf)raf=requestAnimationFrame(()=>{raf=0;const e=ev;ctGhost(e.pointerType==='mouse'&&!e.buttons&&!CT.box&&!(PE&&PE.ta._rich.comp)?ctHit(e.clientX,e.clientY,e.target):null);});});
   host.addEventListener('pointerleave',()=>{ev=null;if(raf)cancelAnimationFrame(raf);raf=0;ctGhost(null);});
   host.addEventListener('scroll',()=>ctGhost(null),{passive:true});
   /* 比別的點擊動作先看是不是空白處 */
@@ -8471,7 +8474,7 @@ function ctFoot(){
   },true);
 }
 /* 工具列的功能要有地方放：先把這一行寫進去再執行 */
-document.addEventListener('pointerdown',e=>{if(CT.box&&e.target.closest&&e.target.closest('#pgBar'))ctCommit(CT.box.textContent);},true);
+document.addEventListener('pointerdown',e=>{if(CT.box&&e.target.closest&&e.target.closest('#pgBar'))ctCommit(CT.box.textContent.replace(ZWR,''));},true);
 /* ====== 版面上的清單、縮排和「功能」長條 © math.epi ======
    清單可以有好幾層：在清單裡按 Tab 縮到下一層、Shift+Tab 退回來。新清單的縮排寫成 leftmargin／labelwidth／labelsep（單位 em），預覽和 PDF 的位置一樣 */
 const LK={dot:['',1.4],num:['\\arabic*.',2],paren:['(\\arabic*)',2.4],parenA:['(\\Alph*)',2.4],circ:['\\circnum*',1.6],zh:['\\zhnum*、',2.6],step:['\\textbf{步驟 \\arabic*：}',4.6]};
@@ -12215,10 +12218,11 @@ document.addEventListener('DOMContentLoaded',()=>{HIST.reset();AUTO.start();});
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-30 17:48:38';
-const HANDOUT_REV='120';
+const HANDOUT_BUILD='2026-12-30 21:49:44';
+const HANDOUT_REV='121';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '點算式放好游標後用注音等輸入法打字，組字期間版面完全不動，避免有的輸入法只出得來第一個符號。',
   '整塊都是算式的地方也能插入文字：點一下算式，游標會放在前面或後面，可以直接打字；點兩下，或按旁邊的「∑ 編輯」，才會打開數學式編輯器。方向鍵、按著拖曳、Shift 選取都能經過算式。',
   '整行算式、多行算式的上面和下面，滑鼠移過去會出現藍色虛線，點一下就加一行文字；沒打字就離開，什麼都不會留下。',
   '多行算式的兩行中間也能加說明：滑鼠移到兩行中間，點一下、打好說明後按 Enter，等號照樣對齊。',
