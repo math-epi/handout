@@ -5969,6 +5969,44 @@ function rxParse(v,from,to){
 const rxGroups=v=>{const out=[];const walk=l=>l.forEach(g=>{if(g.t==='fmt'){out.push(g);walk(g.kids);}});walk(rxParse(v,0,v.length));return out;};
 const rxCount=l=>l.reduce((n,g)=>n+(g.t==='math'||g.t==='atom'?1:g.t==='fmt'?rxCount(g.kids):0),0);
 const ZW='\u200B',ZWR=/\u200B/g;
+/* ====== 算式旁邊的游標：前後各墊一個看不見的字，沒有文字的地方墊兩個，游標永遠停在文字裡、不緊貼算式 © math.epi ======
+   緊貼算式時，Mac 的注音打第一個符號就會斷掉（考卷 v2.8.42 同樣的做法）。存回、複製時 rxScan 會去掉 */
+const zwSib=(n,d)=>{do n=d<0?n.previousSibling:n.nextSibling;while(n&&(n.nodeType===1&&n.classList.contains('zw')||n.nodeType===3&&!n.data));return n;};
+const zwAtom=n=>!!n&&n.nodeType===1&&n.classList.contains('rtm');
+/* 只補不拆：組字剛結束時，動得越少越好 */
+function zwPad(root){
+  const w=document.createTreeWalker(root,5,{acceptNode:n=>n.nodeType===3?1:n.matches('.rtm,.deco')?2:3}),L=[];while(w.nextNode())L.push(w.currentNode);
+  for(const t of L){
+    if(!t.data)continue;
+    if(!t.data.replace(ZWR,'')){if(t.data===ZW)t.appendData(ZW);continue;}
+    if(zwAtom(zwSib(t,1))&&!t.data.endsWith(ZW))t.appendData(ZW);
+    if(zwAtom(zwSib(t,-1))&&!t.data.startsWith(ZW))t.insertData(0,ZW);
+  }
+}
+/* 游標在算式邊界：移到文字裡的同一個位置 */
+function zwSnap(rv){
+  const s=getSelection();if(!s.isCollapsed||!s.anchorNode||!rv.contains(s.anchorNode))return;let n=s.anchorNode,o=s.anchorOffset;
+  if(n.nodeType===1){
+    if(n.closest('.rtm,.deco,.tbl'))return;const T=x=>x&&x.nodeType===3&&x.data?x:null,K=n.childNodes,z=T(K[o]),a=o>0?T(K[o-1]):null;
+    if(z&&!z.data.startsWith(ZW)&&!a)return;if(a&&(!z||!zwAtom(K[o-1]))){n=a;o=a.data.length;}else if(z){n=z;o=0;}else return;
+  }else if(n.parentNode.closest('.rtm,.deco'))return;
+  const d=n.data;let p=o;
+  if(!d.replace(ZWR,''))p=d.length>1?1:o;
+  else if(o===0&&d[0]===ZW&&zwAtom(zwSib(n,-1)))p=1;
+  else if(o===d.length&&d[o-1]===ZW&&zwAtom(zwSib(n,1)))p=o-1;
+  if(n!==s.anchorNode||p!==s.anchorOffset)s.collapse(n,p);
+}
+/* 方向鍵：看不見的字一次跳過 */
+function zwSkip(d,shift){
+  const s=getSelection(),n=s.focusNode;let o=s.focusOffset;if(!n||n.nodeType!==3||!s.isCollapsed&&!shift)return;
+  while(d<0?o>0&&n.data[o-1]===ZW:n.data[o]===ZW)o+=d;
+  if(o!==s.focusOffset){if(shift)s.extend(n,o);else s.collapse(n,o);}
+}
+/* 滑鼠還按著的時候不動，放開再移 */
+let zwDown=false;
+const zwNow=()=>{const a=document.activeElement,t=a&&a._rteTa;if(t&&!zwDown&&!t._rich.comp&&!t._rich.hold)zwSnap(a);};
+addEventListener('pointerdown',()=>{zwDown=true;},true);for(const y of ['pointerup','pointercancel','dragend','blur'])addEventListener(y,()=>{zwDown=false;setTimeout(zwNow,0);},y!=='blur');
+document.addEventListener('selectionchange',zwNow);
 function rxScan(root,partial,stop){
   let out='',at=-1;
   const walk=n=>{
@@ -6335,7 +6373,7 @@ function rxBuild(ta){
   };
   const out=build(texOn?rxParse(v,0,v.length):pgParse(v,0,v.length));
   if(v.endsWith('\n'))out.push(document.createElement('br'));
-  R.hold=true;try{rv.replaceChildren(...out);}finally{R.hold=false;}
+  R.hold=true;try{rv.replaceChildren(...out);zwPad(rv);}finally{R.hold=false;}
   rv.classList.toggle('empty',!v);
   if(mmReady){rv._typ=1;if(rtIO)rtIO.observe(rv);else typeset(rv);}
   if(act)rxSetSel(ta,a,b);
@@ -6382,6 +6420,7 @@ function rtAttach(ta){
   const push=()=>{
     const v=rxSer(rv,true);R.self=true;
     try{ta.value=v;rxSyncSel(ta);rv.classList.toggle('empty',!v);rxChanged(ta);}finally{R.self=false;}
+    if(!R.comp&&!R.batch){zwPad(rv);zwNow();}
   };
   rv.addEventListener('input',()=>{if(!R.hold&&!R.batch&&!R.comp)push();});
   rv.addEventListener('compositionstart',()=>{R.comp=true;});
@@ -6411,14 +6450,13 @@ function rtAttach(ta){
     const tmp=document.createElement('div');tmp.appendChild(r.cloneContents());e.clipboardData.setData('text/plain',rxSer(tmp,true));e.preventDefault();if(cut)document.execCommand('delete');
   };
   rv.addEventListener('copy',e=>cp(e,false));rv.addEventListener('cut',e=>cp(e,true));
-  const skip=dir=>{const s=getSelection();if(!s.isCollapsed||!s.anchorNode||s.anchorNode.nodeType!==3)return;const n=s.anchorNode,o=s.anchorOffset;if(dir<0&&o>0&&n.data[o-1]===ZW)s.collapse(n,o-1);else if(dir>0&&n.data[o]===ZW)s.collapse(n,o+1);};
   rv.addEventListener('keydown',e=>{
     if(e.isComposing||R.comp)return;
     if(e.composedPath().some(n=>n.classList&&n.classList.contains('tbl')))return;
     const mod=e.ctrlKey||e.metaKey;
     if(e.key==='Enter'&&!mod&&!e.altKey){e.preventDefault();if(!rxEnter(ta))document.execCommand('insertLineBreak');return;}
     if(mod&&!e.altKey&&/^[bu]$/i.test(e.key)){e.preventDefault();rxSyncSel(ta);rxApply(ta,e.key.toLowerCase()==='b'?'textbf':'underline');return;}
-    if(e.key==='Backspace'||e.key==='ArrowLeft')skip(-1);else if(e.key==='Delete'||e.key==='ArrowRight')skip(1);
+    if(e.key==='Backspace'||e.key==='ArrowLeft')zwSkip(-1,e.shiftKey&&e.key==='ArrowLeft');else if(e.key==='Delete'||e.key==='ArrowRight')zwSkip(1,e.shiftKey&&e.key==='ArrowRight');
   });
   rv.addEventListener('mousedown',e=>{
     const m=e.target.closest&&e.target.closest('.rtm:not(.atom)');if(!m||!rv.contains(m))return;
@@ -7770,7 +7808,7 @@ if(sk){const l=pvLen(VSKIP[sk[1]]+'pt');if((!LN||!seen)&&put.vs&&(!P||!P.querySe
   if(car===v.length&&!LN&&/\n[ \t]*\n[ \t]*$/.test(v))here();
   while(st.length>1){if(!LN)tail();pop();}
   if(!LN)tail();endP();
-  return root;
+  zwPad(root);return root;
 }
 const pgBad=rv=>rxScan(rv,false).out;
 function pgBuild(){
@@ -7828,12 +7866,12 @@ function pgCut(v,a,z){
 }
 const pgPut=(v,a,z)=>{const {ta}=PE;ta.value=v;ta._ssr(a,z===undefined?a:z);rxChanged(ta);};
 function pgSel(a,z){
-  rxSetSel(PE.ta,a,z);const s=getSelection(),{rv}=PE;if(!s.rangeCount||z!==a||s.anchorNode.nodeType===3&&!s.anchorNode.parentNode.closest('.rtm,.deco'))return;
+  rxSetSel(PE.ta,a,z);const s=getSelection(),{rv}=PE;if(!s.rangeCount||z!==a)return;if(s.anchorNode.nodeType===3&&!s.anchorNode.parentNode.closest('.rtm,.deco')){zwSnap(rv);return;}
   /* 停在記號旁邊時，移到最近的文字位置 */
   const w=document.createTreeWalker(rv,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentNode.closest('.rtm,.deco')?2:1}),r=s.getRangeAt(0);let bf=null,af=null;
   while(w.nextNode()){const n=w.currentNode;if(r.comparePoint(n,0)<0)bf=n;else{af=n;break;}}
   const ln=n=>n&&n.parentNode.closest('.ln,.oc,.pv-sec,.aft'),here=s.anchorNode.nodeType===1?s.anchorNode.closest('.ln,.oc,.pv-sec,.aft'):null;
-  const t=here&&ln(bf)===here&&ln(af)!==here?bf:af||bf;if(t)s.collapse(t,t===bf?t.data.length:0);
+  const t=here&&ln(bf)===here&&ln(af)!==here?bf:af||bf;if(t){s.collapse(t,t===bf?t.data.length:0);zwSnap(rv);}
 }
 function pgSync(){
   const {ta,rv}=PE,s=getSelection();if(!s||!s.rangeCount)return;const r=s.getRangeAt(0);if(!rv.contains(r.startContainer)||!rv.contains(r.endContainer))return;
@@ -8025,6 +8063,7 @@ function pgListen(E){
     if(PE!==E)return;
     rv.querySelectorAll('br').forEach(x=>{if(!x.closest('.rtm,.deco')){const p=x.parentNode;x.remove();if(!p.textContent&&p!==rv)p.append(document.createTextNode(ZW));}});
     const v=rxScan(rv,false).out;R.self=true;try{ta.value=v;if(!document.activeElement.closest('.tbl'))rxSyncSel(ta);rv.classList.toggle('empty',!v.trim());rxChanged(ta);}finally{R.self=false;}
+    if(PE===E&&!R.comp){zwPad(rv);zwNow();}
   };
   E.push=push;
   /* 內容變了：存進講義，左邊欄位稍後跟上 */
@@ -8079,7 +8118,6 @@ function pgListen(E){
   rv.addEventListener('drop',e=>{if(tbl(e))return;e.preventDefault();});rv.addEventListener('dragstart',e=>{if(!tbl(e))e.preventDefault();});
   const cp=(e,cut)=>{if(tbl(e))return;pgSync();const a=ta.selectionStart,z=ta.selectionEnd;if(z<=a)return;const tmp=document.createElement('div');tmp.append(getSelection().getRangeAt(0).cloneContents());e.clipboardData.setData('text/plain',rxScan(tmp,true).out);e.preventDefault();if(cut){const c=pgCut(ta.value,a,z);pgPut(c.v,c.a);}};
   rv.addEventListener('copy',e=>cp(e,false));rv.addEventListener('cut',e=>cp(e,true));
-  const skip=d=>{const s=getSelection(),n=s.anchorNode,o=s.anchorOffset;if(!s.isCollapsed||!n||n.nodeType!==3)return;if(d<0&&o>0&&n.data[o-1]===ZW&&o>1)s.collapse(n,o-1);else if(d>0&&n.data[o]===ZW)s.collapse(n,o+1);};
   rv.addEventListener('keydown',e=>{
     if(e.isComposing||e.keyCode===229||R.comp||tbl(e))return;const mod=e.ctrlKey||e.metaKey,key=e.key.toLowerCase();
     if(e.key==='Enter'&&!mod&&!e.altKey){e.preventDefault();pgSync();if(ta.selectionEnd>ta.selectionStart){const c=pgCut(ta.value,ta.selectionStart,ta.selectionEnd);pgPut(c.v,c.a);}pgEnter(e.shiftKey);return;}
@@ -8088,7 +8126,7 @@ function pgListen(E){
     if(mod&&!e.altKey&&/^[bu]$/.test(key)){e.preventDefault();pgSync();rxApply(ta,key==='b'?'textbf':'underline');return;}
     if(e.key==='Tab'&&!mod&&!e.altKey){e.preventDefault();pgSync();if(!pgLevel(e.shiftKey?-1:1))rxLine(ta,e.shiftKey?'out':'in');return;}
     if(!mod&&!e.altKey&&!e.shiftKey&&/^Arrow/.test(e.key)&&fmArrow(e.key)){e.preventDefault();return;}
-    if(!mod&&e.key==='ArrowLeft')skip(-1);else if(!mod&&e.key==='ArrowRight')skip(1);
+    if(!mod&&e.key==='ArrowLeft')zwSkip(-1,e.shiftKey);else if(!mod&&e.key==='ArrowRight')zwSkip(1,e.shiftKey);
   });
   rv.addEventListener('mousedown',e=>{
     if(e.button)return;const m=e.target.closest('.rtm');if(!m||tbl(e))return;
@@ -8126,7 +8164,7 @@ const fmBox=e=>{const s=[...e.querySelectorAll('svg')].map(x=>x.getBoundingClien
 /* 游標放到算式的前面（d<0）或後面（d>0） */
 function fmSide(m,d){
   const n=fmSib(m,d),t=n&&(n.nodeType===3?n:n.classList.contains('aft')?n.firstChild:null);
-  if(t&&t.nodeType===3)getSelection().collapse(t,d<0?t.data.length:0);
+  if(t&&t.nodeType===3){getSelection().collapse(t,d<0?t.data.length:0);zwSnap(PE.rv);}
   else{const p=m.parentNode,o=rxOff(PE.rv,p,[...p.childNodes].indexOf(m)+(d>0?1:0));PE.ta._ssr(o,o);pgSel(o,o);}
   pgSync();
 }
@@ -8220,7 +8258,7 @@ function fmRowHit(f,cx,cy,z){
 function fmNote(r){
   const m=(fmAll(PE.rv)[r.i]||document.body).closest('.pgv .rtm');if(!m||!fmIs(m))return false;const o=fmRows(m.dataset.raw);if(!o||r.n+1>=o.R.length)return false;
   const {id,k,rv}=PE,raw=m.dataset.raw,st=rxOff(rv,m.parentNode,[...m.parentNode.childNodes].indexOf(m)),paper=mgPaper();fmOff();
-  const e=h('div',{class:'ctx m fmn',contenteditable:'true',role:'textbox','aria-label':'兩行算式中間的說明',spellcheck:'false','data-hint':'輸入說明，按 Enter 放進去'},ZW);
+  const e=h('div',{class:'ctx m fmn',contenteditable:'true',role:'textbox','aria-label':'兩行算式中間的說明',spellcheck:'false','data-hint':'輸入說明，按 Enter 放進去'},ZW+ZW);
   const P=paper.getBoundingClientRect(),z=P.width/paper.offsetWidth||1,L=fmRowEl(fmAll(rv)[r.i]),B=L&&L[r.n+1]&&L.map(x=>x.getBoundingClientRect()),c=B&&L[r.n+1].querySelectorAll('[data-mml-node="mtd"]')[1],g=c&&c.getBoundingClientRect();
   e.style.left=(((g&&g.width?g.left:B?B[r.n+1].left:P.left)-P.left)/z).toFixed(1)+'px';e.style.top=(((B?(B[r.n].bottom+B[r.n+1].top)/2:P.top)-P.top)/z-12).toFixed(1)+'px';e.style.lineHeight='24px';
   let done=false,comp=false;
@@ -8378,11 +8416,11 @@ function ctFind(r){
   pgClose();return !!m&&r.v.slice(r.a,r.e)===m.dataset.raw;
 }
 /* 游標放進看不見的字後面 */
-const ctZw=e=>{const n=e.firstChild;if(n&&n.nodeType===3)getSelection().collapse(n,n.data.length);};
+const ctZw=e=>{const n=e.firstChild;if(n&&n.nodeType===3)getSelection().collapse(n,Math.min(1,n.data.length));};
 /* 點下去：暫時的輸入框 */
 function ctOpen(r){
   ctGhost(null);ctDrop();const paper=mgPaper();
-  const e=h('div',{class:'ctx a'+(r.al==='c'?'c':r.al==='r'?'r':'l')+(r.z==='M'?' m':''),contenteditable:'true',role:'textbox','aria-label':'從這裡開始打字（'+ctName(r)+'）',spellcheck:'false'},ZW);
+  const e=h('div',{class:'ctx a'+(r.al==='c'?'c':r.al==='r'?'r':'l')+(r.z==='M'?' m':''),contenteditable:'true',role:'textbox','aria-label':'從這裡開始打字（'+ctName(r)+'）',spellcheck:'false'},ZW+ZW);
   e.style.left=r.x.toFixed(1)+'px';e.style.top=r.y.toFixed(1)+'px';e.style.lineHeight=r.lh.toFixed(1)+'px';e.style.minHeight=r.lh.toFixed(1)+'px';
   CT.box=e;CT.at=r;let comp=false;paper.append(e);
   const go=()=>{const t=e.textContent.replace(ZWR,'');if(t)ctCommit(t);};
@@ -12233,10 +12271,11 @@ document.addEventListener('DOMContentLoaded',()=>{HIST.reset();AUTO.start();});
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-30 22:09:49';
-const HANDOUT_REV='122';
+const HANDOUT_BUILD='2026-12-30 22:16:58';
+const HANDOUT_REV='123';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '算式緊接著標點或文字時（例如「(40,30)，而船」），游標放在中間打注音，不會再只出得來第一個符號。',
   '「導覽」每一行寫成「第 5 頁」；還沒編譯或改過以後，頁碼是估計的，改在最上面用一行字說明，編譯後就會消失。導覽右邊的邊線可以左右拖，調整寬度，會記住；按兩下回到預設。',
   '點算式放好游標後用注音等輸入法打字，組字期間版面完全不動，避免有的輸入法只出得來第一個符號。',
   '整塊都是算式的地方也能插入文字：點一下算式，游標會放在前面或後面，可以直接打字；點兩下，或按旁邊的「∑ 編輯」，才會打開數學式編輯器。方向鍵、按著拖曳、Shift 選取都能經過算式。',
