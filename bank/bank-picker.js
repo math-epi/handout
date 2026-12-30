@@ -1,8 +1,8 @@
-/*! 掛載題庫（考卷、講義共用） v2.8.10　© math.epi
+/*! 掛載題庫（考卷、講義共用） v2.8.23　© math.epi
    這是建置產物，不要直接改。原始檔在 math-epi/exam-layout 的 staging-src/bank/，改完執行 node tools/build-bank.js。 */
 window.BankPicker=function(BANK_HOST){
 const {h,GD_ON,GD_API,GD_API_KEY,gdLoad,gdToken,gdFetch,gdErrText,gdPick}=BANK_HOST,DEMO='';
-document.head.append(h('style',{id:'bankCss'},"#bankDlg,#lockDlg,#cloudDlg{--b-ebf4f3:#ebf4f3;--b-ecf2f9:#ecf2f9;--b-eef0f4:#eef0f4;--b-f0eff7:#f0eff7;--b-f6f2ea:#f6f2ea;--b-f7eef0:#f7eef0;--b-f7f0ea:#f7f0ea;--b-fff4e0:#fff4e0;--b-ffffff:#ffffff;--t-1f2430:#1f2430}\nhtml.bkdark #bankDlg,html.bkdark #lockDlg,html.bkdark #cloudDlg{--b-ebf4f3:var(--soft);--b-ecf2f9:var(--soft);--b-eef0f4:var(--soft);--b-f0eff7:var(--soft);--b-f6f2ea:var(--soft);--b-f7eef0:var(--soft);--b-f7f0ea:var(--soft);--b-fff4e0:var(--soft);--b-ffffff:var(--panel);--t-1f2430:var(--ink)}\n/* 掛載題庫的視窗。深色標題列與底部列固定用自己的顏色；中間跟著工作台的淺色／深色。 */\n#bankDlg{--bk-deep:#0D1A33;--bk-deep2:#14284D;--bk-glow:#5CC8F2;--bk-on:#EAF2FF;--bk-dim:#9FB4D6;--bk-sel:#1F6FEB;--bk-tint:#EEF5FF;--bk-pane:#F3F6FB;--bk-card:#fff;\n  --bk-easy:#0B7F73;--bk-mid:#2160C4;--bk-hard:#B4400F;--bk-none:#667085}\nhtml.bkdark #bankDlg{--bk-sel:#6AA8FF;--bk-tint:#17294A;--bk-pane:#111927;--bk-card:#182234;--bk-easy:#4FD1BF;--bk-mid:#86B4FF;--bk-hard:#FFA06B;--bk-none:#A3AEC2}\n#bankDlg>div{display:flex;flex-direction:column;overflow:hidden!important;padding:0!important;height:100%;border-radius:14px!important;background:var(--bk-card)!important;color:var(--ink)!important;line-height:1.6!important;font-variant-numeric:tabular-nums}\n#bankDlg :focus-visible{outline:2px solid var(--bk-sel);outline-offset:2px}\n#bankDlg .bkhead :focus-visible,#bankDlg .bkfoot :focus-visible{outline-color:var(--bk-glow)}\n\n.bkhead,.bkfoot{flex:none;background:var(--bk-deep);color:var(--bk-on)}\n.bkhead{display:flex;align-items:center;gap:14px 28px;flex-wrap:wrap;padding:14px 20px;border-bottom:2px solid var(--bk-glow);\n  background:linear-gradient(90deg,var(--bk-deep) 30%,transparent),repeating-linear-gradient(0deg,rgba(159,180,214,.13) 0 1px,transparent 1px 14px),repeating-linear-gradient(90deg,rgba(159,180,214,.13) 0 1px,transparent 1px 14px),var(--bk-deep2)}\n.bkhead h2{margin:0;font-size:20px;line-height:1.2;font-weight:700;letter-spacing:.02em}\n.bkhead .bksafe{display:block;margin-top:3px;font-size:12.5px;font-weight:400;letter-spacing:0;color:var(--bk-dim)}\n.bkstats{display:flex;gap:24px;margin:0 auto 0 0}.bkstats div{display:flex;align-items:baseline;gap:7px}\n.bkstats dt{font-size:12.5px;color:var(--bk-dim)}.bkstats dd{margin:0;font-size:22px;line-height:1;font-weight:600}.bkstats .on dd{color:var(--bk-glow)}\n.bkhead .addrow{margin-left:auto}\n#bankDlg .bkghost{background:rgba(255,255,255,.07);border-color:rgba(159,180,214,.45);color:var(--bk-on)}#bankDlg .bkghost:hover{background:rgba(255,255,255,.16);border-color:var(--bk-glow)}\n#bankDlg .bkgo{background:var(--bk-glow);border-color:var(--bk-glow);color:#07162E;font-weight:700}#bankDlg .bkgo:hover{background:#86D8F7;border-color:#86D8F7}\n#bankDlg .btn:disabled{opacity:.42;cursor:default}\n#bankMsg{flex:none;padding:7px 20px;font-size:13px;background:var(--bk-tint);border-bottom:1px solid var(--line)}#bankMsg:empty{display:none}#bankMsg.bad{color:var(--danger);font-weight:500}\n\n.bkpanes{flex:1;min-height:0;display:grid;grid-template-columns:392px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}\n.bkpane{overflow:auto;min-width:0}.bkside{background:var(--bk-pane);border-right:1px solid var(--line);padding:16px 18px 20px}.bkmain{padding:0 20px 20px}\n.bkpanes.empty{grid-template-columns:minmax(0,1fr)}.bkpanes.empty .bkside{border:0;display:grid;place-items:center}\n#bankMounts{width:100%}.bkpanes.empty #bankMounts{width:min(520px,100%)}\n.bkdrop{width:min(520px,100%);padding:44px 28px;border:1.5px dashed var(--bk-sel);border-radius:14px;background:var(--bk-card);text-align:center}\n.bkdrop b{display:block;font-size:19px;margin-bottom:6px}.bkdrop p{margin:0 0 18px;color:var(--muted)}\n#bankDlg.over .bkpanes{box-shadow:inset 0 0 0 3px var(--bk-sel)}\n\n.bkh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:22px 0 8px;font-size:15px;font-weight:700}\n.bkmount{display:flex;gap:10px;align-items:center;padding:8px 10px 8px 12px;margin-bottom:6px;border:1px solid var(--line);border-radius:9px;background:var(--bk-card);font-size:13.5px;line-height:1.45}\n.bkmount>span:first-child{flex:1;min-width:0}.bkmount small{display:block;color:var(--muted);font-size:12.5px}\n#bankMounts:has(.bknetp){width:min(820px,100%)!important}\n.bknetp table{width:100%;border-collapse:separate;border-spacing:5px;table-layout:fixed}.bknetp th{font-size:14px;font-weight:600;padding:2px 4px}.bknetp th:first-child{width:128px;text-align:left}\n.bknetp th button{border:0;background:none;padding:6px 4px;border-radius:6px;font:inherit;color:inherit;text-align:left;cursor:pointer}.bknetp th button:hover{background:var(--bk-tint);color:var(--bk-sel)}.bknetp td{padding:0;vertical-align:top}.bknetp tbody th{vertical-align:top;padding-top:4px}\n.bknetc{display:flex;gap:8px;align-items:center;min-height:38px;padding:5px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bk-card);font-size:13.5px;line-height:1.35;cursor:pointer}.bknetc+.bknetc{margin-top:4px}\n.bknetc:hover{border-color:var(--bk-sel)}.bknetc:has(input:checked){border-color:var(--bk-sel);background:var(--bk-tint);box-shadow:inset 0 0 0 1px var(--bk-sel)}.bknetc input{width:16px;height:16px;flex:none;margin:0;accent-color:var(--bk-sel)}.bknetc small{display:block;font-size:12.5px;color:var(--muted)}\n.bknetgo{position:sticky;bottom:0;display:flex;justify-content:flex-end;gap:8px;margin-top:8px;padding:12px 0 14px;background:var(--bk-pane);box-shadow:0 20px 0 var(--bk-pane)}\n@media(max-width:640px){.bknetp th:first-child{width:84px}.bknetc{padding:5px 6px;gap:5px}}\n.bktree{max-height:380px;overflow:auto;border:1px solid var(--line);border-radius:9px;background:var(--bk-card);padding:4px 0}\n.bkunit label{display:flex;align-items:center;gap:9px;padding:6px 12px;cursor:pointer}.bkunit label:hover{background:var(--bk-tint)}\n.bkunit input,.bkcard .bkpick{accent-color:var(--bk-sel)}.bkunit input{width:16px;height:16px;flex:none;margin:0}\n.bkunits label{position:relative;padding-left:36px;font-size:14px}.bkunits span{flex:1;min-width:0}.bkunits em{font-style:normal;font-size:12.5px;color:var(--muted)}\n#bankScope .bkstep{margin-top:0}.bkstep .hint{font-weight:400}.bkstep>span:first-child{display:inline-flex;align-items:center;gap:8px;font-size:16px}.bkstep i{display:grid;place-items:center;width:23px;height:23px;border-radius:50%;background:var(--bk-sel);color:var(--bk-card);font-style:normal;font-size:13.5px}\n#bankMode2{margin-bottom:8px}.bkwhole{display:flex;align-items:center;gap:9px;padding:7px 12px;font-size:14px;cursor:pointer}.bkwhole input{width:16px;height:16px;margin:0;accent-color:var(--bk-sel)}\n.bkbook{border-top:1px solid var(--line)}.bkbook>summary{padding:8px 12px;cursor:pointer;font-size:15px}.bkbook>summary:hover{background:var(--bk-tint)}.bkbook>summary em{float:right;font-style:normal;font-size:12.5px;font-weight:600;color:var(--bk-sel)}.bkbook[open]>summary{background:var(--bk-pane)}\n.bkmount label{display:flex;align-items:center;gap:10px;flex:1;min-width:0}.bkmount label:has(input){cursor:pointer}.bkmount label>span{min-width:0}.bkmount label input{width:17px;height:17px;flex:none;margin:0;accent-color:var(--bk-sel)}.bkmount strong{color:var(--bk-sel)}.bkmount.on{border-color:var(--bk-sel);background:var(--bk-tint)}\n.bkout{margin:8px 0;font-size:13.5px}.bkout summary{padding:4px 2px;cursor:pointer;color:var(--muted)}.bkout .bkmount{opacity:.75}\n.bkask{margin:12vh auto 0;max-width:420px;text-align:center}.bkask b{font-size:19px}.bkask p{color:var(--muted)}\n.bkseg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;background:var(--bk-card);padding:2px;gap:2px}\n.bkseg button{border:0;background:none;border-radius:6px;padding:4px 11px;font-size:13px;color:var(--muted)}.bkseg button:hover{background:var(--bk-tint);color:var(--ink)}\n.bkseg button[aria-pressed=true],.bkseg button[aria-checked=true]{background:var(--accent);color:var(--accent-ink);font-weight:600}\n#bankVariant{display:flex;margin-top:10px}#bankVariant button{flex:1;white-space:nowrap}\n\n.bktab{width:100%;border-collapse:separate;border-spacing:4px;margin:0 -4px;width:calc(100% + 8px)}.bktab th{font-size:13px;font-weight:600;padding:2px;text-align:center;white-space:nowrap}.bktab tr>th:first-child{text-align:left}\n.bktab td{padding:0;text-align:center}.bkcell{display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;background:var(--bk-card);overflow:hidden}\n.bkcell input{flex:1;width:100%;min-width:0;border:0;background:none;padding:6px 2px 6px 8px;text-align:right;font-size:16px;font-weight:600;-moz-appearance:textfield}.bkcell input::-webkit-inner-spin-button{display:none}\n.bkcell input::placeholder{color:var(--muted);opacity:.55;font-weight:400}.bkcell span{padding-right:8px;font-size:12.5px;color:var(--muted);white-space:nowrap}\n.bktab td{vertical-align:top}.bktab .lv0{color:var(--bk-easy)}.bktab .lv1{color:var(--bk-mid)}.bktab .lv2{color:var(--bk-hard)}.bktab .sum{vertical-align:middle;padding:2px;font-size:14px;font-weight:700}.bktab td>small{display:block;font-size:12.5px;font-weight:700;color:var(--bk-hard)}\n.bktab .bkcell.none{padding:0}.bktab .bkcell input{padding-left:4px}.bktab .bkcell span{padding-right:5px}.bkcell.lack{border-color:var(--bk-hard);box-shadow:inset 0 0 0 1px var(--bk-hard)}.bklack{color:var(--bk-hard)}.bklack:empty{display:none}\n.bkcell.on{border-color:var(--bk-sel);background:var(--bk-tint);box-shadow:inset 0 0 0 1px var(--bk-sel)}.bkcell.none{justify-content:center;padding:6px;color:var(--muted);background:none;border-style:dashed}\n.bkacts{display:grid;gap:8px;margin-top:12px}.bkacts .btn{justify-content:center;padding:9px 12px}\n\n.bkfull{display:flex}.bkfull button{flex:1;white-space:nowrap}\n.bksub{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:16px 0 7px;font-size:13.5px;font-weight:600}.bksub .hint{font-weight:400}\n.bkrows{display:grid;gap:5px}.bkrows label{display:flex;align-items:center;gap:10px;font-size:14px}.bkrows label>span{flex:1;min-width:0}.bkrows .bkcell{flex:none;width:118px}\n.bkname{display:flex;gap:8px;align-items:baseline}.bkname b{flex:none;min-width:28px;color:var(--bk-sel)}.bkname>span{min-width:0}\n.bkspread{margin-top:8px;max-height:236px;overflow:auto;border:1px solid var(--line);border-radius:9px;background:var(--bk-card);padding:7px 12px}.bkspread .bkcell{width:58px}.bkspread em{flex:none;min-width:42px;text-align:right;font-style:normal;font-weight:600}.bkspread em.zero{font-weight:400;color:var(--muted)}\n.bkbars{display:flex;gap:2px;height:6px;margin:9px 0}.bkbars i{border-radius:2px;min-width:0;transition:flex .15s}\n.bkratio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.bkratio label{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:2px 7px}.bkratio b{color:var(--c)}.bkratio small{grid-column:2;min-height:1.5em;text-align:right;font-size:12.5px;color:var(--muted)}\n#bankRatioSum{margin:4px 0 0;color:var(--bk-hard);font-weight:500}#bankRatioSum:empty{display:none}\n.bkdist{margin-top:12px;padding:10px 14px;border:1px solid var(--line);border-radius:11px;background:var(--bk-pane);font-size:13.5px}.bkdist summary{font-weight:700;cursor:pointer}\n.bkdist table{width:100%;max-width:640px;margin-top:6px;border-collapse:collapse}.bkdist th,.bkdist td{padding:4px 8px;border-top:1px solid var(--line);text-align:right;font-weight:400}.bkdist th:first-child{text-align:left}.bkdist tr:first-child>*{border-top:0;font-weight:600}.bkdist td:last-child,.bkdist .sum>*{font-weight:700}.bkdist .pct>*{color:var(--muted);font-weight:400}.bkdist th[colspan]{padding-top:12px;font-weight:600}.bkdist p{margin:8px 0 0}\n\n#bankFilters{position:sticky;top:0;z-index:2;background:var(--bk-card);padding:14px 0 10px;border-bottom:1px solid var(--line)}\n.bkbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}.bkbar+.bkbar{margin-top:10px}.bkbar>span{display:inline-flex;align-items:center;gap:8px}.bklab{font-size:13px;color:var(--muted)}\n#bankText{flex:1;min-width:200px;border:1px solid var(--line);border-radius:8px;background:var(--bk-pane);padding:7px 12px;font-size:14.5px}\n.bksw{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer}\n.bksw input{appearance:none;width:34px;height:20px;margin:0;border-radius:10px;background:var(--bk-none);position:relative;cursor:pointer;transition:background .15s}.bksw input::after{content:'';position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .15s}\n.bksw input:checked{background:var(--bk-sel)}.bksw input:checked::after{transform:translateX(14px)}\n.bkcount{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:46px}\n\n.bkcard{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 14px;border:1px solid var(--line);border-radius:11px;background:var(--bk-card);padding:13px 16px 15px;margin-bottom:10px;cursor:pointer;transition:border-color .12s,box-shadow .12s}\n.bkcard:hover{border-color:var(--bk-sel)}.bkcard:has(.bkpick:checked){border-color:var(--bk-sel);background:var(--bk-tint);box-shadow:0 0 0 1px var(--bk-sel)}\n.bkcard.used{cursor:default;border-style:dashed;border-color:var(--line)}.bkcard.used .bkbody{opacity:.55}\n.bkcard .bkpick{width:20px;height:20px;margin:2px 0 0}\n.bkmeta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-bottom:8px;font-size:13px;color:var(--muted)}.bkmeta .btn{margin-left:auto}\n.bktype{padding:1px 9px;border-radius:5px;background:var(--tt);color:var(--tc);font-weight:600}html.bkdark .bktype{color:var(--tl)}\n.bklv{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--c)}.bklv i{display:inline-flex;gap:2px}.bklv i b{width:5px;height:12px;border-radius:1px;background:currentColor;opacity:.22}.bklv i b.f{opacity:1}\n.bkstat{border:1px solid var(--line);border-radius:4px;padding:0 6px}.bkstat b{display:inline-block;font-weight:600;color:var(--ink)}\n.bkin{color:var(--ok);font-weight:600}.bktwin{border:1px solid var(--line);border-radius:4px;padding:0 6px}\n.bkbody{overflow-wrap:anywhere;overflow-x:auto;font-size:15.5px;line-height:1.75}\n.bkfig{text-align:center;margin:8px 0}html.bkdark .bkfig{background:#fff;color:#111;border-radius:8px;padding:8px}.bkfig .pvtbl mjx-container svg{max-width:none!important}\n.bkopts{display:flex;flex-wrap:wrap;gap:6px 28px;margin-top:6px}.bkopt{display:flex;gap:6px;align-items:baseline}.bkopt>span:first-child{color:var(--muted)}\n.bksol{margin-top:12px;padding:10px 14px;border-radius:8px;background:var(--bk-pane);font-size:14.5px}.bkans{display:inline-flex;gap:8px;font-weight:700;color:var(--danger)}\n.bkblank{display:inline-block;width:5em;border-bottom:1px solid currentColor}\n\n.bkfoot{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:12px 20px}\n#bankMix{flex:1;min-width:220px;font-size:13px;color:var(--bk-dim)}#bankMix .bkmix{display:flex;gap:2px;height:6px;margin-bottom:6px;max-width:560px}#bankMix .bkmix i{border-radius:2px;background:var(--c)}\n#bankMix .bkkey{display:flex;flex-wrap:wrap;gap:2px 16px}#bankMix .bkkey span{display:inline-flex;align-items:center;gap:6px;color:var(--bk-on)}#bankMix .bkkey span::before{content:'';width:8px;height:8px;border-radius:2px;background:var(--c)}\n.bkfoot .btn{padding:9px 18px}\n@media(max-width:900px){.bkpanes,.bkpanes.empty{display:block;overflow:auto}.bkpane{overflow:visible}.bkside{border-right:0;border-bottom:1px solid var(--line)}#bankFilters{position:static}.bkstats{order:3;width:100%}.bkhead h2{flex:1}}\n@media(prefers-reduced-motion:reduce){.bkcard,.bksw input,.bksw input::after,.bkbars i{transition:none}}\n.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:90;background:#1B2230;color:#fff;border-radius:10px;padding:8px 12px;display:flex;gap:10px;align-items:center;font-size:13.5px;max-width:92vw;box-shadow:0 8px 24px rgba(0,0,0,.35)}\n.addrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}\n"));
+document.head.append(h('style',{id:'bankCss'},"#bankDlg,#lockDlg,#cloudDlg,#seenDlg{--b-ebf4f3:#ebf4f3;--b-ecf2f9:#ecf2f9;--b-eef0f4:#eef0f4;--b-f0eff7:#f0eff7;--b-f6f2ea:#f6f2ea;--b-f7eef0:#f7eef0;--b-f7f0ea:#f7f0ea;--b-fff4e0:#fff4e0;--b-ffffff:#ffffff;--t-1f2430:#1f2430}\nhtml.bkdark #bankDlg,html.bkdark #lockDlg,html.bkdark #cloudDlg,html.bkdark #seenDlg{--b-ebf4f3:var(--soft);--b-ecf2f9:var(--soft);--b-eef0f4:var(--soft);--b-f0eff7:var(--soft);--b-f6f2ea:var(--soft);--b-f7eef0:var(--soft);--b-f7f0ea:var(--soft);--b-fff4e0:var(--soft);--b-ffffff:var(--panel);--t-1f2430:var(--ink)}\n/* 掛載題庫的視窗。深色標題列與底部列固定用自己的顏色；中間跟著工作台的淺色／深色。 */\n#bankDlg,#mkDlg{--bk-deep:#0D1A33;--bk-deep2:#14284D;--bk-glow:#5CC8F2;--bk-on:#EAF2FF;--bk-dim:#9FB4D6;--bk-sel:#1F6FEB;--bk-tint:#EEF5FF;--bk-pane:#F3F6FB;--bk-card:#fff;\n  --bk-easy:#0B7F73;--bk-mid:#2160C4;--bk-hard:#B4400F;--bk-none:#667085}\nhtml.bkdark #bankDlg,html.bkdark #mkDlg{--bk-sel:#6AA8FF;--bk-tint:#17294A;--bk-pane:#111927;--bk-card:#182234;--bk-easy:#4FD1BF;--bk-mid:#86B4FF;--bk-hard:#FFA06B;--bk-none:#A3AEC2}\n#bankDlg>div{display:flex;flex-direction:column;overflow:hidden!important;padding:0!important;height:100%;border-radius:14px!important;background:var(--bk-card)!important;color:var(--ink)!important;line-height:1.6!important;font-variant-numeric:tabular-nums}\n#bankDlg :focus-visible{outline:2px solid var(--bk-sel);outline-offset:2px}\n#bankDlg .bkhead :focus-visible,#bankDlg .bkfoot :focus-visible{outline-color:var(--bk-glow)}\n\n.bkhead,.bkfoot{flex:none;background:var(--bk-deep);color:var(--bk-on)}\n.bkhead{display:flex;align-items:center;gap:14px 28px;flex-wrap:wrap;padding:14px 20px;border-bottom:2px solid var(--bk-glow);\n  background:linear-gradient(90deg,var(--bk-deep) 30%,transparent),repeating-linear-gradient(0deg,rgba(159,180,214,.13) 0 1px,transparent 1px 14px),repeating-linear-gradient(90deg,rgba(159,180,214,.13) 0 1px,transparent 1px 14px),var(--bk-deep2)}\n.bkhead h2{margin:0;font-size:20px;line-height:1.2;font-weight:700;letter-spacing:.02em}\n.bkhead .bksafe{display:block;margin-top:3px;font-size:12.5px;font-weight:400;letter-spacing:0;color:var(--bk-dim)}\n.bkstats{display:flex;gap:24px;margin:0 auto 0 0}.bkstats div{display:flex;align-items:baseline;gap:7px}\n.bkstats dt{font-size:12.5px;color:var(--bk-dim)}.bkstats dd{margin:0;font-size:22px;line-height:1;font-weight:600}.bkstats .on dd{color:var(--bk-glow)}\n.bkhead .addrow{margin-left:auto}\n#bankDlg .bkghost{background:rgba(255,255,255,.07);border-color:rgba(159,180,214,.45);color:var(--bk-on)}#bankDlg .bkghost:hover{background:rgba(255,255,255,.16);border-color:var(--bk-glow)}\n#bankDlg .bkgo{background:var(--bk-glow);border-color:var(--bk-glow);color:#07162E;font-weight:700}#bankDlg .bkgo:hover{background:#86D8F7;border-color:#86D8F7}\n#bankDlg .btn:disabled{opacity:.42;cursor:default}\n#bankMsg{flex:none;padding:7px 20px;font-size:13px;background:var(--bk-tint);border-bottom:1px solid var(--line)}#bankMsg:empty{display:none}#bankMsg.bad{color:var(--danger);font-weight:500}\n\n.bkpanes{flex:1;min-height:0;display:grid;grid-template-columns:392px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}\n.bkpane{overflow:auto;min-width:0}.bkside{background:var(--bk-pane);border-right:1px solid var(--line);padding:16px 18px 20px}.bkmain{padding:0 20px 20px}\n.bkpanes.empty{grid-template-columns:minmax(0,1fr)}.bkpanes.empty .bkside{border:0;display:grid;place-items:center}\n#bankMounts{width:100%}.bkpanes.empty #bankMounts{width:min(520px,100%)}\n.bkdrop{width:min(520px,100%);padding:44px 28px;border:1.5px dashed var(--bk-sel);border-radius:14px;background:var(--bk-card);text-align:center}\n.bkdrop b{display:block;font-size:19px;margin-bottom:6px}.bkdrop p{margin:0 0 18px;color:var(--muted)}\n#bankDlg.over .bkpanes{box-shadow:inset 0 0 0 3px var(--bk-sel)}\n\n.bkh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:22px 0 8px;font-size:15px;font-weight:700}\n.bkmount{display:flex;gap:10px;align-items:center;padding:8px 10px 8px 12px;margin-bottom:6px;border:1px solid var(--line);border-radius:9px;background:var(--bk-card);font-size:13.5px;line-height:1.45}\n.bkmount>span:first-child{flex:1;min-width:0}.bkmount small{display:block;color:var(--muted);font-size:12.5px}\n#bankMounts:has(.bknetp){width:min(820px,100%)!important}\n.bknetp table{width:100%;border-collapse:separate;border-spacing:5px;table-layout:fixed}.bknetp th{font-size:14px;font-weight:600;padding:2px 4px}.bknetp th:first-child{width:128px;text-align:left}\n.bknetp th button{border:0;background:none;padding:6px 4px;border-radius:6px;font:inherit;color:inherit;text-align:left;cursor:pointer}.bknetp th button:hover{background:var(--bk-tint);color:var(--bk-sel)}.bknetp td{padding:0;vertical-align:top}.bknetp tbody th{vertical-align:top;padding-top:4px}\n.bknetc{display:flex;gap:8px;align-items:center;min-height:38px;padding:5px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bk-card);font-size:13.5px;line-height:1.35;cursor:pointer}.bknetc+.bknetc{margin-top:4px}\n.bknetc:hover{border-color:var(--bk-sel)}.bknetc:has(input:checked){border-color:var(--bk-sel);background:var(--bk-tint);box-shadow:inset 0 0 0 1px var(--bk-sel)}.bknetc input{width:16px;height:16px;flex:none;margin:0;accent-color:var(--bk-sel)}.bknetc small{display:block;font-size:12.5px;color:var(--muted)}\n.bknetgo{position:sticky;bottom:0;display:flex;justify-content:flex-end;gap:8px;margin-top:8px;padding:12px 0 14px;background:var(--bk-pane);box-shadow:0 20px 0 var(--bk-pane)}\n@media(max-width:640px){.bknetp th:first-child{width:84px}.bknetc{padding:5px 6px;gap:5px}}\n.bktree{max-height:380px;overflow:auto;border:1px solid var(--line);border-radius:9px;background:var(--bk-card);padding:4px 0}\n.bkunit label{display:flex;align-items:center;gap:9px;padding:6px 12px;cursor:pointer}.bkunit label:hover{background:var(--bk-tint)}\n.bkunit input,.bkcard .bkpick{accent-color:var(--bk-sel)}.bkunit input{width:16px;height:16px;flex:none;margin:0}\n.bkunits label{position:relative;padding-left:36px;font-size:14px}.bkunits span{flex:1;min-width:0}.bkunits em{font-style:normal;font-size:12.5px;color:var(--muted)}\n#bankPresets:not(:empty){margin:0 0 20px;padding:12px;border:1px solid var(--line);border-radius:9px;background:var(--bk-card)}#bankPresets .bkh{margin:0 0 8px}#bankPresets .hint{font-weight:400}\n.bkpre{display:grid;gap:6px;max-height:236px;overflow:auto;margin-bottom:10px}.bkpre button{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bk-card);padding:7px 12px;text-align:left;font-size:14px;color:var(--ink)}.bkpre b{font-weight:600}.bkpre small{font-size:12.5px;color:var(--muted)}.bkpre button:hover{border-color:var(--bk-sel)}.bkpre button[aria-pressed=true]{border-color:var(--bk-sel);background:var(--bk-tint);box-shadow:inset 0 0 0 1px var(--bk-sel)}.bkpre button[aria-pressed=true] b{color:var(--bk-sel)}\n#bankPreGo{display:flex;width:100%;justify-content:center;margin-top:10px;padding:8px}.bkpref{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.bkpref input{flex:1 1 100%;min-width:0;padding:6px 9px;font-size:14px}\n#bankScope .bkstep{margin-top:0}.bkstep .hint{font-weight:400}.bkstep>span:first-child{display:inline-flex;align-items:center;gap:8px;font-size:16px}.bkstep i{display:grid;place-items:center;width:23px;height:23px;border-radius:50%;background:var(--bk-sel);color:var(--bk-card);font-style:normal;font-size:13.5px}\n#bankMode2{margin-bottom:8px}.bkwhole{display:flex;align-items:center;gap:9px;padding:7px 12px;font-size:14px;cursor:pointer}.bkwhole input{width:16px;height:16px;margin:0;accent-color:var(--bk-sel)}\n.bkbook{border-top:1px solid var(--line)}.bkbook>summary{padding:8px 12px;cursor:pointer;font-size:15px}.bkbook>summary:hover{background:var(--bk-tint)}.bkbook>summary em{float:right;font-style:normal;font-size:12.5px;font-weight:600;color:var(--bk-sel)}.bkbook[open]>summary{background:var(--bk-pane)}\n.bksrc>summary{display:flex;align-items:center;gap:9px}.bksrc>summary::after{content:'';flex:none;width:7px;height:7px;margin:0 3px;border:solid var(--muted);border-width:0 1.5px 1.5px 0;transform:rotate(-45deg)}.bksrc[open]>summary::after{transform:rotate(45deg)}\n.bksrc summary b{flex:1;font-weight:600}.bksrc input{width:16px;height:16px;flex:none;margin:0;accent-color:var(--bk-sel)}#bankSrc .bksrc em{float:none;font-style:normal;font-size:12.5px;font-weight:400;color:var(--muted)}\n.bksrcp{padding:4px 0 6px}.bksrcp+.bksrcp{border-top:1px dashed var(--line)}.bksrcp>b{display:block;padding:4px 12px 0 37px;font-size:13px;color:var(--bk-sel)}.bksrcp label{display:flex;align-items:center;gap:9px;padding:5px 12px 5px 37px;font-size:14px;cursor:pointer}.bksrcp label:hover{background:var(--bk-tint)}.bksrcp label>span{flex:1;min-width:0}.bksrcp .zero{opacity:.55}\n#bankSrc .bktree{max-height:470px}#bankSrcSum{display:block;margin:-2px 0 8px}#bankSrc p{margin:8px 0 0}\n.bkmount label{display:flex;align-items:center;gap:10px;flex:1;min-width:0}.bkmount label:has(input){cursor:pointer}.bkmount label>span{min-width:0}.bkmount label input{width:17px;height:17px;flex:none;margin:0;accent-color:var(--bk-sel)}.bkmount strong{color:var(--bk-sel)}.bkmount.on{border-color:var(--bk-sel);background:var(--bk-tint)}\n.bkavoid{margin:0 0 12px;padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bk-card);font-size:14px}.bkavoid label{display:flex;align-items:center;gap:9px;padding:3px 0;cursor:pointer}.bkavoid label+label{padding-left:25px;font-size:13.5px}.bkavoid label:has(:disabled){opacity:.5;cursor:default}.bkavoid span{flex:1}.bkavoid em{font-style:normal;font-size:12.5px;color:var(--muted)}.bkavoid input{width:16px;height:16px;margin:0;accent-color:var(--bk-sel)}.bkavoid .btn{margin-top:6px}.bkavoid p{margin:0}\n.bkseen{border:1px solid currentColor;border-radius:4px;padding:0 6px;color:var(--bk-hard);font-weight:600}.bkseen.kin{color:var(--muted);font-weight:400}.bkseenl .bkseenw{display:block}.bkseenl .btn{flex:none}.bkseenl{max-height:46vh;overflow:auto}\n.bkout{margin:8px 0;font-size:13.5px}.bkout summary{padding:4px 2px;cursor:pointer;color:var(--muted)}.bkout .bkmount{opacity:.75}\n.bkask{margin:12vh auto 0;max-width:420px;text-align:center}.bkask b{font-size:19px}.bkask p{color:var(--muted)}\n.bkseg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;background:var(--bk-card);padding:2px;gap:2px}\n.bkseg button{border:0;background:none;border-radius:6px;padding:4px 11px;font-size:13px;color:var(--muted)}.bkseg button:hover{background:var(--bk-tint);color:var(--ink)}\n.bkseg button[aria-pressed=true],.bkseg button[aria-checked=true]{background:var(--accent);color:var(--accent-ink);font-weight:600}\n#bankVariant{display:flex;margin-top:10px}#bankVariant button{flex:1;white-space:nowrap}\n\n.bktab{width:100%;border-collapse:separate;border-spacing:4px;margin:0 -4px;width:calc(100% + 8px)}.bktab th{font-size:13px;font-weight:600;padding:2px;text-align:center;white-space:nowrap}.bktab tr>th:first-child{text-align:left}\n.bktab td{padding:0;text-align:center}.bkcell{display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;background:var(--bk-card);overflow:hidden}\n.bkcell input{flex:1;width:100%;min-width:0;border:0;background:none;padding:6px 2px 6px 8px;text-align:right;font-size:16px;font-weight:600;-moz-appearance:textfield}.bkcell input::-webkit-inner-spin-button{display:none}\n.bkcell input::placeholder{color:var(--muted);opacity:.55;font-weight:400}.bkcell span{padding-right:8px;font-size:12.5px;color:var(--muted);white-space:nowrap}\n.bktab td{vertical-align:top}.bktab .lv0{color:var(--bk-easy)}.bktab .lv1{color:var(--bk-mid)}.bktab .lv2{color:var(--bk-hard)}.bktab .sum{vertical-align:middle;padding:2px;font-size:14px;font-weight:700}.bktab td>small{display:block;font-size:12.5px;font-weight:700;color:var(--bk-hard)}\n.bktab .bkcell.none{padding:0}.bktab .bkcell input{padding-left:4px}.bktab .bkcell span{padding-right:5px}.bkcell.lack{border-color:var(--bk-hard);box-shadow:inset 0 0 0 1px var(--bk-hard)}.bklack{color:var(--bk-hard)}.bklack:empty{display:none}\n.bkcell.on{border-color:var(--bk-sel);background:var(--bk-tint);box-shadow:inset 0 0 0 1px var(--bk-sel)}.bkcell.none{justify-content:center;padding:6px;color:var(--muted);background:none;border-style:dashed}\n.bkacts{display:grid;gap:8px;margin-top:12px}.bkacts .btn{justify-content:center;padding:9px 12px}\n\n.bkfull{display:flex}.bkfull button{flex:1;white-space:nowrap}\n.bksub{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:16px 0 7px;font-size:13.5px;font-weight:600}.bksub .hint{font-weight:400}\n.bkrows{display:grid;gap:5px}.bkrows label{display:flex;align-items:center;gap:10px;font-size:14px}.bkrows label>span{flex:1;min-width:0}.bkrows .bkcell{flex:none;width:118px}\n.bkname{display:flex;gap:8px;align-items:baseline}.bkname b{flex:none;min-width:28px;color:var(--bk-sel)}.bkname>span{min-width:0}\n.bkspread{margin-top:8px;max-height:236px;overflow:auto;border:1px solid var(--line);border-radius:9px;background:var(--bk-card);padding:7px 12px}.bkspread .bkcell{width:58px}.bkspread em{flex:none;min-width:42px;text-align:right;font-style:normal;font-weight:600}.bkspread em.zero{font-weight:400;color:var(--muted)}\n.bkbars{display:flex;gap:2px;height:6px;margin:9px 0}.bkbars i{border-radius:2px;min-width:0;transition:flex .15s}\n.bkratio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.bkratio label{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:2px 7px}.bkratio b{color:var(--c)}.bkratio small{grid-column:2;min-height:1.5em;text-align:right;font-size:12.5px;color:var(--muted)}\n#bankRatioSum{margin:4px 0 0;color:var(--bk-hard);font-weight:500}#bankRatioSum:empty{display:none}\n.bkdist{margin-top:12px;padding:10px 14px;border:1px solid var(--line);border-radius:11px;background:var(--bk-pane);font-size:13.5px}.bkdist summary{font-weight:700;cursor:pointer}\n.bkdist table{width:100%;max-width:640px;margin-top:6px;border-collapse:collapse}.bkdist th,.bkdist td{padding:4px 8px;border-top:1px solid var(--line);text-align:right;font-weight:400}.bkdist th:first-child{text-align:left}.bkdist tr:first-child>*{border-top:0;font-weight:600}.bkdist td:last-child,.bkdist .sum>*{font-weight:700}.bkdist .pct>*{color:var(--muted);font-weight:400}.bkdist th[colspan]{padding-top:12px;font-weight:600}.bkdist p{margin:8px 0 0}\n\n#bankFilters{position:sticky;top:0;z-index:2;background:var(--bk-card);padding:14px 0 10px;border-bottom:1px solid var(--line)}\n.bkbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}.bkbar+.bkbar{margin-top:10px}.bkbar>span{display:inline-flex;align-items:center;gap:8px}.bklab{font-size:13px;color:var(--muted)}\n#bankText{flex:1;min-width:200px;border:1px solid var(--line);border-radius:8px;background:var(--bk-pane);padding:7px 12px;font-size:14.5px}\n.bksw{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer}\n.bksw input{appearance:none;width:34px;height:20px;margin:0;border-radius:10px;background:var(--bk-none);position:relative;cursor:pointer;transition:background .15s}.bksw input::after{content:'';position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .15s}\n.bksw input:checked{background:var(--bk-sel)}.bksw input:checked::after{transform:translateX(14px)}\n.bkcount{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:46px}\n\n.bkcard{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 14px;border:1px solid var(--line);border-radius:11px;background:var(--bk-card);padding:13px 16px 15px;margin-bottom:10px;cursor:pointer;transition:border-color .12s,box-shadow .12s}\n.bkcard:hover{border-color:var(--bk-sel)}.bkcard:has(.bkpick:checked){border-color:var(--bk-sel);background:var(--bk-tint);box-shadow:0 0 0 1px var(--bk-sel)}\n.bkcard.used{cursor:default;border-style:dashed;border-color:var(--line)}.bkcard.used .bkbody{opacity:.55}\n.bkcard .bkpick{width:20px;height:20px;margin:2px 0 0}\n.bkmeta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-bottom:8px;font-size:13px;color:var(--muted)}.bkmeta .btn{margin-left:auto}\n.bktype{padding:1px 9px;border-radius:5px;background:var(--tt);color:var(--tc);font-weight:600}html.bkdark .bktype{color:var(--tl)}\n.bklv{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--c)}.bklv i{display:inline-flex;gap:2px}.bklv i b{width:5px;height:12px;border-radius:1px;background:currentColor;opacity:.22}.bklv i b.f{opacity:1}\n.bkstat{border:1px solid var(--line);border-radius:4px;padding:0 6px}.bkstat b{display:inline-block;font-weight:600;color:var(--ink)}\n.bkin{color:var(--ok);font-weight:600}.bktwin{border:1px solid var(--line);border-radius:4px;padding:0 6px}\n.bkbody{overflow-wrap:anywhere;overflow-x:auto;padding-bottom:7px;font-size:15.5px;line-height:1.75}\n.bkfig{text-align:center;margin:8px 0}html.bkdark .bkfig{background:#fff;color:#111;border-radius:8px;padding:8px}.bkfig .pvtbl mjx-container svg{max-width:none!important}\n.bkopts{display:flex;flex-wrap:wrap;gap:6px 28px;margin-top:6px}.bkopt{display:flex;gap:6px;align-items:baseline}.bkopt>span:first-child{color:var(--muted)}\n.bksol{margin-top:12px;padding:10px 14px;border-radius:8px;background:var(--bk-pane);font-size:14.5px}.bkans{display:inline-flex;gap:8px;font-weight:700;color:var(--danger)}\n.bkblank{display:inline-block;width:5em;border-bottom:1px solid currentColor}\n\n.bkfoot{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:12px 20px}\n#bankMix{flex:1;min-width:220px;font-size:13px;color:var(--bk-dim)}#bankMix .bkmix{display:flex;gap:2px;height:6px;margin-bottom:6px;max-width:560px}#bankMix .bkmix i{border-radius:2px;background:var(--c)}\n#bankMix .bkkey{display:flex;flex-wrap:wrap;gap:2px 16px}#bankMix .bkkey span{display:inline-flex;align-items:center;gap:6px;color:var(--bk-on)}#bankMix .bkkey span::before{content:'';width:8px;height:8px;border-radius:2px;background:var(--c)}\n.bkfoot .btn{padding:9px 18px}\n@media(max-width:900px){.bkpanes,.bkpanes.empty{display:block;overflow:auto}.bkpane{overflow:visible}.bkside{border-right:0;border-bottom:1px solid var(--line)}#bankFilters{position:static}.bkstats{order:3;width:100%}.bkhead h2{flex:1}}\n@media(prefers-reduced-motion:reduce){.bkcard,.bksw input,.bksw input::after,.bkbars i{transition:none}}\n/* 出補考卷（makeup.js，只有考卷工作台） */\n#mkDlg>div{display:flex;flex-direction:column;overflow:hidden!important;height:100%;padding:0!important}#mkDlg p{margin:0}\n.mkhd,.mkft{flex:none;display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:12px 20px}.mkhd b{font-size:18px}.mkhd label,.mkft .hint{margin-right:auto}.mkhd label{margin:0 0 0 auto;font-size:14px;cursor:pointer}.mkft{border-top:1px solid var(--line)}\n#mkSum{padding:8px 20px 10px;font-size:13.5px;font-weight:600}.mkl{flex:1;overflow:auto;padding:12px 20px;background:var(--bk-pane);border-top:1px solid var(--line)}\n.mkr{display:grid;grid-template-columns:1fr 1fr;margin-bottom:10px;border:1px solid var(--line);border-radius:10px;background:var(--bk-card);overflow:hidden}.mkr>div{min-width:0;padding:10px 14px}.mkr>div+div{border-left:1px solid var(--line)}.mkr[data-how=keep]>div+div{background:var(--bk-pane)}\n.mkr .bkmeta{align-items:center}.mklv{flex:none;display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:0 20px;min-height:36px;font-size:14px}.mklv input{width:56px;padding:4px 6px;text-align:right}.mklv .bkseg button{white-space:nowrap}.mkact select{width:auto;padding:3px 6px;font-size:13px}.mkact{margin-left:auto;display:flex;gap:6px}\n.mkhow{border-radius:5px;padding:1px 8px;font-weight:600;background:var(--bk-tint);color:var(--bk-sel)}.mkhow.kin{color:var(--bk-easy)}.mkhow.near{color:var(--bk-hard)}.mkhow.keep{color:var(--bk-none)}\n@media(max-width:760px){.mkr{grid-template-columns:1fr}.mkr>div+div{border-left:0;border-top:1px solid var(--line)}}\n.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:90;background:#1B2230;color:#fff;border-radius:10px;padding:8px 12px;display:flex;gap:10px;align-items:center;font-size:13.5px;max-width:92vw;box-shadow:0 8px 24px rgba(0,0,0,.35)}\n.addrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}\n"));
 function modalBox(id,label,onClose,kids,width){
   const from=document.activeElement;
   const close=()=>{ov.remove();document.removeEventListener('keydown',key,true);if(from&&from.isConnected)from.focus({preventScroll:true});if(onClose)onClose();};
@@ -364,7 +364,7 @@ function netPicker(done,cancel){
 }
 /** 打開或收起一份題庫。打開時只下載目錄（單元、題型、難度），沒有題目內容。 */
 async function netBook(b,on){
-  if(on&&!b.items)b.items=(await netCall({op:'index',book:b.id})).rows.map(([hash,id,course,chapter,section,unit,level,type,variant,publisher,family,sig,units])=>({key:b.key+'/'+id,net:b.id+'/'+hash,stub:true,id,stem:'',locked:true,publisher,course,chapter,section,unit,units:bankUnits(units),level,type,variant,variantName:'',family,sig,source:'',options:[],answer:'',solution:'',figures:[],solutionFigures:[],optionFigures:[],table:null}));
+  if(on&&!b.items)b.items=(await netCall({op:'index',book:b.id})).rows.map(([hash,id,course,chapter,section,unit,level,type,variant,publisher,family,sig,units,source])=>({key:b.key+'/'+id,net:b.id+'/'+hash,stub:true,id,stem:'',locked:true,publisher,course,chapter,section,unit,units:bankUnits(units),level,type,variant,variantName:'',family,sig,source:source||'',noSrc:source===undefined,options:[],answer:'',solution:'',figures:[],solutionFigures:[],optionFigures:[],table:null}));
   b.on=on;netHits.text='';if(!on)bankForget(b.key);
 }
 const netSave=()=>netPut(localStorage,NET_PICK,netMe.books.filter(b=>b.on).map(b=>b.title).join('\n')||'\n');
@@ -376,7 +376,7 @@ async function netFill(L){
     part.forEach(x=>{
       const raw=d.items[x.net];if(!raw)return;
       const y=bankParse(JSON.stringify({type:'exam-bank',v:1,items:[raw]}),x.key.slice(0,x.key.indexOf('/')),true).items[0];
-      Object.assign(x,y,{key:x.key,family:x.family,units:x.units,stub:false});
+      Object.assign(x,y,{key:x.key,family:x.family,units:x.units,stub:false,noSrc:false});
     });
   }
   if(need.some(x=>x.stub))throw Object.assign(new Error(NET_WHY.book),{why:'book'});
@@ -481,6 +481,240 @@ function planDraw(p){
   return best.L.sort((a,b)=>kinds.indexOf(planKind(a))-kinds.indexOf(planKind(b))||planLevel(a)-planLevel(b)||(bankAt(a)<bankAt(b)?-1:1));
 }
 // © math.epi
+// 出過的題：記下每份考卷用了題庫的哪些題（只記題號和考卷名稱，不記題目內容），挑題時標出來，自動挑題可以避開。
+// 只存在這個瀏覽器（localStorage），考卷、講義工作台共用。換電腦時，可以讀回備份檔，或讀以前存的考卷檔（考卷檔裡本來就有題號）。
+// 什麼時候算出過：考卷工作台列印、編譯 PDF、下載 Word 或 Overleaf 檔的時候（exam.js 的 seenExam）。抽題、放進考卷、存考卷檔都不算。
+// 紀錄：[{t 時間, name 考卷名稱, ids 題號陣列}]
+const SEEN_KEY='exam-bank-seen',SEEN_OPT='exam-bank-avoid',SEEN_FILE='exam-bank-seen';
+const seenList=()=>{try{const L=JSON.parse(localStorage.getItem(SEEN_KEY)||'[]');return Array.isArray(L)?L.filter(r=>r&&Array.isArray(r.ids)):[];}catch(e){return [];}};
+/** 存紀錄；瀏覽器不能存的時候回傳 false。 */
+const seenPut=L=>{try{localStorage.setItem(SEEN_KEY,JSON.stringify(L.sort((a,b)=>b.t-a.t)));return true;}catch(e){return false;}};
+const seenDay=t=>{const d=new Date(t);return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate();};
+/** 把一份考卷加進 L。同名而且超過一半題目相同（和題數多的那份比），就是同一份考卷改過再印，換掉舊的；否則算另一份，免得沒寫名稱的兩份考卷互相蓋掉。 */
+function seenAdd(L,name,ids,t){
+  const S=new Set(ids),same=r=>r.name===name&&r.ids.filter(i=>S.has(i)).length*2>Math.max(S.size,r.ids.length),old=L.find(same);
+  return {isNew:!old,list:[...L.filter(r=>r!==old),{t:old?Math.max(old.t,t):t,name,ids:[...S]}]};
+}
+/** 記下現在這份考卷。回傳 null（沒有題庫的題目或不能存），或 {isNew 第一次記, undo 復原}。 */
+function seenNote(name,ids){
+  if(!ids.length)return null;
+  const before=seenList(),r=seenAdd(before,name,ids,Date.now());
+  return seenPut(r.list)?{isNew:r.isNew,undo:()=>seenPut(before)}:null;
+}
+/** 哪些題出過：題目的 key → {same 這一題出過的考卷, kin 同一道原題的其他版本（原題或改編題）出過的考卷}。不同題庫的同一題也算同一題。 */
+function seenMap(all){
+  const recs=seenList(),by=new Map(),out=new Map();
+  if(!recs.length)return out;
+  recs.forEach(r=>r.ids.forEach(i=>{if(!by.has(i))by.set(i,new Set());by.get(i).add(r);}));
+  const orig=new Map(),fam=new Map(),put=(m,k,R)=>{if(!m.has(k))m.set(k,new Set());R.forEach(r=>m.get(k).add(r));};
+  all.forEach(x=>{const R=by.get(x.id);if(!R)return;const k=bankFamily(x);put(fam,k,R);if(!x.variant)put(orig,k,R);});
+  if(fam.size)all.forEach(x=>{
+    const k=bankFamily(x),F=fam.get(k);if(!F)return;
+    const same=new Set([...(by.get(x.id)||[]),...(x.variant?[]:orig.get(k)||[])]);
+    out.set(x.key,{same:[...same],kin:[...F].filter(r=>!same.has(r))});
+  });
+  return out;
+}
+/** 題目卡片上的標示。 */
+function seenTag(s){
+  if(!s)return null;
+  const L=s.same.length?s.same:s.kin,say=r=>r.name+'（'+seenDay(r.t)+'）';if(!L.length)return null;
+  return h('span',{class:'bkseen'+(s.same.length?'':' kin'),title:L.map(say).join('\n')},(s.same.length?'出過：':'原題或改編題出過：')+say(L[0])+(L.length>1?' 等 '+L.length+' 份':''));
+}
+/** 「出過的考卷」視窗。done 在關閉後呼叫。 */
+function openSeen(done){
+  const file=h('input',{type:'file',id:'seenFile',accept:'.json,application/json',multiple:true,hidden:true}),list=h('div',{class:'bkseenl'}),msg=h('p',{class:'hint',role:'status'});
+  const say=(t,bad)=>{msg.textContent=t;msg.style.color=bad?'var(--danger)':'';};
+  const draw=()=>{
+    const L=seenList();
+    list.replaceChildren(...(L.length?L.map((r,i)=>h('div',{class:'bkmount'},h('span',{},h('b',{},r.name),h('small',{},seenDay(r.t)+'，題庫的題目 '+r.ids.length+' 題'),h('small',{class:'bkseenw'},'按「不算出過」：這份考卷的題目可以再被挑到，題庫不受影響')),
+      h('button',{type:'button',class:'btn small','data-seen':i,onclick:()=>{const A=seenList();A.splice(i,1);say(seenPut(A)?'「'+r.name+'」不算出過了，題目可以再被挑到。':'這個瀏覽器不能儲存，沒有改成。');draw();}},'不算出過'))):[h('p',{class:'hint'},'還沒有紀錄。')]));
+    save.disabled=!L.length;
+  };
+  file.onchange=async()=>{
+    const F=[...file.files];file.value='';let L=seenList();const ok=[],bad=[];
+    for(const fl of F){
+      try{
+        const text=await fl.text();let d;try{d=JSON.parse(text);}catch(e){throw new Error('不是考卷檔或備份檔');}
+        if(d&&d.type===SEEN_FILE&&Array.isArray(d.exams)){
+          d.exams.forEach(r=>{if(r&&Array.isArray(r.ids)&&r.ids.length)L=seenAdd(L,String(r.name||'考卷'),r.ids.map(String),+r.t||Date.now()).list;});ok.push('備份 '+d.exams.length+' 份');continue;
+        }
+        const r=BANK_HOST.examIds?await BANK_HOST.examIds(d,fl.name):null;if(!r)throw new Error(BANK_HOST.examIds?'不是考卷檔或備份檔':'這裡只能讀備份檔，考卷檔請到考卷工作台加入');
+        if(!r.ids.length)throw new Error('裡面沒有從題庫挑的題目');
+        L=seenAdd(L,r.name,r.ids,fl.lastModified||Date.now()).list;ok.push('「'+r.name+'」'+r.ids.length+' 題');
+      }catch(e){bad.push(fl.name+'：'+e.message);}
+    }
+    if(ok.length&&!seenPut(L)){say('這個瀏覽器不能儲存，紀錄沒有加入。',true);return;}
+    draw();say([ok.length?'已加入 '+ok.join('、'):'',...bad].filter(Boolean).join('；'),bad.length>0);
+  };
+  const save=h('button',{type:'button',class:'btn',id:'seenSave',onclick:()=>{const L=seenList();anchorDl('出過的題_'+seenDay(Date.now()).replace(/\//g,'-')+'.json',new Blob([JSON.stringify({type:SEEN_FILE,v:1,exams:L})],{type:'application/json'}));}},'存一份備份');
+  modalBox('seenDlg','出過的考卷',done,close=>[h('div',{style:'font-weight:700;font-size:17px'},'出過的考卷'),
+    h('p',{class:'hint',style:'margin:4px 0 10px'},'考卷列印、編譯 PDF、下載 Word 或 Overleaf 檔時，會自動記下用了哪些題；只是抽題或存考卷檔不算。紀錄只存在這台電腦的這個瀏覽器，清除瀏覽資料就會不見。換電腦時，可以讀回備份檔，'+(BANK_HOST.examIds?'或直接加入以前存的考卷檔。':'或到考卷工作台加入以前存的考卷檔。')),
+    list,file,msg,h('div',{class:'addrow',style:'margin-top:12px'},h('button',{type:'button',class:'btn primary',id:'seenPick',onclick:()=>file.click()},BANK_HOST.examIds?'加入以前的考卷檔或備份…':'讀回備份…'),save,h('button',{type:'button',class:'btn',id:'seenClose',style:'margin-left:auto',onclick:close},'關閉'))],560);
+  draw();
+}
+// © math.epi
+// 依出處選題：把各家題庫的 source（出處）歸成幾大類，每類再分各家的細項。畫面在 bank.js 的 drawSources。
+// 題庫檔的出處照光碟的寫法，不改。一題可以有好幾個出處，例如「106 學測、SUPER講義」同時算在大考和講義。
+const SRC_CATS=[['bookex','課本例題（含隨堂練習）'],['bookhw','課本習題'],['book','課本（沒有分例題、習題）'],['work','習作'],['note','講義'],['paper','題本與測驗卷'],['school','學校段考'],['exam','大考與模擬題'],['own','精選題與自編題'],['lit','素養題'],['else','其他']];
+const SRC_SCHOOL={'高師附中':'高師大附中','中山女高':'中山女中','景美女高':'景美女中','成功中學':'成功高中','嘉義中學':'嘉義高中','新竹中學':'新竹高中','道明高中':'道明中學','正心高中':'正心中學'}; // 同一所學校的不同寫法
+const SRC_NAME={'習作／習作甲':'習作、習作甲','例題與隨堂練習':'例題、隨堂練習'};
+// 三民光碟的課本題只標「課本」，但每一節的題號順序固定：例題和隨堂練習在前，接著習題，習題從一串觀念是非題開始；章末總複習整段是習題。
+// 這裡記各節習題的第一個題號（0＝整節都是習題），由光碟的題號和題型整理；不在表上的節算「沒有分」。
+const SRC_SANMIN=Object.fromEntries('mi611:14 mi612:23 mi613:18 mi614:0 mi621:27 mi622:25 mi623:0 mi631:23 mi632:25 mi633:0 mid11:17 mid21:23 mid22:13 mid23:0 mid31:25 mid32:19 mid33:0 mj111:14 mj112:20 mj113:21 mj114:30 mj115:0 mj121:26 mj122:19 mj123:27 mj124:0 mj131:30 mj132:33 mj133:20 mj134:0 mj211:292 mj212:294 mj213:0 mj221:255 mj222:204 mj223:0 mj231:285 mj232:279 mj233:282 mj234:0 mj241:359 mj242:139 mj243:0 mj251:336 mj252:391 mj253:497 mj254:0 mj311:163 mj312:223 mj313:296 mj314:179 mj315:0 mj321:238 mj322:206 mj323:176 mj324:0 mj331:275 mj332:309 mj333:195 mj334:0 mj411:219 mj412:242 mj413:216 mj414:180 mj415:0 mj421:262 mj422:252 mj423:0 mj431:210 mj432:144 mj433:0 mj441:204 mj442:312 mj443:202 mj444:0 mj511:17 mj512:18 mj513:16 mj514:27 mj515:0 mj521:30 mj522:447 mj523:0 mj531:27 mj532:21 mj533:0 mja11:56 mja12:67 mja13:0 mja21:67 mja22:69 mja23:0 mja31:74 mja32:67 mja33:50 mja34:0 mjb11:127 mjb12:176 mjb13:108 mjb14:0 mjb21:197 mjb22:108 mjb23:0 mjb31:112 mjb32:247 mjb33:0 mjc11:23 mjc12:16 mjc13:23 mjc14:0 mjc21:20 mjc22:27 mjc23:0 mjc31:23 mjc32:15 mjc33:0'.split(' ').map(t=>t.split(':')).map(([k,n])=>[k,+n]));
+/** 三民課本題是例題還是習題：'ex'、'hw'，分不出來是 ''。 */
+function srcSanmin(x){const m=x.publisher==='三民'&&/三民課本/.test(x.source)&&/^SANMIN-115-(\w{5})-(\d{4})/.exec(x.id),n=m?SRC_SANMIN[m[1]]:undefined;return n===undefined?'':+m[2]<n?'ex':'hw';}
+/** 清單上顯示的出處：三民課本題補上例題或習題，其他照題庫檔的寫法。 */
+const srcShow=x=>{const k=srcSanmin(x);return k?x.source.replace('三民課本','三民課本'+(k==='ex'?'例題、隨堂練習':'習題')):x.source;};
+const srcMemo=new Map();
+/** 一題的出處細項，每項的鍵是「大類、出版社、名稱」；段考和大考不分出版社，出版社是空的。 */
+function srcKeys(x){
+  if(x.noSrc)return []; // 線上題庫的舊目錄沒有出處
+  const kind=srcSanmin(x),id=x.publisher+'\u0001'+x.source+'\u0001'+kind;let L=srcMemo.get(id);if(L)return L;
+  const S=new Set(),pub=x.publisher,put=(c,n,p=pub)=>S.add([c,p,n].join('\u0001')),src=x.source.trim();
+  const own=/^改編自.*(學測|分科測驗|指考)/.exec(src);
+  if(!src)put('else','沒有標示出處');
+  else if(own)put('own',own[1]+'改題');
+  else{
+    const T=src.replace(/例題、隨堂練習/g,'例題與隨堂練習').replace(/中正中學\(北\)/g,'中正高中［臺北］').replace(/指考\(([甲乙])\)/g,'指考$1').split(/[（）()、．，,\s]+/).map(t=>t.replace(/^\d+[.~]?(?!$)/,'').replace(/(段考題)?修?改$/,''))
+      .filter(t=>t&&!/^\d+~?$|^[修改]$|^段考$|^試辦考試$|^參考試卷$|類題$(?<!仿課本類題)/.test(t));
+    let past=false,school=false,test=false;
+    T.forEach(t=>{
+      const n=t.startsWith(pub)&&t!==pub?t.slice(pub.length):t;let m;
+      if(t==='素養題')put('lit','標示素養題的題目');
+      else if(/^各校(段考)?試題$/.test(t)||t==='名校')school=true;
+      else if(/^各章節歷屆試題$/.test(t))past=true;
+      else if(/模擬/.test(t))put('exam',n);
+      else if(/^試辦[AB]$/.test(t)){put('exam','學測數'+t[2],'');test=true;}
+      else if((m=/^(學測|指考|分科)(?:測驗)?數?([AB甲乙]?)(?:試題|補考)?$/.exec(t))){put('exam',(m[1]==='分科'?'分科測驗':m[1])+(m[2]?'數'+m[2]:''),'');test=true;}
+      else if(/講義/.test(t))put('note',n);
+      else if(/習作/.test(t))put('work',SRC_NAME[n]||n);
+      else if(/^仿課本/.test(n))put('own',n);
+      else if(/課本/.test(t)){const b=n.replace(/^課本/,'');const nm=SRC_NAME[b]||b||{ex:'例題、隨堂練習',hw:'習題'}[kind]||'課本';put(/例題|隨堂/.test(nm)?'bookex':nm==='習題'?'bookhw':'book',nm);}
+      else if(/素養/.test(t)&&/題本/.test(t)){put('lit',n);put('paper',n);}
+      else if(/素養/.test(t)){put('lit',n);put('own',n);}
+      else if(/題本|卷$|評量|練習本|每日數學|極限教材/.test(t))put('paper',n);
+      else if(/(高中|中學|女中|女高|附中|實中|一中|二中)(［.+］)?$/.test(t)){put('school',(SRC_SCHOOL[t]||t).replace('［','（').replace('］','）'),'');test=true;}
+      else if(/自命題|自編題|精選|補充題|基礎題|計算機/.test(t))put('own',n);
+      else put('else',n);
+    });
+    if((school||/段考/.test(src))&&!test)put('school','沒有標校名（'+pub+'）','');
+    if(past&&!test)put('exam','歷屆試題');
+    if(!S.size)put('else',src);
+  }
+  srcMemo.set(id,L=[...S]);return L;
+}
+const srcCat=k=>k.slice(0,k.indexOf('\u0001'));
+/** 有沒有選到這一題的出處。S 是選定的出處：細項的鍵，或只有大類（整類都要）；空的＝不限。 */
+const srcHit=(x,S)=>!S.size||srcKeys(x).some(k=>S.has(k)||S.has(srcCat(k)));
+/** 整理成畫面用的樹：大類 → 出版社 → [細項的鍵, 名稱, 題數]，題數多的在前；大類的題數一題只算一次。課本例題照例題、隨堂練習排。
+ *  S 是選定的出處：換了範圍以後沒有題目的也列出來（0 題），老師才看得到、取消得掉。 */
+function srcTree(L,S){
+  const num=new Map(),cat=new Map(),inc=(m,k)=>m.set(k,(m.get(k)||0)+1);
+  L.forEach(x=>{const K=srcKeys(x);K.forEach(k=>inc(num,k));new Set(K.map(srcCat)).forEach(c=>inc(cat,c));});
+  (S||[]).forEach(k=>{const c=k.includes('\u0001')?srcCat(k):k;if(c!==k&&!num.has(k))num.set(k,0);if(!cat.has(c))cat.set(c,0);});
+  const rank=n=>{const i=['例題','例題、隨堂練習','隨堂練習'].indexOf(n);return i<0?9:i;};
+  return SRC_CATS.filter(([c])=>cat.has(c)).map(([c,name])=>{
+    const pubs=new Map();
+    num.forEach((n,k)=>{const [a,p,t]=k.split('\u0001');if(a!==c)return;if(!pubs.has(p))pubs.set(p,[]);pubs.get(p).push([k,t,n]);});
+    pubs.forEach(A=>A.sort((a,b)=>(c==='bookex'?rank(a[1])-rank(b[1]):/^沒有標校名/.test(a[1])-/^沒有標校名/.test(b[1]))||b[2]-a[2]));
+    return {cat:c,name,n:cat.get(c),pubs:[...pubs].sort((a,b)=>!a[0]-!b[0]||(a[0]<b[0]?-1:1)).sort((a,b)=>(b[0]==='')-(a[0]===''))};
+  });
+}
+/** 選定的出處，寫成一句話：「課本、講義（南一 EZ講義）」這種；太多就寫幾項。 */
+function srcText(S){
+  const L=SRC_CATS.flatMap(([c,name])=>{
+    if(S.has(c))return [name];
+    const I=[...S].filter(k=>k.startsWith(c+'\u0001')).map(k=>k.split('\u0001')).map(([,p,t])=>(p&&!t.includes('（')?p+' ':'')+(/^book/.test(c)&&!/^課本/.test(t)?'課本':'')+t);
+    return I.length>3?[name+' '+I.length+' 項']:I;
+  });
+  return L.length>4?L.slice(0,4).join('、')+' 等 '+L.length+' 項':L.join('、');
+}
+/** 勾選或取消。k 是大類或細項；keys 是這個大類所有的細項（算上全部題庫）。細項全勾了就記成整類，之後多開題庫也算在內。 */
+function srcSet(S,k,on,keys){
+  const c=k.includes('\u0001')?srcCat(k):k;
+  if(c===k){keys.forEach(t=>S.delete(t));if(on)S.add(c);else S.delete(c);return;}
+  if(S.delete(c))keys.forEach(t=>S.add(t));
+  if(on)S.add(k);else S.delete(k);
+  if(keys.length&&keys.every(t=>S.has(t))){keys.forEach(t=>S.delete(t));S.add(c);}
+}
+// © math.epi
+// 常用設定：把範圍、勾選的題庫、出處、自動挑題的題數存成一組，取名字，下次點一下就帶回來。
+// 只存在這個瀏覽器（localStorage），考卷、講義工作台共用。只記設定和題庫名稱，不記題目。
+// 一組：{name, mode 範圍的方式, whole 不限單元, units 單元, banks 勾選的題庫, skip 沒勾選的題庫, sources 出處, variant 原題或改編,
+//        grid 直接填題數 [[planCell, 題數]], plan {on 依比例分配, types, ratio, units 各單元怎麼分, own 單元比重}}
+const PRESET_KEY='exam-bank-presets';
+const presetList=()=>{try{const L=JSON.parse(localStorage.getItem(PRESET_KEY)||'[]');return Array.isArray(L)?L.filter(p=>p&&p.name&&Array.isArray(p.units)&&Array.isArray(p.banks)&&p.plan):[];}catch(e){return [];}};
+const presetPut=L=>{try{localStorage.setItem(PRESET_KEY,JSON.stringify(L));return true;}catch(e){return false;}};
+/** 現在的設定。use＝{on 勾選而且範圍內有題目的題庫名稱, off 沒勾選的}。陣列都排序，才能比對有沒有改過。 */
+function presetNow(use){
+  const f=bankFilter,P=bankPlan,s=S=>[...S].sort();
+  return {mode:f.mode,whole:f.whole,units:s(f.sections),banks:s(use.on),skip:s(use.off),sources:s(f.sources),variant:f.variant,
+    grid:s(bankWant),plan:{on:P.on,types:s(P.types),ratio:P.ratio.slice(),units:P.units,own:s(P.own)}};
+}
+/** 帶入題數的設定（範圍、題庫、出處要看現在有哪些題庫，在 bank.js 的 presetApply）。 */
+function presetPlan(p){
+  const P=bankPlan,put=(m,L)=>{m.clear();(L||[]).forEach(([k,v])=>m.set(k,v));};
+  put(bankWant,p.grid);put(P.types,p.plan.types);put(P.own,p.plan.own);P.on=!!p.plan.on;P.units=p.plan.units||'even';P.goal=null;
+  if(Array.isArray(p.plan.ratio)&&p.plan.ratio.length===3)P.ratio=p.plan.ratio.slice();
+}
+/** 一組設定的實際範圍，例如「三A 1-3～2-2、3-1」。同一次段考各校範圍不同，所以名稱旁邊都要列出來。units 已排序。 */
+function presetScope(p){
+  if(p.whole)return p.mode==='year'?'全部年份':'全部範圍';
+  if(p.mode==='year')return p.units.length>2?p.units.length+' 個年份':p.units.map(u=>u.split('\u0001').filter(Boolean).join(' ')).join('、');
+  const by=new Map();p.units.map(u=>u.split('\u0001')).sort((a,b)=>netRank(a[0])-netRank(b[0])).forEach(a=>{if(!by.has(a[0]))by.set(a[0],[]);by.get(a[0]).push(a[2]||a[1]);});
+  return [...by].map(([c,L])=>{
+    const run=[];let rest=0; // [章, 起, 迄]：同一章連續的節合成一段
+    L.map(s=>/^(\d+)-(\d+)/.exec(s)).map(m=>m?[+m[1],+m[2]]:null).sort((a,b)=>!a-!b||(a&&a[0]-b[0]||a&&a[1]-b[1]||0)).forEach(m=>{
+      if(!m){rest++;return;}const r=run[run.length-1];if(r&&r[0]===m[0]&&m[1]<=r[2]+1)r[2]=m[1];else run.push([m[0],m[1],m[1]]);
+    });
+    const T=run.map(([a,b,e])=>a+'-'+b+(e>b?'～'+a+'-'+e:''));if(rest)T.push((T.length?'另 ':'')+rest+' 個單元');
+    return bankCourse(c)+' '+T.join('、');
+  }).join('；');
+}
+/** 「常用設定」那一塊。now() 現在的設定，null＝還沒選範圍；apply(p) 帶入並回傳少了什麼 {units,banks,sources}，不能帶入時回傳 null；hint() 建議的名稱；quick() 可以直接抽題時的 {n,run}；say 顯示訊息。 */
+function presetBox(el,{now,apply,hint,quick,say}){
+  let cur='',base='',lost=null,form=null; // cur 帶入的那一組；base 帶入後的設定，用來看有沒有改過；lost 帶入時少了的項目，更新時要留著；form 正在取名字（'new' 或 'name'）
+  const FAIL='這個瀏覽器不能儲存，沒有存成。';
+  const settle=name=>{cur=name;base=JSON.stringify(now());form=null;};
+  const keep=p=>{const add=(k,L)=>{p[k]=[...new Set([...p[k],...L])].sort();};if(lost){add('units',lost.units);add('banks',lost.banks);add('sources',lost.sources);}return p;};
+  const draw=()=>{
+    const L=presetList(),n=now(),p=L.find(x=>x.name===cur);if(!p)cur='';
+    if(!L.length&&!n){el.replaceChildren();return;}
+    const btn=(id,t,fn,cls)=>h('button',{type:'button',class:'btn small'+(cls||''),id,onclick:fn},t);
+    const chips=h('div',{class:'bkpre',role:'group','aria-label':'常用設定'},L.map(x=>h('button',{type:'button','data-preset-name':x.name,'aria-pressed':String(x.name===cur),onclick:async()=>{
+      const r=await apply(x);if(!r)return;lost=r;settle(x.name);draw();
+    }},h('b',{},x.name),presetScope(x)===x.name?null:h('small',{},presetScope(x)))));
+    let foot,qk=null;
+    if(form){
+      const ren=form==='name',i=h('input',{type:'text',id:'bankPreName',maxlength:40,value:ren?cur:hint(),'aria-label':'常用設定的名稱'}),go=btn('bankPreOk','',()=>save(),' primary');
+      const dup=()=>L.some(x=>x.name===i.value.trim()&&!(ren&&x.name===cur)),paint=()=>{go.textContent=dup()?(ren?'名稱重複':'換掉原本的「'+i.value.trim()+'」'):'儲存';go.disabled=!i.value.trim()||(ren&&dup());};
+      const save=()=>{
+        const name=i.value.trim();if(go.disabled)return;
+        if(ren){if(!presetPut(L.map(x=>x===p?{...x,name}:x))){say(FAIL,true);return;}cur=name;form=null;}
+        else{const d={name,...n};if(!presetPut(dup()?L.map(x=>x.name===name?d:x):[...L,d])){say(FAIL,true);return;}lost=null;settle(name);say('已存成常用設定「'+name+'」，下次點一下就能帶回來。');}
+        draw();
+      };
+      i.oninput=paint;i.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();save();}else if(e.key==='Escape'){e.stopPropagation();form=null;draw();}};
+      foot=[i,go,btn('bankPreNo','取消',()=>{form=null;draw();})];paint();
+    }else{
+      const dirty=p&&n&&JSON.stringify(n)!==base,q=p&&quick();
+      qk=q;foot=[p?h('span',{class:'hint'},dirty?'設定改過了':'已帶入'):null,
+        dirty?btn('bankPreUp','更新「'+cur+'」',()=>{if(!presetPut(L.map(x=>x===p?keep({name:cur,...n}):x))){say(FAIL,true);return;}settle(cur);say('已更新「'+cur+'」。');draw();}):null,
+        n&&(!p||dirty)?btn('bankPreNew',L.length?'另存一組…':'把現在的設定存起來…',()=>{form='new';draw();}):null,
+        p?btn('bankPreRen','改名',()=>{form='name';draw();}):null,
+        p?btn('bankPreDel','刪除',()=>{
+          if(!presetPut(L.filter(x=>x!==p))){say(FAIL,true);return;}
+          say('已刪除常用設定「'+p.name+'」，題庫和考卷不受影響。',false,()=>{presetPut([...presetList().filter(x=>x.name!==p.name),p]);say('');draw();});cur='';draw();
+        }):null];
+    }
+    el.replaceChildren(h('div',{class:'bkh'},'常用設定',h('span',{class:'hint'},L.length?'點一下就帶回來':'範圍、題庫、出處、題數一起記')),L.length?chips:'',h('div',{class:'bkpref'},foot),qk?btn('bankPreGo','抽 '+qk.n+' 題來看',qk.run,' primary'):'');
+    const i=form&&el.querySelector('#bankPreName');if(i&&document.activeElement!==i){i.focus();i.select();}
+  };
+  // 設定變動時會一直呼叫；正在打名稱時不重畫
+  return ()=>{if(!(form&&el.querySelector('#bankPreName')))draw();};
+}
+// © math.epi
 // 這個檔案和 lock.js、cloud.js、net.js、bank.css 由考卷、講義兩個工作台共用（講義用 tools/build-bank.js 打包成一個檔）。
 // 和工作台有關的事都交給 BANK_HOST（考卷的在 exam.js）：
 //   doc 文件的名稱　html(文字) 排版成 HTML　figure(TikZ, 容器) 畫圖，畫不出來回傳 false　table(二維陣列) 表格元素　typeset(元素) 排數學式
@@ -506,8 +740,13 @@ const BANK_DB='exam_bank',BANK_PAGE=20;
 const BANK_TYPES={'單選題':'single','多選題':'multi','多重選擇題':'multi','是非題':'tf','填充題':'fill','選填題':'fill','混合題':'mixed','非選題':'calc','非選擇題':'calc','計算題':'calc','計算證明題':'calc','證明題':'calc','作圖題':'calc'};
 const BANK_LEVELS=['易','中偏易','中','中偏難','難'],BANK_DIFFS=BANK_LEVELS; // 跟題目卡「難易度」選單的選項一致
 const bankCache=new Map(); // 題庫 key → 題目陣列（關掉頁面就沒有了，下次再從 IndexedDB 讀）
-// mode：範圍依課本單元（unit）或考試年份（year）；sections 是這個 mode 勾選的單元，other 是另一個 mode 的；whole：不限單元。off：沒有勾選的題庫（預設全部都用）
-const bankFilter={mode:'unit',whole:false,sections:new Set(),other:new Set(),off:new Set(),levels:new Set(),types:new Set(),variant:'',text:'',page:0,sol:false,picked:false};
+// mode：範圍依課本單元（unit）或考試年份（year）；sections 是這個 mode 勾選的單元，other 是另一個 mode 的；whole：不限單元。sources：選定的出處（source.js），空的＝不限。off：沒有勾選的題庫（預設全部都用）
+const bankFilter={mode:'unit',whole:false,sections:new Set(),other:new Set(),off:new Set(),levels:new Set(),types:new Set(),sources:new Set(),variant:'',text:'',page:0,sol:false,picked:false};
+// 自動挑題避開出過的題（seen.js）：on 這一題出過就避開，kin 原題或改編題出過也避開；記在瀏覽器
+const bankAvoid={on:true,kin:false};try{const v=localStorage.getItem(SEEN_OPT);if(v)[bankAvoid.on,bankAvoid.kin]=[v[0]==='1',v[1]==='1'];}catch(e){}
+let bankSeen=new Map(); // seenMap 的結果，換題庫或改紀錄時重算
+/** 自動挑題要不要避開這一題。 */
+const bankSkip=x=>{const s=bankAvoid.on&&bankSeen.get(x.key);return !!s&&(s.same.length>0||bankAvoid.kin&&s.kin.length>0);};
 const bankPicked=new Map(); // 題目鍵 → 題目
 const bankWant=new Map(); // 自動挑題「直接填題數」：planCell（題型＋難度）→ 題數
 // 自動挑題（plan.js）的設定：on 用「依比例分配」，types 題型 → 題數，ratio 易中難比重，units 各單元怎麼分（even 平均／size 依題庫多寡／own 自己設），own 單元 → 比重
@@ -750,7 +989,7 @@ function bankUnitShort(L,use){
 function bankMatch(x,f){
   return !f.off.has(bankOf(x))&&bankInScope(x,f)
     &&(!f.levels.size||f.levels.has(x.level))&&(!f.types.size||f.types.has(x.type))
-    &&(!f.variant||(f.variant==='orig')===(x.variant===0))
+    &&(!f.variant||(f.variant==='orig')===(x.variant===0))&&srcHit(x,f.sources)
     &&(!f.text||(x.net?netHit(x,f.text):f.text.toLowerCase().split(/\s+/).filter(Boolean).every(t=>(x.stem+' '+x.options.join(' ')+' '+x.source+' '+x.id).replaceAll(BANK_PAR,'//').replace(/\\npar(?![a-zA-Z]) ?/g,'∦').toLowerCase().includes(t))));
 }
 
@@ -772,8 +1011,8 @@ function bankLink(all){
   });
   if(kin.size)all.forEach(x=>{x.kin=root(bankOwnFamily(x));});
 }
-/** 可以抽的題目：符合範圍，而且不在考卷裡。 */
-function bankPool(all,f,used){return all.filter(x=>!used.has(x.id)&&bankMatch(x,{...f,levels:new Set(),types:new Set(),text:''}));}
+/** 可以抽的題目：符合範圍，不在考卷裡，也不是要避開的出過的題。 */
+function bankPool(all,f,used){return all.filter(x=>!used.has(x.id)&&!bankSkip(x)&&bankMatch(x,{...f,levels:new Set(),types:new Set(),text:''}));}
 /** 從 L 隨機抽 n 題；同一道原題和它的改編只抽其中一題（taken 記錄已經抽過的）。 */
 function bankDraw(L,n,taken){
   const a=L.slice(),out=[];
@@ -797,9 +1036,8 @@ function bankUnitsText(x){
   const f=bankFilter,i=bankAlts(x).findIndex(a=>a.every(u=>f.sections.has(u)));
   return x.units[Math.max(0,i)].map(([c,,s])=>bankCourse(c)+' '+s).join('＋');
 }
-function bankCard(x,used,onPick,onSwap){
-  const inExam=used.has(x.id);
-  const cb=h('input',{type:'checkbox',class:'bkpick',checked:bankPicked.has(x.key),disabled:inExam,'aria-label':'選這一題','data-bank':x.id,onchange:()=>{if(cb.checked)bankPicked.set(x.key,x);else bankPicked.delete(x.key);onPick();}});
+/** 題目的內容：題幹、圖、表、選項；開了「顯示答案與詳解」也放答案。 */
+function bankBody(x){
   const rich=t=>{const e=h('div',{style:'white-space:pre-line'});e.innerHTML=BANK_HOST.html(t);return e;};
   const drawing=b=>{
     const box=h('div',{class:'bkfig'});
@@ -818,19 +1056,33 @@ function bankCard(x,used,onPick,onSwap){
     body.append(h('div',{class:'bksol'},h('div',{class:'bkans'},'答案',rich(x.answer||'（題庫沒有附答案）')),x.solution?rich(x.solution):null,
       x.solutionFigures.map(drawing)));
   }
+  return body;
+}
+function bankCard(x,used,onPick,onSwap){
+  const inExam=used.has(x.id);
+  const cb=h('input',{type:'checkbox',class:'bkpick',checked:bankPicked.has(x.key),disabled:inExam,'aria-label':'選這一題','data-bank':x.id,onchange:()=>{if(cb.checked)bankPicked.set(x.key,x);else bankPicked.delete(x.key);onPick();}});
+  const body=bankBody(x);
   const meta=h('div',{class:'bkmeta'},h('span',{class:'bktype',style:bankTypeStyle(x.type)},x.type||'未標示題型'),bankLevelEl(x.level),
-    [bankFilter.manyPubs?x.publisher:'',x.section,x.units?'單元：'+bankUnitsText(x):'',x.source,x.variant?x.variantName||'改編':''].filter(Boolean).map(t=>h('span',{},t)),bankStatEls(x.stats||[],false),bankStatEls(x.originStats||[],true),x.twins&&x.twins.length?h('span',{class:'bktwin',title:'自動抽題時，這幾家的同一題只會抽一題'},x.twins.join('、')+'也有這一題'):null,inExam?h('span',{class:'bkin'},'已在'+BANK_HOST.doc+'裡'):null,
+    [bankFilter.manyPubs?x.publisher:'',x.section,x.units?'單元：'+bankUnitsText(x):'',srcShow(x),x.variant?x.variantName||'改編':''].filter(Boolean).map(t=>h('span',{},t)),bankStatEls(x.stats||[],false),bankStatEls(x.originStats||[],true),x.twins&&x.twins.length?h('span',{class:'bktwin',title:'自動抽題時，這幾家的同一題只會抽一題'},x.twins.join('、')+'也有這一題'):null,seenTag(bankSeen.get(x.key)),inExam?h('span',{class:'bkin'},'已在'+BANK_HOST.doc+'裡'):null,
     onSwap?h('button',{type:'button',class:'btn small','data-act':'swap',title:'換成同單元、同題型、同難度的另一題',onclick:()=>onSwap(x)},'換一題'):null);
   // 點卡片任何地方都能勾選；正在選取文字、或點到按鈕時不算
   return h('div',{class:'bkcard'+(inExam?' used':''),onclick:e=>{if(inExam||e.target.closest('button,input,a')||String(getSelection()))return;cb.click();}},cb,h('div',{style:'min-width:0'},meta,body));
 }
 
+/** 所有掛載的題目（電腦裡的題庫，加上打開的線上題庫）；broken 是讀不出來的題庫名稱，沒解鎖的題庫標 m.shut。 */
+async function bankAll(metas){
+  const all=[],broken=[];
+  for(const m of metas){try{const L=await bankItems(m.key);m.shut=!L;for(const x of L||[])all.push(x);}catch(e){broken.push(m.name);}}
+  if(netMe)for(const b of netMe.books)if(b.on)for(const x of b.items)all.push(x);
+  return {all,broken};
+}
+
 async function openBankDlg(){
   if(document.getElementById('bankDlg'))return;
   const f=bankFilter,all=[];let metas=[],stored=true;
-  const mounts=h('div',{id:'bankMounts'}),scope=h('div',{id:'bankScope'}),auto=h('div',{id:'bankAuto'}),filters=h('div',{id:'bankFilters'}),list=h('div',{id:'bankList'}),msg=h('div',{id:'bankMsg',role:'status'}),mix=h('div',{id:'bankMix'});
+  const presets=h('div',{id:'bankPresets'}),mounts=h('div',{id:'bankMounts'}),scope=h('div',{id:'bankScope'}),sources=h('div',{id:'bankSrc'}),auto=h('div',{id:'bankAuto'}),filters=h('div',{id:'bankFilters'}),list=h('div',{id:'bankList'}),msg=h('div',{id:'bankMsg',role:'status'}),mix=h('div',{id:'bankMix'});
   const stat=(id,label)=>h('div',{id},h('dt',{},label),h('dd',{},'0')),stats=h('dl',{class:'bkstats'},stat('bankStAll','題庫'),stat('bankStHit','符合'),stat('bankStPick','已選')),setStat=(i,n)=>{stats.children[i].lastChild.textContent=n.toLocaleString('zh-TW');};
-  const panes=h('div',{class:'bkpanes'},h('div',{class:'bkpane bkside'},scope,mounts,auto),h('div',{class:'bkpane bkmain'},filters,list));
+  const panes=h('div',{class:'bkpanes'},h('div',{class:'bkpane bkside'},presets,scope,mounts,sources,auto),h('div',{class:'bkpane bkmain'},filters,list));
   const file=h('input',{type:'file',accept:'.json,.exambank,application/json',multiple:true,hidden:true,id:'bankFile'});
   const add=h('button',{type:'button',class:'btn bkgo',id:'bankAdd'}),clear=h('button',{type:'button',class:'btn bkghost',id:'bankClear',onclick:()=>{bankPicked.clear();bankPlan.goal=null;f.picked=false;draw();}},'取消全部選取');
   let put=()=>{};
@@ -850,7 +1102,7 @@ async function openBankDlg(){
       h('span',{class:'addrow'},NET_ON?h('button',{type:'button',class:'btn bkghost',id:'bankNet',onclick:()=>netOpen()},'線上題庫…'):null,h('button',{type:'button',class:'btn bkghost',id:'bankPick',onclick:()=>file.click()},'選題庫檔…'),h('button',{type:'button',class:'btn bkghost',id:'bankCloud',onclick:()=>openBankCloud(mountFiles)},'從雲端載入…'),h('button',{type:'button',class:'btn bkghost',id:'bankClose',onclick:close},'關閉'))),
       file,msg,panes,h('div',{class:'bkfoot'},mix,BANK_HOST.options?BANK_HOST.options():null,clear,add)];
   },1500);
-  const say=(t,bad)=>{msg.textContent=t;msg.classList.toggle('bad',!!bad);};
+  const say=(t,bad,undo)=>{msg.replaceChildren(t,undo?h('button',{type:'button',class:'btn small',style:'margin-left:10px',onclick:undo},'復原'):'');msg.classList.toggle('bad',!!bad);};
 
   /* 線上題庫 */
   let picking=false; // 正在選冊：中間只顯示選冊表
@@ -874,16 +1126,15 @@ async function openBankDlg(){
   const reload=async()=>{
     try{metas=await bankMetas();stored=true;}catch(e){stored=false;}
     if(!stored)metas=[...bankCache].map(([key,items])=>({key,name:(metas.find(m=>m.key===key)||{}).name||'題庫',count:items.length}));
-    all.length=0;const broken=[];
-    for(const m of metas){try{const L=await bankItems(m.key);m.shut=!L;for(const x of L||[])all.push(x);}catch(e){broken.push(m.name);}}
+    const {all:got,broken}=await bankAll(metas);all.length=0;for(const x of got)all.push(x);
     if(netMe&&f.text&&netHits.text!==f.text)try{await netSearch(f.text);}catch(e){} // 換了題庫，重新找一次
-    if(netMe)for(const b of netMe.books)if(b.on)for(const x of b.items)all.push(x);
     if(broken.length)say('這些題庫讀不出來，請卸載後重新選檔：'+broken.join('、'),true);
     // 換了題庫以後，已經不存在的條件要清掉，否則會一題都篩不到
     scopeFix();[...f.off].forEach(k=>{if(!all.some(x=>bankOf(x)===k))f.off.delete(k);});
-    bankLink(all);f.manyPubs=uniq('publisher').length>1;
+    bankLink(all);bankSeen=seenMap(all);f.manyPubs=uniq('publisher').length>1;
     [['levels','level'],['types','type']].forEach(([k,p])=>[...f[k]].forEach(v=>{if(!all.some(x=>x[p]===v))f[k].delete(v);}));
     if(!all.some(x=>x.variant))f.variant='';
+    if(f.sources.size){const has=new Set(all.flatMap(srcKeys));[...has].forEach(k=>has.add(srcCat(k)));f.sources.forEach(k=>{if(!has.has(k))f.sources.delete(k);});}
     draw();
   };
   // shared＝來自分享連結：檔案沒加密就提醒
@@ -966,14 +1217,53 @@ async function openBankDlg(){
   }
   /** 單元照範圍清單的順序排。 */
   const byScope=L=>{const at=new Map(scopeUnits(f.mode).map((u,i)=>[u,i]));return [...new Set(L)].sort((a,b)=>(at.has(a)?at.get(a):1e9)-(at.has(b)?at.get(b):1e9));};
-  function drawAuto(){
+  /** 「避開出過的題」的開關，和「出過的考卷」視窗的入口。 */
+  function avoidBox(){
+    const n=seenList().length,A=bankAvoid,used=BANK_HOST.used(),want={...f,levels:new Set(),types:new Set(),text:''};
+    const hit=n?all.filter(x=>bankSeen.has(x.key)&&!used.has(x.id)&&bankMatch(x,want)).map(x=>bankSeen.get(x.key)):[],same=hit.filter(s=>s.same.length).length,kin=hit.filter(s=>!s.same.length&&s.kin.length).length;
+    const keep=()=>{try{localStorage.setItem(SEEN_OPT,(A.on?'1':'0')+(A.kin?'1':'0'));}catch(e){}drawAuto();};
+    const box=(id,k,t,c,off)=>{const i=h('input',{type:'checkbox',id,checked:A[k]&&!off,disabled:!!off,onchange:()=>{A[k]=i.checked;keep();}});return h('label',{},i,h('span',{},t),h('em',{},c?c+' 題':''));};
+    const open=h('button',{type:'button',class:'btn small',id:'bankSeenOpen',onclick:()=>openSeen(()=>{bankSeen=seenMap(all);drawAuto();drawList();})},n?'出過的考卷（'+n+' 份）…':BANK_HOST.examIds?'加入以前的考卷…':'讀回備份…');
+    return h('div',{class:'bkavoid'},n?[box('bankAvoid','on','避開出過的題',same),box('bankAvoidKin','kin','原題或改編題出過的，也避開',kin,!A.on)]:h('p',{class:'hint'},'考卷印出來以後會記下用過的題，下次自動挑題可以避開。'),open);
+  }
+  /* 常用設定（preset.js） */
+  const bankName=k=>{const m=metas.find(m=>m.key===k)||(netMe?netMe.books.find(b=>b.key===k):null);return m?m.name||m.title:'';};
+  let inUse={on:[],off:[]}; // 範圍裡有題目的題庫，勾選的和沒勾選的；drawMounts 更新
+  /** 帶入一組常用設定，回傳現在少了哪些單元、題庫、出處；不能帶入時回傳 null。 */
+  async function presetApply(p){
+    const closed=netMe?netMe.books.filter(b=>!b.on&&p.banks.includes(b.title)):[];
+    if(closed.length){await netChoose([...netMe.books.filter(b=>b.on),...closed]);if(!ov.isConnected)return null;}
+    const has=new Set(scopeUnits(p.mode)),units=p.units.filter(u=>has.has(u)),keys=[...new Set(all.map(bankOf))],here=new Set(keys.map(bankName)),gone=p.banks.filter(n=>!here.has(n));
+    if(!p.whole&&!units.length){say('沒有帶入「'+p.name+'」：現在的題庫沒有這些單元。'+(gone.length?'請先掛載：'+gone.join('、'):''),true);return null;}
+    setMode(p.mode);f.whole=!!p.whole;f.sections.clear();if(!f.whole)units.forEach(u=>f.sections.add(u));
+    f.variant=all.some(x=>x.variant)?p.variant||'':'';f.sources.clear();
+    const src=new Set(all.flatMap(srcKeys));[...src].forEach(k=>src.add(srcCat(k)));const sources=p.sources||[];sources.forEach(k=>{if(src.has(k))f.sources.add(k);});
+    // 存的時候沒有的題庫先不勾；存的題庫一份都不在時，就用現在有的
+    f.off.clear();const fresh=[];
+    if(gone.length<p.banks.length){const hit=new Set(all.filter(x=>bankMatch(x,{...f,levels:new Set(),types:new Set(),sources:new Set(),text:''})).map(bankOf));keys.forEach(k=>{const n=bankName(k);if(p.banks.includes(n))return;f.off.add(k);if(hit.has(k)&&!(p.skip||[]).includes(n))fresh.push(n);});}
+    presetPlan(p);ratioSave();f.page=0;f.picked=false;draw();
+    const lost={units:p.whole?[]:p.units.filter(u=>!has.has(u)),banks:gone,sources:sources.filter(k=>!src.has(k))},note=[];
+    if(gone.length)note.push('這些題庫現在沒有掛載：'+gone.join('、')+(gone.length===p.banks.length?'，先用現在有的題庫':''));
+    if(lost.units.length)note.push('有 '+lost.units.length+' 個單元在現在的題庫裡找不到');
+    if(lost.sources.length)note.push(f.sources.size?'有 '+lost.sources.length+' 項出處在現在的題庫裡找不到':'存的出處在現在的題庫裡都找不到，所以變成不限出處');
+    if(fresh.length)note.push('存這組以後才有的題庫沒有勾選，要用請自己勾：'+fresh.join('、'));
+    say('已帶入「'+p.name+'」。'+(note.length?note.join('；')+'。':''),gone.length+lost.units.length+lost.sources.length>0);
+    return lost;
+  }
+  /** 建議的名稱就是實際範圍，不替老師猜是哪一次考試。 */
+  const presetHint=()=>presetScope(presetNow(inUse)).slice(0,40);
+  const drawPresets=presetBox(presets,{now:()=>scoped()&&all.length?presetNow(inUse):null,apply:presetApply,hint:presetHint,quick:()=>quick,say});
+  let quick=null; // 現在的設定可以直接抽題時：{n 題數, run 抽題}
+  function drawAuto(){quick=null;drawAutoBody();drawPresets();}
+  function drawAutoBody(){
     if(!all.length){auto.replaceChildren();return;}
-    if(!scoped()){auto.replaceChildren(step('3','自動挑題'),h('p',{class:'hint'},'選好範圍以後，就可以在這裡設定題數。'));return;}
+    if(!scoped()){auto.replaceChildren(step('4','自動挑題'),h('p',{class:'hint'},'選好範圍以後，就可以在這裡設定題數。'));return;}
     const pool=bankPool(all,f,BANK_HOST.used()),P=bankPlan;
-    if(!pool.length){auto.replaceChildren(step('3','自動挑題'),h('p',{class:'hint'},'勾選的題庫在這個範圍沒有題目。'));return;}
+    const avoid=avoidBox();
+    if(!pool.length){auto.replaceChildren(step('4','自動挑題'),avoid,h('p',{class:'hint'},'勾選的題庫在這個範圍沒有'+(bankAvoid.on&&bankSeen.size?'還沒出過的':'')+(f.sources.size?'這些出處的':'')+'題目。'));return;}
     const go=h('button',{type:'button',class:'btn primary',id:'bankDraw',title:'抽出來先列在畫面上，看過再加入'}),direct=h('button',{type:'button',class:'btn',id:'bankDirect',title:'抽題後不看題目，直接放進'+BANK_HOST.doc},'不看題目，直接帶入'+BANK_HOST.doc);
     const {body,total,draw}=(P.on?autoPlan:autoGrid)(pool,()=>paint());
-    const paint=()=>{const n=total();go.textContent=n?'抽 '+n+' 題來看':'抽題來看';go.disabled=direct.disabled=!n;};
+    const paint=()=>{const n=total();go.textContent=n?'抽 '+n+' 題來看':'抽題來看';go.disabled=direct.disabled=!n;quick=n?{n,run:()=>go.click()}:null;drawPresets();};
     go.onclick=()=>{
       const {got,note,goal}=draw();
       bankPicked.clear();got.forEach(x=>bankPicked.set(x.key,x));P.goal=goal||null;
@@ -983,7 +1273,7 @@ async function openBankDlg(){
     };
     direct.onclick=()=>{const {got,note}=draw();put(got,note);};
     const mode=h('div',{class:'bkseg bkfull',id:'bankMode',role:'group','aria-label':'自動挑題的方式'},[[false,'直接填題數'],[true,'依比例分配']].map(([v,n])=>h('button',{type:'button','data-mode':v?'plan':'grid','aria-pressed':String(P.on===v),onclick:()=>{P.on=v;drawAuto();}},n)));
-    auto.replaceChildren(step('3','自動挑題'),mode,...body,h('div',{class:'bkacts'},go,direct));
+    auto.replaceChildren(step('4','自動挑題'),avoid,mode,...body,h('div',{class:'bkacts'},go,direct));
     paint();
   }
   /** 自動挑題兩種填法共用的「各單元的題數」：nodes 畫面、weight 單元比重、show(plan) 更新題數。 */
@@ -1121,7 +1411,7 @@ async function openBankDlg(){
   function drawMounts(){
     const none=!metas.length&&!netMe,drop=h('div',{class:'bkdrop'},h('b',{},'把題庫檔拖進來'),h('p',{},'也可以從電腦選檔，或貼上雲端的分享連結（.json 或加密的 .exambank）'),NET_ON?h('p',{},h('button',{type:'button',class:'btn primary',id:'bankNetGo',disabled:!!netWait,onclick:()=>netOpen()},netWait?'正在連線上題庫…':netTok?'開線上題庫…':'用密碼開線上題庫…')):null,h('button',{type:'button',class:'btn primary',onclick:()=>file.click()},'選題庫檔…'),' ',h('button',{type:'button',class:'btn',onclick:()=>openBankCloud(mountFiles)},'從雲端載入…'));
     // 每個題庫在範圍裡有幾題
-    const hit=new Map(),total=new Map(),inc=(m,k)=>m.set(k,(m.get(k)||0)+1),want={...f,off:new Set(),levels:new Set(),types:new Set(),text:''};
+    const hit=new Map(),total=new Map(),inc=(m,k)=>m.set(k,(m.get(k)||0)+1),want={...f,off:new Set(),levels:new Set(),types:new Set(),sources:new Set(),text:''};
     all.forEach(x=>{const k=bankOf(x);inc(total,k);if(bankMatch(x,want))inc(hit,k);});
     const tools=m=>[m.shut?h('button',{type:'button',class:'btn small primary','data-act':'unlock',onclick:async()=>{if(await bankUnlock(m)){await reload();say('已打開「'+m.name+'」。');}}},'輸入密碼'):null,
       BANK_MAKER&&stored&&!m.locked?h('button',{type:'button',class:'btn small','data-act':'lock',title:'用密碼加密，另存成 .exambank 檔',onclick:async()=>{if(await bankEncrypt(m))say('已下載「'+m.name+'」的加密檔。');}},'加密另存'):null,
@@ -1134,6 +1424,7 @@ async function openBankDlg(){
     };
     const rows=[...metas.map(m=>[m.key,m.name,m.locked?m.shut?'已上鎖，共 '+m.count.toLocaleString('zh-TW')+' 題':'，加密題庫':'',tools(m)]),
       ...(netMe?netMe.books.filter(b=>b.on).map(b=>[b.key,b.title,'，線上題庫',null]):[])];
+    inUse={on:rows.filter(([k])=>hit.get(k)&&!f.off.has(k)).map(r=>r[1]),off:rows.filter(([k])=>f.off.has(k)).map(r=>r[1])};
     const live=rows.filter(([k])=>!scoped()||hit.get(k)||!total.get(k)),out=rows.filter(r=>!live.includes(r)),pickable=live.filter(([k])=>hit.get(k)).map(([k])=>k),every=pickable.every(k=>!f.off.has(k));
     const flip=scoped()&&pickable.length>1?h('button',{type:'button',class:'btn small',id:'bankUseAll',onclick:()=>{pickable.forEach(k=>every?f.off.add(k):f.off.delete(k));drawMounts();drawAuto();changedFilter();}},every?'全部不選':'全選'):null;
     const vr=h('div',{class:'bkseg',id:'bankVariant',role:'group','aria-label':'原題或改編題'},[['','原題和改編'],['orig','只用原題'],['var','只用改編']].map(([v,n])=>h('button',{type:'button','data-variant':v,'aria-pressed':String(f.variant===v),onclick:()=>{f.variant=v;drawMounts();drawAuto();changedFilter();}},n)));
@@ -1143,9 +1434,29 @@ async function openBankDlg(){
       out.length?h('details',{class:'bkout',open:mounts.outOpen,ontoggle:e=>{mounts.outOpen=e.target.open;}},h('summary',{},'另外 '+out.length+' 份題庫在這個範圍沒有題目'),out.map(r=>row(...r))):'',
       all.some(x=>x.variant)?vr:'',...drawNet()]));
     const bare=!all.length||(picking&&!!netMe); // 還沒有題目，或正在選冊
-    filters.parentElement.hidden=stats.hidden=scope.hidden=auto.hidden=bare;panes.classList.toggle('empty',bare);setStat(0,all.length);
+    filters.parentElement.hidden=stats.hidden=presets.hidden=scope.hidden=sources.hidden=auto.hidden=bare;panes.classList.toggle('empty',bare);setStat(0,all.length);drawSources();
+  }
+  /** ③ 選出處：課本、習作、講義、段考…，點開再選各家的細項。題數是範圍內、勾選的題庫合計；不選就是不限。 */
+  function drawSources(){
+    if(!all.length){sources.replaceChildren();return;}
+    if(!scoped()){sources.replaceChildren(step('3','選出處'),h('p',{class:'hint'},'選好範圍以後，可以只選課本、習作、講義或段考的題目。'));return;}
+    const S=f.sources,L=all.filter(x=>bankMatch(x,{...f,levels:new Set(),types:new Set(),sources:new Set(),text:''})),lost=L.filter(x=>x.noSrc).length,tree=srcTree(L,S);
+    if(!tree.length){sources.replaceChildren(step('3','選出處'),h('p',{class:'hint'},lost?'線上題庫的網站還沒更新，目前不能依出處選題。':'勾選的題庫在這個範圍沒有題目。'));return;}
+    const kept=sources.querySelector('.bktree'),top=kept?kept.scrollTop:0,syncs=[],sum=h('span',{class:'hint',id:'bankSrcSum'});
+    const sync=()=>{syncs.forEach(s=>s());sum.textContent=S.size?'只用：'+srcText(S):'不選就是不限';};
+    const after=()=>{sync();drawAuto();changedFilter();};
+    const keysOf=c=>[...new Set(all.flatMap(srcKeys))].filter(k=>srcCat(k)===c);
+    const box=(k,attrs,state)=>{const b=h('input',{type:'checkbox',...attrs,onchange:()=>{srcSet(S,k,b.checked,keysOf(srcCat(k+'\u0001')));after();}});syncs.push(()=>{const v=state();b.checked=v===true;b.indeterminate=v===null;});return b;};
+    const any=h('input',{type:'checkbox',id:'bankSrcAny',onchange:()=>{S.clear();after();}});syncs.push(()=>{any.checked=!S.size;});
+    const cats=tree.map(g=>h('details',{class:'bkbook bksrc',open:srcOpen.has(g.cat),'data-src':g.cat,ontoggle:e=>{if(e.target.open)srcOpen.add(g.cat);else srcOpen.delete(g.cat);}},
+      h('summary',{},box(g.cat,{'aria-label':g.name+'，整類'},()=>S.has(g.cat)||([...S].some(k=>k.startsWith(g.cat+'\u0001'))?null:false)),h('b',{},g.name),h('em',{},g.n.toLocaleString('zh-TW')+' 題')),
+      g.pubs.map(([p,items])=>h('div',{class:'bksrcp',role:'group','aria-label':p||g.name},p?h('b',{},p):null,h('div',{},items.map(([k,t,n])=>h('label',{class:n?'':'zero'},box(k,{'data-src-item':k.split('\u0001').join('|')},()=>S.has(k)||S.has(g.cat)),h('span',{},t),h('em',{},n.toLocaleString('zh-TW')))))))));
+    const list=h('div',{class:'bktree'},h('label',{class:'bkwhole'},any,h('span',{},'不限出處')),cats);
+    sources.replaceChildren(step('3','選出處'),sum,list,lost?h('p',{class:'hint'},'有 '+lost.toLocaleString('zh-TW')+' 題線上題庫的題目還查不到出處，選了出處就不會列出來。'):'');
+    sync();list.scrollTop=top;
   }
   const scopeOpen=new Map(); // 範圍清單裡，老師打開或收起過的冊別
+  const srcOpen=new Set(); // 出處清單裡打開的大類
   let drawNo=0;
   function drawList(){
     const no=++drawNo;
@@ -1177,5 +1488,5 @@ async function openBankDlg(){
   if(['讀取中…',NET_WAITING].includes(msg.textContent))say('');
 }
 
-return {version:'2.8.10',open(){document.documentElement.classList.toggle('bkdark',!!BANK_HOST.dark());return openBankDlg();}};
+return {version:'2.8.23',open(){document.documentElement.classList.toggle('bkdark',!!BANK_HOST.dark());return openBankDlg();}};
 };
