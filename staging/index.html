@@ -546,6 +546,7 @@ body.rt-raw .rtv{display:none}
 .pgv .rtm:not(.gl):not(.tbl){-webkit-user-select:all;user-select:all}
 .pgv .rtm[data-raw^="$"],.pgv .laychip{cursor:text;border-radius:4px}.pgv .laychip{cursor:pointer}
 #fmHi{position:fixed;z-index:9;pointer-events:none;background:rgba(10,165,232,.13);box-shadow:0 0 0 1px rgba(10,165,232,.45);border-radius:5px}#fmHi[hidden]{display:none}
+#fmMenu{position:fixed;z-index:71;display:flex;flex-direction:column;gap:5px;padding:8px;border-radius:10px;border:1px solid #59D0FF66;background:linear-gradient(180deg,#16233F,#0F1A30);box-shadow:0 12px 32px #0007}#fmMenu .btn{text-align:left;background:#1D2C4A;color:#EAF2FF;border-color:#3A4D70}#fmMenu .btn:hover,#fmMenu .btn:focus-visible{background:#29406A;border-color:#59D0FF}#fmMenu .k{color:#A9BAD6;font-size:12px;padding:2px 4px 0}
 #fmBtn{position:fixed;z-index:33;height:30px;padding:0 12px;border:1px solid #59D0FF66;border-radius:99px;background:linear-gradient(180deg,#16233F,#0D172B);color:#EAF2FF;font:600 13px/1 var(--font-ui);white-space:nowrap;cursor:pointer;box-shadow:0 4px 14px rgba(13,23,43,.28)}#fmBtn:hover{border-color:#59D0FF;color:#9BE4FF}#fmBtn:focus-visible{outline:2px solid #59D0FF;outline-offset:2px}#fmBtn[hidden]{display:none}
 @media (pointer:coarse){#fmBtn{height:38px;padding:0 16px}}
 .pgv .rtm[data-raw^="$"]:hover mjx-container>svg{background:rgba(10,165,232,.08);box-shadow:0 0 0 3px rgba(10,165,232,.08),0 0 0 4px rgba(10,165,232,.35);border-radius:3px}
@@ -705,7 +706,7 @@ body.slim.nvdock #floatAdd{left:calc(var(--nvw,268px) + 28px);translate:none;max
 @media(max-width:1000px){#pgBar.dock{position:sticky;z-index:29}}
 @media(pointer:coarse){#palFly .pc button{height:40px}}
 @media(prefers-reduced-motion:reduce){#pgBar *,#pgInd *,#pgBeam,#pgBeam *{animation:none!important;transition:none!important}}
-@media print{#selBar,#fmBtn,#fmHi,#pgBar,#pgInd,#pgBeam,#pgSlots,#pgPlace,.pgchip{display:none!important}}
+@media print{#selBar,#fmBtn,#fmHi,#fmMenu,#pgBar,#pgInd,#pgBeam,#pgSlots,#pgPlace,.pgchip{display:none!important}}
 
 #findDlg{position:fixed;right:16px;top:72px;z-index:3998;width:min(360px,calc(100vw - 32px));background:var(--panel,#fff);color:var(--ink,#1B2230);border:1px solid var(--line,#ccd2de);border-radius:12px;box-shadow:0 8px 28px rgba(20,26,40,.28);padding:12px 14px;display:flex;flex-direction:column;gap:8px}
 #findDlg .fh{display:flex;justify-content:space-between;align-items:center}#findDlg label.ft{display:flex;align-items:center;gap:8px}#findDlg label.ft span{flex:none;width:3.2em}#findDlg input[type=text]{flex:1;min-width:0;font:inherit;padding:5px 8px}#findDlg .row{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}#findDlg .fm{min-height:1.4em;font-size:.92em}
@@ -6005,7 +6006,7 @@ function zwSkip(d,shift){
 /* 滑鼠還按著的時候不動，放開再移 */
 let zwDown=false;
 const zwNow=()=>{const a=document.activeElement,t=a&&a._rteTa;if(t&&!zwDown&&!t._rich.comp&&!t._rich.hold)zwSnap(a);};
-addEventListener('pointerdown',()=>{zwDown=true;},true);for(const y of ['pointerup','pointercancel','dragend','blur'])addEventListener(y,()=>{zwDown=false;setTimeout(zwNow,0);},y!=='blur');
+addEventListener('pointerdown',e=>{zwDown=e.button===0&&!e.ctrlKey;},true);for(const y of ['pointerup','pointercancel','dragend','blur'])addEventListener(y,()=>{zwDown=false;setTimeout(zwNow,0);},y!=='blur');
 document.addEventListener('selectionchange',zwNow);
 function rxScan(root,partial,stop){
   let out='',at=-1;
@@ -7480,6 +7481,10 @@ function initPvClick(){
   const noSel=()=>{const s=window.getSelection&&window.getSelection();return !(s&&String(s).trim());};
   let dn=null;host.addEventListener('pointerdown',e=>{dn=[e.clientX,e.clientY];},true);
   host.addEventListener('dblclick',()=>clearTimeout(navT));
+  host.addEventListener('contextmenu',e=>{
+    if(curTab!=='preview'||!pgOn||!noSel()||PE&&(PE.ta._rich.comp||PE.el.contains(e.target)))return;const c=e.target.closest('mjx-container'),pe=c&&c.closest('[data-pe]');if(!pe)return;
+    const [i,k]=pe.dataset.pe.split(':'),u=[e.clientX,e.clientY];if(pgOpen(+i,k,u,u)){const q=document.elementFromPoint(...u),x=q&&q.closest('.pgv .rtm');if(fmIs(x)){e.preventDefault();fmPick(x,...u);fmMenu(x,e);}}
+  });
   /* 區塊標題點一下是跳到左邊的欄位，游標看不出來，用停留的說明告訴老師 */
   host.addEventListener('pointerover',e=>{const t=e.target.closest&&e.target.closest('.hd,.ttl,.pv-tab,.pv-ans,.pv-hidden,.pv-break,[data-ph]');if(!t||t.closest('.pgv'))return;
     if(t.dataset.ph)t.title=t.dataset.ph==='1'?'點一下，到左欄的講義設定修改':t.title;else if(t.closest('[data-pb]'))t.title=t.matches('.hd,.ttl,.pv-tab')?'點一下，跳到左欄的這個區塊（標題在左欄修改）':'點一下，跳到左欄的這個區塊';});
@@ -8116,8 +8121,22 @@ function pgListen(E){
     if(t)ins(t);
   });
   rv.addEventListener('drop',e=>{if(tbl(e))return;e.preventDefault();});rv.addEventListener('dragstart',e=>{if(!tbl(e))e.preventDefault();});
-  const cp=(e,cut)=>{if(tbl(e))return;pgSync();const a=ta.selectionStart,z=ta.selectionEnd;if(z<=a)return;const tmp=document.createElement('div');tmp.append(getSelection().getRangeAt(0).cloneContents());e.clipboardData.setData('text/plain',rxScan(tmp,true).out);e.preventDefault();if(cut){const c=pgCut(ta.value,a,z);pgPut(c.v,c.a);}};
+  /* 點過的算式（淡藍色標示）：沒有選取範圍也能複製、剪下。只放游標時不動剪貼簿 */
+  const cp=(e,cut)=>{
+    if(tbl(e)||R.comp)return;pgSync();const a=ta.selectionStart,z=ta.selectionEnd;
+    if(z<=a){
+      const m=fmCur();if(!m)return;e.clipboardData.setData('text/plain',m.dataset.raw);e.preventDefault();
+      if(cut){const i=rxOff(rv,m.parentNode,[...m.parentNode.childNodes].indexOf(m)),c=pgCut(ta.value,i,i+m.dataset.raw.length);fmOff();pgPut(c.v,c.a);}else fmFlash();
+      return;
+    }
+const tmp=document.createElement('div');tmp.append(getSelection().getRangeAt(0).cloneContents());e.clipboardData.setData('text/plain',rxScan(tmp,true).out);e.preventDefault();if(cut){const c=pgCut(ta.value,a,z);pgPut(c.v,c.a);}
+  };
   rv.addEventListener('copy',e=>cp(e,false));rv.addEventListener('cut',e=>cp(e,true));
+  /* 沒有選取範圍時，瀏覽器選單的「複製」「剪下」本來是灰的；這裡擋下來等於告訴它可以按 */
+  for(const y of ['beforecopy','beforecut'])rv.addEventListener(y,e=>{if(!tbl(e)&&fmCur()&&getSelection().isCollapsed)e.preventDefault();});
+  /* 在算式上按右鍵：和點一下一樣。已經選取一段文字就不動它 */
+  rv.addEventListener('mousedown',e=>{const m=e.target.closest('.rtm');if((e.button===2||e.button===0&&e.ctrlKey)&&fmIs(m)&&!tbl(e)&&!R.comp){e.preventDefault();e.stopImmediatePropagation();fmRight(m,e);}});
+  rv.addEventListener('contextmenu',e=>{const m=e.target.closest('.rtm');if(fmIs(m)&&!tbl(e)&&!R.comp){e.preventDefault();fmRight(m,e);fmMenu(m,e);}});
   rv.addEventListener('keydown',e=>{
     if(e.isComposing||e.keyCode===229||R.comp||tbl(e))return;const mod=e.ctrlKey||e.metaKey,key=e.key.toLowerCase();
     if(e.key==='Enter'&&!mod&&!e.altKey){e.preventDefault();pgSync();if(ta.selectionEnd>ta.selectionStart){const c=pgCut(ta.value,ta.selectionStart,ta.selectionEnd);pgPut(c.v,c.a);}pgEnter(e.shiftKey);return;}
@@ -8150,7 +8169,7 @@ document.addEventListener('pointerdown',e=>{
     /* 點圖：先收起打字，再選取這張圖 */
     e.preventDefault();e.stopImmediatePropagation();const key=f.dataset.fm;pgSkip=Date.now()+500;pgClose();PG.sel=key;pgMark();return;
   }
-  if(t.closest('#pvHost,#pgBar,#selBar,#fmBtn,#pgInd,#rxMenu,#listDlg,#rxToast,.hist-undo,.hist-redo,#pvZoomBox,.pgbar,.rzh,[class^="mm"],[class*=" mm"],math-field,.ML__keyboard'))return;
+  if(t.closest('#pvHost,#pgBar,#selBar,#fmBtn,#fmMenu,#pgInd,#rxMenu,#listDlg,#rxToast,.hist-undo,.hist-redo,#pvZoomBox,.pgbar,.rzh,[class^="mm"],[class*=" mm"],math-field,.ML__keyboard'))return;
   pgClose();
 },true);
 document.addEventListener('focusin',e=>{if(PE&&e.target.closest&&e.target.closest('#blocks,.fx'))pgClose();});
@@ -8187,6 +8206,23 @@ function fmPick(m,x,y){
   const d=fmHalf(m,x,y);
   PE.rv.focus({preventScroll:true});fmSide(m,d);fmOff();FM.m=m;FM.a=PE.ta.selectionStart;fmBtn();
 }
+/* 目前點著的算式 */
+const fmCur=()=>FM.m&&PE&&FM.m.isConnected&&PE.rv.contains(FM.m)&&FM.m.dataset.raw?FM.m:null;
+/* 複製好了：標示閃一下 */
+function fmFlash(){const q=FM.hi;if(q&&q.animate)q.animate([{background:'rgba(10,165,232,.5)'},{background:'rgba(10,165,232,.13)'}],{duration:450});}
+/* 在算式上按右鍵：和點一下一樣，再打開小選單（瀏覽器自己的選單在算式上沒有「複製」）。已經選取一段文字就不動它 */
+const fmInSel=m=>{const s=getSelection();return !s.isCollapsed&&s.rangeCount>0&&PE.rv.contains(s.anchorNode)&&s.getRangeAt(0).intersectsNode(m);};
+const fmRight=(m,e)=>{if(!fmInSel(m)&&(fmCur()!==m||!getSelection().isCollapsed))fmPick(m,e.clientX,e.clientY);};
+let fmMn=null;const fmMenuOff=()=>{if(fmMn){fmMn.remove();fmMn=null;}};
+function fmMenu(m,e){
+  fmMenuOff();const some=fmInSel(m),b=(t,f)=>h('button',{type:'button',class:'btn small',role:'menuitem',onclick:()=>{fmMenuOff();if(!PE)return;PE.rv.focus({preventScroll:true});f();}},t),mac=/Mac|iP/.test(navigator.platform||''),
+  go=cut=>()=>{let ok=false;try{ok=document.execCommand(cut?'cut':'copy');}catch(x){}if(ok)return;const c=fmCur();if(c&&!cut)copyText(c.dataset.raw).then(k=>{if(PE)PE.rv.focus({preventScroll:true});if(!k)rxNote('沒有複製成功，請改按 '+(mac?'⌘':'Ctrl+')+'C。');});else rxNote('請改按 '+(mac?'⌘':'Ctrl+')+(cut?'X。':'C。'));};
+  fmMn=h('div',{id:'fmMenu',role:'menu'},b(some?'複製選取的內容':'複製算式',go(false)),b(some?'剪下選取的內容':'剪下算式',go(true)),some?null:b('∑ 編輯算式',()=>{const c=fmCur();fmOff();if(c)pgMath(c);}),h('div',{class:'k'},'貼上請按 '+(mac?'⌘V':'Ctrl+V')));
+  fmMn._m=m;fmMn._y=fmBox(m).top;fmMn.addEventListener('mousedown',x=>x.preventDefault());fmMn.addEventListener('contextmenu',x=>x.preventDefault());document.body.append(fmMn);
+  fmMn.style.left=Math.max(8,Math.min(e.clientX+2,innerWidth-fmMn.offsetWidth-8))+'px';fmMn.style.top=Math.max(8,Math.min(e.clientY+2,innerHeight-fmMn.offsetHeight-8))+'px';
+}
+document.addEventListener('pointerdown',e=>{if(fmMn&&!fmMn.contains(e.target))fmMenuOff();},true);document.addEventListener('scroll',()=>{if(fmMn&&fmMn._m.isConnected&&Math.abs(fmBox(fmMn._m).top-fmMn._y)>4)fmMenuOff();},true);addEventListener('resize',fmMenuOff);addEventListener('blur',fmMenuOff);
+document.addEventListener('keydown',e=>{if(fmMn){fmMenuOff();if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();}}},true);
 /* 按鈕和淡藍色標示都在編輯區外面：輸入法組字時編輯區裡什麼都不能動，不然有的輸入法會斷掉 */
 function fmOff(){FM.m=null;if(FM.btn)FM.btn.hidden=FM.hi.hidden=true;}
 /* 「∑ 編輯」：算式右邊沒有內容就放右邊，不然放上方，不蓋到算式和游標 */
@@ -12271,13 +12307,14 @@ document.addEventListener('DOMContentLoaded',()=>{HIST.reset();AUTO.start();});
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-30 23:02:35';
-const HANDOUT_REV='124';
+const HANDOUT_BUILD='2026-12-30 23:37:11';
+const HANDOUT_REV='125';
 /* 使用手冊：HELP_ON 改成 true，上方就會出現「使用教學」；false 時完全不出現（手冊還沒放上網站） */
 const HELP_ON=false,HELP_PAGE='https://math-epi.github.io/handout/manual.html';
 const HELP_URL=HELP_ON?HELP_PAGE:'';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '在版面上點一下算式，就能用 ⌘C／⌘X（Windows 是 Ctrl）或右鍵選單複製、剪下，貼到版面或左邊欄位都還是可以點開修改的算式。',
   ...(HELP_URL?['上方新增「使用教學」，按了會在新分頁開啟使用手冊；收起左欄時在「⋯ 更多」選單的第一個。']:[]),
   '算式緊接著標點或文字時（例如「(40,30)，而船」），游標放在中間打注音，不會再只出得來第一個符號。',
   '「導覽」每一行寫成「第 5 頁」；還沒編譯或改過以後，頁碼是估計的，改在最上面用一行字說明，編譯後就會消失。導覽右邊的邊線可以左右拖，調整寬度，會記住；按兩下回到預設。',
