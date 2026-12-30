@@ -620,7 +620,7 @@ body.slim #slimBar :is(#btnUndo,#btnRedo){font-size:0;padding:4px 9px}body.slim 
 body.slim #slimBar #btnExport{padding:4px 10px;font-size:13px}
 body.slim #pgBar.dock{padding:0}body.slim #pgBar.dock #palBox{padding:2px;border-radius:11px;box-shadow:none}body.slim #pgBar.dock :is(#palNav button,#palGrip){min-height:0;height:36px;padding-block:0}
 body.slim .top-actions{display:none;position:absolute;right:14px;top:calc(100% + 4px);width:220px;flex-direction:column;flex-wrap:nowrap;gap:6px;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 36px #0D172B44;max-height:calc(100dvh - 80px);overflow:auto}
-body.slimopen .top-actions{display:flex}body.slim .top-actions .btn{justify-content:flex-start;font-size:14px;width:100%}
+body.slimopen .top-actions{display:flex}body.slim #btnHelpDoc{order:-1}body.slim .top-actions .btn{justify-content:flex-start;font-size:14px;width:100%}
 body.slim .top-actions .sig{border-top:1px solid var(--line);padding-top:10px;display:flex;gap:8px;flex-wrap:wrap}body.slim .top-actions #verBtn{width:auto;border-radius:999px;background:#1E407C;color:#fff;font-size:12px;border:0}
 body.slim .layout{padding:6px 14px 40px}body.slim .col-out{top:calc(var(--top-h,48px) + 6px);height:calc(100dvh - var(--top-h,48px) - 12px)}body.slim .out-card{padding:4px}body.slim .out-card .tip{display:none}
 body.slim #pvHost{padding-bottom:84px}
@@ -12271,10 +12271,14 @@ document.addEventListener('DOMContentLoaded',()=>{HIST.reset();AUTO.start();});
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-30 22:16:58';
-const HANDOUT_REV='123';
+const HANDOUT_BUILD='2026-12-30 23:02:35';
+const HANDOUT_REV='124';
+/* 使用手冊：HELP_ON 改成 true，上方就會出現「使用教學」；false 時完全不出現（手冊還沒放上網站） */
+const HELP_ON=false,HELP_PAGE='https://math-epi.github.io/handout/manual.html';
+const HELP_URL=HELP_ON?HELP_PAGE:'';
 (function(){
 const LOG=[{v:'1.3',items:[
+  ...(HELP_URL?['上方新增「使用教學」，按了會在新分頁開啟使用手冊；收起左欄時在「⋯ 更多」選單的第一個。']:[]),
   '算式緊接著標點或文字時（例如「(40,30)，而船」），游標放在中間打注音，不會再只出得來第一個符號。',
   '「導覽」每一行寫成「第 5 頁」；還沒編譯或改過以後，頁碼是估計的，改在最上面用一行字說明，編譯後就會消失。導覽右邊的邊線可以左右拖，調整寬度，會記住；按兩下回到預設。',
   '點算式放好游標後用注音等輸入法打字，組字期間版面完全不動，避免有的輸入法只出得來第一個符號。',
@@ -12445,6 +12449,7 @@ function openLog(btn){
 }
 const vbtn=h('button',{type:'button',class:'btn small',id:'verBtn',title:'版本與更新紀錄',onclick:()=>openLog(vbtn)},label());
 (document.querySelector('.brand .sig')||document.querySelector('.top-actions')).prepend(vbtn);
+if(HELP_URL)document.querySelector('.top-actions').append(h('a',{class:'btn',id:'btnHelpDoc',href:HELP_URL,target:'_blank',rel:'noopener',title:'在新分頁開啟使用手冊'},'使用教學'));
 /* 只有放在網站上的版本需要檢查（claude.ai 裡的版本由 claude.ai 更新） */
 if(!/^https?:$/.test(location.protocol)||window.claude)return;
 let last=0,later='',bar=null;
