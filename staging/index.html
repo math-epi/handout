@@ -1241,7 +1241,7 @@ const AUTO=(()=>{
   let sample='';
   /* 空白的、沒改過的範例不用留 */
   const worth=st=>filled(st).length>0&&same(st)!==(sample=sample||same(migrateState(defaultState())));
-  const titleOf=st=>cleanName(st.fileName)||cleanName(st.cfg.hdrLeft)||'講義';
+  const titleOf=st=>cleanName(st.fileName)||String(st.cfg.hdrLeft||'').trim().slice(0,200)||'講義';
   const record=(st,data,c,x)=>{const L=filled(st),b=L[0];return {id:'',chg:c,exp:x,title:titleOf(st),n:L.length,peek:b?plainTitle(b.title||b.body||'',60):'',data};};
   const waiting=new Map();let queue=Promise.resolve(false),okLast=false;
   function put(text){
@@ -1399,7 +1399,7 @@ const AUTO=(()=>{
             h('div',{class:'hint'},ago(r.chg)+'修改・'+r.n+' 個區塊'+(r.open?'':r.chg>r.exp?'・還沒存成講義檔':'・已存檔'))),
           r.open?h('span',{class:'hint'},'在另一個分頁開著'):h('button',{type:'button',class:'btn small primary',onclick:async e=>{
             const b=e.currentTarget;b.disabled=true;const t=await take(r.id);if(t){b.disabled=false;msg.textContent=t;return;}
-            close();rxNote('已拿回「'+r.title+'」。');}},'拿回來'),
+            close();rxNote('已拿回「'+plainTitle(r.title,80)+'」。');}},'拿回來'),
           r.open?null:del);
       }));
       if(!L.length)list.textContent='沒有其他暫存的講義。';
@@ -1499,6 +1499,12 @@ const ui={}; // 各欄位的手稿圖片與選項（不存檔）
 /* ============ LaTeX 產生 ============ */
 function esc(s){s=String(s||'');if(s.includes('$'))return s;return s.replace(/(?<!\\)([%&#_])/g,'\\$1');}
 function trimNl(s){return String(s||'').replace(/^\s*\n/,'').replace(/\s+$/,'');}
+/* 標題、頁首頁尾這類一行文字：算式和指令照原樣，其他會讓 LaTeX 出錯的符號（& % # _ ^、沒有成對的 $ 和大括號）改成印得出來的寫法 */
+function escLine(s){
+  s=String(s||'');
+  if((s.match(/(?<!\\)\{/g)||[]).length!==(s.match(/(?<!\\)\}/g)||[]).length)s=s.replace(/(?<!\\)[{}]/g,'');
+  return s.replace(/\\begin\{([a-zA-Z*]+)\}[\s\S]*?\\end\{\1\}|\\\([\s\S]*?\\\)|\\ensuremath\{(?:[^{}]|\{[^{}]*\})*\}|\\(?:label|ref|eqref|href|url|color|textcolor)(?:\[[^\]]*\])?\{[^{}]*\}|\\[\s\S]|\$\$[\s\S]*?\$\$|\$(?:\\.|[^$\\])+\$|[%&#_$^\\]/g,m=>m==='^'?'\\textasciicircum{}':m==='\\'?'\\textbackslash{}':m.length===1?'\\'+m:m);
+}
 function optArg(s){s=String(s||'').trim();if(!s)return '';return s.includes(']')?'[{'+s+'}]':'['+s+']';}
 /* 圖的寬度、微調（公分）。midW 是置中或並排時的圖寬，sideW 是放在文字旁邊時的圖寬 */
 const NDX=18,NDY=25,nudgeOf=f=>[numStr(f.dx,-NDX,NDX),numStr(f.dy,-NDY,NDY)].map(x=>Number(x)?x:'');
@@ -2380,29 +2386,29 @@ function blocksTex(){
   };
   for(const b of B){
     /* 掛載題庫來的題目：太寬的表格自動縮到版面寬度 */
-    const fit=t=>b.bank?t.replace(/\\begin\{tabular\}[\s\S]*?\\end\{tabular\}/g,m=>'\\fitwidth{'+m+'}'):t;
+    const nt=t=>t.replace(/(\\begin\{note\}\[)([^\]\n]*)\]/g,(m,a,x)=>a+escLine(x)+']'),fit=t0=>{const t=nt(t0);return b.bank?t.replace(/\\begin\{tabular\}[\s\S]*?\\end\{tabular\}/g,m=>'\\fitwidth{'+m+'}'):t;};
     const X=(t,k)=>wrapFmt(b,k,hdTex(tallTex(fit(expandFigs(tidyLines(pushDown(layFigs(b,k,layOpts(b,k,t)))),b,used,warns))),used));
     const below=ansBelow(b);
     const nb=t=>Number(blankH(b))>0&&FILL&&FILL.adj.has(b.id)?'\\setlength{\\blankset}{'+blankH(b)+'cm}\\filladjtrue\n'+nb1(t)+'\n\\filladjfalse\\setlength{\\blankset}{0cm}':Number(blankH(b))>0?'\\setlength{\\blankset}{'+blankH(b)+'cm}\n'+nb1(t)+'\n\\setlength{\\blankset}{0cm}':nb1(t);
     const nb1=t=>noBlank(b)?'\\noblanktrue\n'+t+'\n\\noblankfalse':below?'\\ansbelowtrue\n'+t+'\n\\ansbelowfalse':t;
     const sa=k=>{const t=state.cfg.showAns?(below?ansLabeled(shortAnsSrc(b)):shortAnsSrc(b)):'';return t?'\\shortans{'+wrapFmt(b,k,fit(expandFigs(tidyLines(pushDown(t)),b,used,[])))+'\n}%\n':'';};
     if(b.kind==='concept'){
-      out.push('% --- 觀念講解 ---\n\\begin{concept}{'+(b.title||L('concept'))+'}\n'+fillTag('fillc',b)+X(b.body,'body')+(FILL?'\\par'+fillTag('filld',b):'\n')+'\\end{concept}');
+      out.push('% --- 觀念講解 ---\n\\begin{concept}{'+escLine(b.title||L('concept'))+'}\n'+fillTag('fillc',b)+X(b.body,'body')+(FILL?'\\par'+fillTag('filld',b):'\n')+'\\end{concept}');
     }else if(b.kind==='example'){
       ex++;
-      let s='% --- 精選例題 '+ex+' ---\n\\begin{example}'+optArg(b.title)+'\n'+fillTag('filla',b)+X(b.body,'body')+'\n\\end{example}';
+      let s='% --- 精選例題 '+ex+' ---\n\\begin{example}'+optArg(escLine(b.title))+'\n'+fillTag('filla',b)+X(b.body,'body')+'\n\\end{example}';
       const an=trimNl(b.ans),so=trimNl(b.sol);
       if(an||so)s+='\n\n\\begin{solution}\n'+sa('ans')+[an&&!(so&&state.cfg.ansBlankOnly)?'\\textbf{簡答：}'+X(b.ans,'ans'):'',so?X(b.sol,'sol'):''].filter(Boolean).join('\n\\par\\vspace{6pt}\n')+'\n\\end{solution}';
       out.push(nb(unit(FILL?s+'\n'+fillTag('fillb',b):s)));
     }else if(b.kind==='practice'){
       pr++;
-      let s='% --- 類題演練 '+pr+' ---\n\\begin{practice}'+optArg(b.title)+'\n'+fillTag('filla',b)+X(b.body,'body')+'\n\\end{practice}';
+      let s='% --- 類題演練 '+pr+' ---\n\\begin{practice}'+optArg(escLine(b.title))+'\n'+fillTag('filla',b)+X(b.body,'body')+'\n\\end{practice}';
       if(trimNl(b.psol))s+='\n\n\\begin{psolution}\n'+(below?'':sa('psol'))+X(b.psol,'psol')+'\n\\end{psolution}';
       /* 學生版不顯示類題詳解；留白版留空行 */
       if(trimNl(b.sol))s+='\n\n'+(noBlank(b)?'\\ifshowpsol':'\\ifnum0\\ifshowpsol1\\fi\\ifblankmode1\\fi>0')+'\n\\begin{solution}\n'+(below?sa('psol'):'')+X(b.sol,'sol')+'\n\\end{solution}\n\\fi';
       out.push(nb(unit(FILL?s+'\n'+fillTag('fillb',b):s)));
     }else if(b.kind==='note'){
-      {const x='\n'+X(b.body,'body')+'\n';out.push('% --- 重點小區塊 ---\n'+(noteLong(x)&&!/\\begin\{note\}|\\hdtallnote/.test(x)?'\\hdtallnote{'+optArg(b.title)+'}{'+(b.title||'\\labNote{}')+'}{'+x+'}':'\\begin{note}'+optArg(b.title)+x+'\\end{note}'));}
+      {const x='\n'+X(b.body,'body')+'\n';out.push('% --- 重點小區塊 ---\n'+(noteLong(x)&&!/\\begin\{note\}|\\hdtallnote/.test(x)?'\\hdtallnote{'+optArg(escLine(b.title))+'}{'+(b.title?escLine(b.title):'\\labNote{}')+'}{'+x+'}':'\\begin{note}'+optArg(escLine(b.title))+x+'\\end{note}'));}
     }else{
       const t=X(hdBody(b),'body');let nx=B[B.indexOf(b)+1];
       if(isHd(b)){
@@ -2649,7 +2655,7 @@ function themeSelectTex(){
    +'\\newcommand{\\colorTheme}{'+state.cfg.theme+'}\n\n'
    +'% ---- 區塊名稱（編號會自動接在「精選例題」「類題演練」後面）----\n'
    +[['Concept','concept'],['Example','example'],['Solution','solution'],['Practice','practice'],['Psol','psol'],['Note','note']]
-     .map(([m,k])=>'\\newcommand{\\lab'+m+'}{'+esc(L(k))+'}').join('\n')+'\n';
+     .map(([m,k])=>'\\newcommand{\\lab'+m+'}{'+escLine(L(k))+'}').join('\n')+'\n';
 }
 function themesTex(){
   const L=[];
@@ -2733,10 +2739,10 @@ function mainTex(){
 % =====================================================================
 % 0. 【講義基本資訊與版本開關設定區】—— 每次製作新講義只需改這裡！
 % =====================================================================
-\newcommand{\lectureTopic}{${esc(c.hdrLeft)}} % 頁首左側：講義主題
-\newcommand{\authorName}{${esc(c.hdrRight)}}  % 頁首右側：編著者姓名
-\newcommand{\footerLeftText}{${esc(c.ftrLeft)}} % 頁尾左側
-\newcommand{\copyrightText}{${esc(c.ftrRight)}} % 頁尾右側：簽名或版權
+\newcommand{\lectureTopic}{${escLine(c.hdrLeft)}} % 頁首左側：講義主題
+\newcommand{\authorName}{${escLine(c.hdrRight)}}  % 頁首右側：編著者姓名
+\newcommand{\footerLeftText}{${escLine(c.ftrLeft)}} % 頁尾左側
+\newcommand{\copyrightText}{${escLine(c.ftrRight)}} % 頁尾右側：簽名或版權
 \newcommand{\footerPageText}{${pf.tex}}        % 頁尾中間：頁碼格式
 
 % 【教師版 / 學生版 一鍵切換開關】
@@ -2931,7 +2937,7 @@ ${KEY_TEX}
   top=10pt, bottom=10pt, left=14pt, right=14pt,
   before skip=14pt, after skip=0pt,
   fonttitle=\sffamily\bfseries,
-  title={\labExample{} \theexampleCounter \ifstrempty{#1}{}{#1}},
+  title={\labExample{} \theexampleCounter\ifstrempty{#1}{}{ #1}},
   coltitle=white,
   colbacktitle=exampleColor
 }
@@ -3062,7 +3068,7 @@ ${KEY_TEX}
   top=10pt, bottom=10pt, left=14pt, right=14pt,
   before skip=12pt, after skip=0pt,
   fonttitle=\sffamily\bfseries,
-  title={\labPractice{} \thepracticeCounter \ifstrempty{#1}{}{#1}},
+  title={\labPractice{} \thepracticeCounter\ifstrempty{#1}{}{ #1}},
   coltitle=practiceColor,
   colbacktitle=practiceColor!12!white,
   titlerule=0.5pt
@@ -10822,9 +10828,9 @@ function boxOpts(kind,titleTex){
 }
 const BOX_DEF={
   concept:['\\renewtcolorbox{concept}[1]','\\labConcept{}｜#1'],
-  example:['\\renewtcolorbox{example}[1][]','\\labExample{} \\theexampleCounter \\ifstrempty{#1}{}{#1}','step=exampleCounter'],
+  example:['\\renewtcolorbox{example}[1][]','\\labExample{} \\theexampleCounter\\ifstrempty{#1}{}{ #1}','step=exampleCounter'],
   note:['\\renewtcolorbox{note}[1][\\labNote]',''],
-  practice:['\\renewtcolorbox{practice}[1][]','\\labPractice{} \\thepracticeCounter \\ifstrempty{#1}{}{#1}','step=practiceCounter']
+  practice:['\\renewtcolorbox{practice}[1][]','\\labPractice{} \\thepracticeCounter\\ifstrempty{#1}{}{ #1}','step=practiceCounter']
 };
 function boxTexDefs(){
   return BOX_KINDS.filter(boxTouched).map(k=>{
@@ -11118,8 +11124,8 @@ window.pvBlock=function(b,num){return withLabels(b,()=>pv0(b,num));};
 const texName=s=>String(s).replace(/[\\{}$&#^_~%]/g,'');
 const catEnv=id=>'exset'+String.fromCharCode(65+typeList().findIndex(t=>t.id===id));
 const catDef=t=>{const e=catEnv(t.id),n=texName(t.name);
-  if(boxTouched('practice')){const o=boxOpts('practice',n+' \\the'+e+'Counter \\ifstrempty{#1}{}{#1}');o.splice(1,0,'step='+e+'Counter');return '\\newcounter{'+e+'Counter}\n\\newtcolorbox{'+e+'}[1][]{\n  '+o.join(',\n  ')+'\n}';}
-  return ['\\newcounter{'+e+'Counter}','\\newtcolorbox{'+e+'}[1][]{enhanced, breakable, step='+e+'Counter,','  colback=practiceBg, colframe=practiceColor, boxrule=0.8pt, arc=1.5mm,','  top=10pt, bottom=10pt, left=14pt, right=14pt, before skip=12pt, after skip=0pt,','  fonttitle=\\sffamily\\bfseries, title={'+n+' \\the'+e+'Counter \\ifstrempty{#1}{}{#1}},','  coltitle=practiceColor, colbacktitle=practiceColor!12!white, titlerule=0.5pt}'].join('\n');};
+  if(boxTouched('practice')){const o=boxOpts('practice',n+' \\the'+e+'Counter\\ifstrempty{#1}{}{ #1}');o.splice(1,0,'step='+e+'Counter');return '\\newcounter{'+e+'Counter}\n\\newtcolorbox{'+e+'}[1][]{\n  '+o.join(',\n  ')+'\n}';}
+  return ['\\newcounter{'+e+'Counter}','\\newtcolorbox{'+e+'}[1][]{enhanced, breakable, step='+e+'Counter,','  colback=practiceBg, colframe=practiceColor, boxrule=0.8pt, arc=1.5mm,','  top=10pt, bottom=10pt, left=14pt, right=14pt, before skip=12pt, after skip=0pt,','  fonttitle=\\sffamily\\bfseries, title={'+n+' \\the'+e+'Counter\\ifstrempty{#1}{}{ #1}},','  coltitle=practiceColor, colbacktitle=practiceColor!12!white, titlerule=0.5pt}'].join('\n');};
 const bt0=blocksTex;
 window.blocksTex=function(){
   const r=bt0(),list=state.blocks.filter(b=>b.kind==='practice'),used=new Set();let i=0;
@@ -12020,10 +12026,12 @@ document.addEventListener('DOMContentLoaded',()=>{HIST.reset();AUTO.start();});
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-30 17:09:34';
-const HANDOUT_REV='118';
+const HANDOUT_BUILD='2026-12-30 17:12:56';
+const HANDOUT_REV='119';
 (function(){
 const LOG=[{v:'1.3',items:[
+  'PDF 裡例題、類題的題號和標題之間補上空格，「112 指考」不會再和題號連在一起。',
+  '標題、頁首頁尾有 & % # _ ^ 等符號，或算式和這些符號混用時，也編得出 PDF。',
   '標題裡的算式（觀念、例題、類題、小區塊的標題，講義標題和頁首頁尾），版面上會排成算式，不再顯示 $…$ 這串字。',
   'PDF 裡的撇號（例如 f′(x)、A′）改成正常大小和高度，和版面上看到的一樣；只影響 STIX 字型。撇號會寬一點點，撇號多的段落換行可能差一個字。',
   '用 \\[ \\] 打的算式，版面上會正確顯示大括號 { } 和間距。',
