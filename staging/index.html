@@ -268,7 +268,7 @@ html.bodyfont .pv-paper .pv-sf svg text[font-family="serif"]{font-family:'Noto S
 .pv-psol{border-left:calc(var(--pt)*2.5) solid var(--pp);background:var(--ppsb);padding:calc(calc(var(--pt)*9.85) + calc(var(--sp)*4.25) - .5lh) calc(var(--pt)*14.85) calc(calc(var(--pt)*10.85) + calc(var(--sp)*6.2) - .5lh) calc(var(--pt)*12.9);margin:calc(var(--pt)*2) 0 calc(var(--pt)*14);font-size:var(--sfs,calc(var(--sp)*11));line-height:var(--lss,2.0364)}
 .pv-paper :is(.pv-note,.pv-psol)>.ttl{float:left;margin:0 .2em 0 0}
 /* 標題和內容的第一行排在一起；內容一開始就是清單、表格時，標題自己一行 */
-.pv-paper :is(.pv-note,.pv-psol)>.ttl:is(:has(+ :is(.pv-item,.pv-center,.pv-tbl,.pv-fig,.bw[style])),:has(+ .pf>:is(.pv-item,.pv-center,.pv-tbl,.pv-fig,.pv-opts,.pv-wrap):first-child),:has(+ .pf>.zw:first-child+:is(.pv-item,.pv-center,.pv-opts))){float:none;display:block}
+.pv-paper :is(.pv-note,.pv-psol)>.ttl:is(:has(+ :is(.pv-item,.pv-center,.pv-tbl,.pv-fig,.bw[style])),:has(+ .pf>:is(.pv-item,.pv-center,.pv-tbl,.pv-fig,.pv-opts,.pv-wrap):first-child),:has(+ .pf>.zw:first-child+:is(.pv-item,.pv-center,.pv-opts)),:has(+ .pf>.pgv>:is(.zw:first-child+.pv-item,.zw:first-child+.zw+.pv-item)),:has(+ .zw+.pv-item),:has(+ .zw+.zw+.pv-item)){float:none;display:block}
 .pv-psol>.ttl{color:var(--pp);font-weight:700;font-family:var(--font-ui)}
 .pv-blank .bw{visibility:hidden}
 .fillpg{margin-top:12px}.ordmsg{font-size:.9em}.fillrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:4px 0}.fillmsg{font-size:.9em;color:var(--ink,inherit)}.noblank{margin-top:8px}.noblank .opts{display:flex;flex-wrap:wrap;gap:4px 14px;margin:4px 0}
@@ -290,22 +290,43 @@ html.bodyfont .pv-paper .pv-sf svg text[font-family="serif"]{font-family:'Noto S
 .pv-opts{display:flex;flex-wrap:wrap;gap:2px 1.5em;margin:4px 0}.pv-opts>.o{display:flex;gap:.35em;max-width:100%}.pv-opts>.o>span:first-child{flex:none}
 .pv-opts.m{flex-wrap:nowrap}.pv-opts.m>.o{flex:none;white-space:nowrap;max-width:none}
 .pv-opts.g{display:grid;grid-template-columns:repeat(var(--oc),minmax(0,1fr));gap:2px 0}.pv-opts.g>.o{padding-right:.8em}
-.pv-item{display:flex;margin:calc(var(--is,calc(var(--pt)*6)) + calc(var(--pt)*5)) 0}.pv-item .pv-item{margin-block:calc(var(--is,calc(var(--pt)*6)) + calc(var(--pt)*2.5))}.pv-item:not(:has(~ :not(.zw,.aft))){margin-bottom:0}
+.pv-item{display:flex;margin:calc(var(--is,calc(var(--pt)*6)) + calc(var(--pt)*5)) 0}.pv-item .pv-item{margin-block:calc(var(--is,calc(var(--pt)*6)) + calc(var(--pt)*2.5))}.pv-item:not(:has(~ :not(.zw,.aft,.pvs))){margin-bottom:0}.ct>:is(:not(.pv-item,.zw),.zw[data-g=begin],.zw[data-g=begin]+.zw[data-g=ws])+.pv-item{margin-top:calc(var(--is,calc(var(--pt)*6)) + calc(var(--pt)*3.9))}
 /* 編號和第一行的字對齊同一條基線（放大的字、分數都一樣，和 PDF 相同）；項目開頭就是圖、表格、整行算式時編號留在上緣 */
 .pv-item{align-items:baseline}.pv-item:is(:has(>.ct>:is(.pv-fig,.pv-tbl,.pv-center,.pv-side,.pv-note,.pv-opts,.pv-item,.figrow):first-child),:has(>.ct>p:first-child>mjx-container[display="true"]:first-child),:has(>.ct>p:empty:first-child),:has(>.ct>.zw+.aft+.rtm),:has(>.ct>.zw:first-child+:is(.pv-item,.pv-center,.pv-note,.pv-opts))){align-items:flex-start}
+:is(.pv-concept,.bd) :is(.pf,.pgv)>.pv-item:not(:not(.zw,.pvs,textarea)~.pv-item){margin-top:0}
 .pv-item>.lab{flex:none;min-width:1.6em}
 /* 沒調過縮排的清單：編號靠右、離文字半個字，和 PDF 相同 */
 .pv-item>.lab.ra{display:flex;justify-content:flex-end;box-sizing:border-box;padding-right:.5em;min-width:0;white-space:nowrap}
 .pv-item>.ct{flex:1;min-width:0}
 .pv-center,.pv-fig{text-align:center}
+/* 置中的圖上下的空白照 LaTeX 的 center：--fa、--fb 是圖的上緣、下緣到文字行的點數，--fe、--fx 是清單裡的段距和前面空一行多出來的，--fq 是預覽圖四周多留的邊 */
+.pv-fig:not(.sf,.wrf,.pv-figrow *),.pv-figrow{--fa:8.85;--fb:16.1;--fe:0;--fx:0;padding:calc(var(--pt)*(var(--fa) + var(--fe))) 0 calc(var(--pt)*(var(--fb) + var(--fx)));margin:calc(var(--pt)*-1*var(--fq,0)) 0}
+.pv-fig.fw:not(.sf,.wrf,.pv-figrow *){margin-inline:auto}.pv-figrow:has(.pv-fig[style*="--fq"]){--fq:7.11}.fgw{display:flow-root}
+.pv-fig:not(.sf,.wrf)>img,.pv-figrow img{vertical-align:top}
+.pv-paper .fp,:is(.zw[data-g="par"],p:has(>.ln:last-child>.zw[data-g="par"]:last-child))+.pv-figrow,:is(.zw[data-g="par"],p:has(>.ln:last-child>.zw[data-g="par"]:last-child))+.fgw>.pv-fig{--fe:3;--fx:3}
+.ct>:is(.pv-fig,.pv-figrow),.ct>.fgw>.pv-fig{--fe:5}
+.pv-paper .ct>.fp,.ct>:is(.zw[data-g="par"],p:has(>.ln:last-child>.zw[data-g="par"]:last-child))+.pv-figrow,.ct>:is(.zw[data-g="par"],p:has(>.ln:last-child>.zw[data-g="par"]:last-child))+.fgw>.pv-fig{--fe:8;--fx:3}
+.pv-paper .ct>:is(.pv-fig,.pv-figrow):not(:has(~ :not(.zw,.aft,.pvs))),.pv-paper .ct>.fgw:not(:has(~ :not(.zw,.aft,.pvs)))>.pv-fig{--fb:10.1;--fx:0}
+.pv-paper :is(.pv-concept,.bd) :is(.pf,.pgv)>:is(.pv-fig,.pv-figrow):not(:not(.zw,.pvs,textarea,.aft)~*),.pv-paper :is(.pv-concept,.bd) :is(.pf,.pgv)>.fgw:not(:not(.zw,.pvs,textarea,.aft)~*)>.pv-fig{--fa:4.1;--fe:0;--fx:3}
+.pv-paper :is(.pv-concept,.bd) :is(.pf,.pgv)>:is(.pv-fig,.pv-figrow):not(:has(~ :not(.zw,.aft,.pvs))),.pv-paper :is(.pv-concept,.bd) :is(.pf,.pgv)>.fgw:not(:has(~ :not(.zw,.aft,.pvs)))>.pv-fig,.pv-paper :is(.pv-concept,.bd) :is(.pf,.pgv)>.pv-item:not(:has(~ :not(.zw,.aft,.pvs)))>.ct>:is(.pv-fig,.pv-figrow):not(:has(~ :not(.zw,.aft,.pvs))),.pv-paper :is(.pv-concept,.bd) :is(.pf,.pgv)>.pv-item:not(:has(~ :not(.zw,.aft,.pvs)))>.ct>.fgw:not(:has(~ :not(.zw,.aft,.pvs)))>.pv-fig{--fb:3.3;--fx:0}
+.pv-paper .rw:has(+:is(.pv-concept,.pv-example,.pv-practice,.pv-note)) :is(.pf,.pgv)>:is(.pv-fig,.pv-figrow):not(:has(~ :not(.zw,.aft,.pvs))),.pv-paper .rw:has(+:is(.pv-concept,.pv-example,.pv-practice,.pv-note)) :is(.pf,.pgv)>.fgw:not(:has(~ :not(.zw,.aft,.pvs)))>.pv-fig{--fb:0}
+.pv-paper :is(.pv-concept,.pv-example,.pv-practice,.pv-note,.pv-solution,.pv-psol,.pv-gap)+.rw :is(.pf,.pgv)>:is(.pv-fig,.pv-figrow):not(:not(.zw,.pvs,textarea,.aft)~*),.pv-paper :is(.pv-concept,.pv-example,.pv-practice,.pv-note,.pv-solution,.pv-psol,.pv-gap)+.rw :is(.pf,.pgv)>.fgw:not(:not(.zw,.pvs,textarea,.aft)~*)>.pv-fig{--fa:2.6;--fe:3;--fx:3}
+/* 框裡一開頭就是整行算式：前面那個空行沒有高度 */
+:is(.pv-concept,.bd) :is(.pf>p:first-child>mjx-container[display="true"].fs:not(p ~ *),.pgv>p:not(:not(.zw)~*)>.ln:first-child>.rtd>mjx-container[display="true"].fs){margin-top:calc(var(--fp)*7.9)!important}
+.pv-concept+.pv-concept{margin-top:calc(calc(var(--pt)*-.5) + calc(var(--fp)*24.5))}.pv-note+.pv-concept{margin-top:calc(calc(var(--pt)*-1.3) + calc(var(--fp)*24.5))}
+:is(.pv-solution,.pv-psol,.pv-gap)+.pv-note{margin-top:calc(var(--pt)*24.2)}
 .pv-fig img{max-width:100%;height:auto}
 .pv-side{display:flex;flex-wrap:wrap;gap:4px calc(var(--cm,34.4px)*.4);align-items:flex-start;justify-content:center}
 .pv-side>.tx{flex:1 1 34%;min-width:34%}.pv-side>.fg{max-width:100%}
 .pv-side .sf{width:var(--fw,auto);max-width:100%;margin:4px auto}.pv-side .fw img,.pv-figrow .fw img{width:100%!important;max-width:100%}
 .pv-side.lf{flex-direction:row-reverse}.pv-side{column-gap:calc(var(--cm,34.4px)*var(--tg,.4))}
 .pv-fig.fw:not(.sf){width:var(--fw);max-width:100%;margin-inline:auto}.pv-fig.fw img{width:100%!important;max-width:100%}
-.pv-figrow{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;margin:6px 0}.pv-figrow .pv-fig{max-width:100%}.pv-figrow .pv-fig.fw{margin:0}
+.pv-figrow{display:flex;flex-wrap:wrap;justify-content:center;align-items:center}.pv-figrow .pv-fig{max-width:100%}.pv-figrow .pv-fig.fw{margin:0}
 .brushing .rte,.brushing textarea.mm-target{cursor:copy}.fbtn[aria-pressed=true]{outline:2px solid var(--accent,#1E407C)}
+/* 和 PDF 一樣的空隙：brs＝換行加的距離、\smallskip；vsm＝一行中間的 \vspace（空在這一行下面）；hsp＝\hspace */
+.brs{display:block}.hsp{display:inline-block;height:0}.vsm,.pgv .zw.vsm{display:inline-block;width:0;height:0;overflow:hidden;vertical-align:calc(.3375em - .5lh - var(--v))}.pgv .zw.hsp{display:inline-block}
+.pv-paper p.vo{margin-top:0!important}.pgv .skp{display:block}
+.pv-tbl.lf:not(.pv-center *,.pv-al.c *){margin:calc(var(--pt)*1) auto calc(var(--pt)*1) 0}.ct .pv-tbl.lf:not(.pv-center *,.pv-al.c *){margin:calc(var(--pt)*4) auto calc(var(--pt)*5) 0}
 .pv-al{display:block}.pv-al.c{text-align:center}.pv-al.r{text-align:right}.pv-al.i{padding-left:2em}.pv-al.f{text-indent:2em}
 .pv-sf{font-family:'Noto Sans TC',var(--font-ui)}.pv-rm{font-family:var(--pv-serif,HandoutLatin,'Noto Serif TC','Songti TC',serif)}
 .pv-keep{text-align:center;font:11px var(--font-ui);color:#999;margin:4px 0}
@@ -496,7 +517,7 @@ body.rt-raw .rtv{display:none}
 .pf.mt{min-height:1.6917em}#pvHost .pf.mt:not(.on)::before{content:'點這裡打字';color:#9aa3b2;font-size:13px}
 #printRoot .pf.mt::before{content:none!important}
 .pgta{position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;border:0!important;opacity:0;pointer-events:none;overflow:hidden;resize:none}
-.pf.on{position:relative}.pgv>.pv-sec:not(:has(~ :not(.zw,.aft))){margin-bottom:0}.rw.se:has(.pgv)+:is(.pv-example,.pv-practice,.rw){margin-top:calc(var(--pt)*9.7)}
+.pf.on{position:relative}.pgv>.pv-sec:not(:has(~ :not(.zw,.aft,.pvs))){margin-bottom:0}.rw.se:has(.pgv)+:is(.pv-example,.pv-practice,.rw){margin-top:calc(var(--pt)*9.7)}
 .pgv,.pgv:focus,.pgv:focus-visible{outline:none!important}
 .pgv{white-space:pre-wrap;overflow-wrap:anywhere;cursor:text;min-height:1.6917em;caret-color:#0AA5E8}
 .pgv .deco,.pgv .fgw,.pgv .ptbl,.pgv .pv-figrow{white-space:normal}
@@ -1422,7 +1443,7 @@ async function mfMeasure(figs){
   const L=figs.filter(f=>f&&f.mf),font=state.cfg.mathFont,todo=new Set(),el=document.createElement('textarea');
   for(const f of L)for(const s of [f.svg,f.mf.full&&mfSvg(f.mf.full)])for(const m of String(s||'').matchAll(/ data-mid="[^"]*" data-tex="([^"]*)"/g)){el.innerHTML=m[1];if(!MFW.has(font+'|'+el.value))todo.add(el.value);}
   if(!todo.size)return false;
-  for(const t of todo){let v;try{const b=(await MathJax.tex2svgPromise(t,{display:false})).querySelector('svg').getAttribute('viewBox').split(/\s+/).map(Number);v=[b[2]/1000,b[3]/1000];}catch(e){}MFW.set(font+'|'+t,v);}
+  for(const t of todo){let v;try{const b=(await MathJax.tex2svgPromise(t,{display:false}),mjOrg(()=>MathJax.tex2svg(t,{display:false}))).querySelector('svg').getAttribute('viewBox').split(/\s+/).map(Number);v=[b[2]/1000,b[3]/1000];}catch(e){}MFW.set(font+'|'+t,v);}
   let diff=false;const old=new Map(MFS);MFS.clear();
   for(const f of L){const was=f.svg;f.svg='';figEnsureSvg(f);if(f.svg!==was||f.mf.full&&mfSvg(f.mf.full)!==old.get(f.mf.full))diff=true;}
   return diff;
@@ -1680,9 +1701,77 @@ function dispFit(root){
   });
   for(const [e,y,f] of L){e.classList.toggle('sh',!!y);e.classList.toggle('fs',!!f);}
 }
+/* 行內的分數、根號比一行高時，照 LaTeX 的規則排：上一行的深加這一行的高，離行距不到 2 點（分數行距設寬是 4 點）時，兩行之間改成留 4 點（7 點）；沒超過就維持原來的行距 */
+function lnFit(root){
+  const paper=root.closest('.pv-paper');if(!paper)return;
+  const Q='mjx-container:not([display="true"])',nz=n=>n&&(n.nodeType===3?!n.data.replace(/[\u200b\s]/g,''):n.nodeType!==1||n.matches('.lab,.zw:not(.hsp),.wra,.wrb,.wrfs,mjx-assistive-mml'));
+  const H=new Map(),stix=MJF.now!=='cm';let tall=false;
+  for(const e of root.querySelectorAll(Q)){
+    const g=e.firstElementChild,h=e.closest('.ln')||e.closest('p');if(!g||g.nodeName!=='svg'||!h||e.closest('table,.deco,.pv-opts')||!e.offsetWidth&&!g.getClientRects().length)continue;
+    const v=(g.getAttribute('viewBox')||'').split(/\s+/).map(Number);if(v.length<4)continue;
+    const dr=(v[3]+v[1])/1000,mb=x=>{g.style.marginBottom=x.toFixed(4)+'em';g.style.verticalAlign=(-dr-x).toFixed(4)+'em';};g.style.marginTop='';mb(0);
+    const a=-v[1]/1000,d=(v[3]+v[1])/1000-(stix&&v[3]>1500&&/\\dfrac|displaystyle/.test(e.dataset.tx||'')&&!/\\begin/.test(e.dataset.tx)?.03:0);if(a>.95||d>.4)tall=true;
+    if(!H.has(h))H.set(h,[]);H.get(h).push({e,g,a,d,dr,mb});
+  }
+  if(!tall)return;
+  const pcm=parseFloat(getComputedStyle(paper).getPropertyValue('--cm'))||34.4,pt=pcm*.035146,z=paper.getBoundingClientRect().width/paper.offsetWidth||1,wide=state.cfg.fracGap==='wide',LIM=(wide?4:2)*pt,GAP=(wide?7:4)*pt;
+  const all=[];
+  for(const [h,L] of H){
+    const c=getComputedStyle(h),f=parseFloat(c.fontSize),lh=parseFloat(c.lineHeight)||f*1.69;
+    for(const m of L){m.fs=parseFloat(getComputedStyle(m.e).fontSize)||f;m.h=m.a*m.fs;m.dp=m.d*m.fs;m.A=lh/2+.3375*f;m.D=lh/2-.3375*f;m.h0=.839*f;m.d0=.078*f;m.lh=lh;m.f=f;
+      m.g.style.marginTop=Math.min(0,(m.A-m.h)/m.fs).toFixed(4)+'em';m.mb(Math.min(0,m.D/m.fs-m.dr));}
+    all.push([h,L]);
+  }
+  /* 前後的東西是不是文字行：是就傳回那一段，不是（框的邊、整行算式、圖、表格）就傳回 null */
+  const isTx=n=>n.nodeType===3||n.nodeType===1&&!n.matches('mjx-container[display="true"],.rtd,.pv-fig,.fgw,.pv-figrow,.pv-center,.pv-note,.pv-side,.pv-wrap,.pv-opts,.ptbl,table,.ttl,.pv-tab,.lab');
+  const nb=(el,dir)=>{
+    for(let n=el;n&&n!==paper;){
+      let q=dir<0?n.previousSibling:n.nextSibling;while(q&&nz(q))q=dir<0?q.previousSibling:q.nextSibling;
+      if(q){
+        for(let k=0;k<12;k++){if(!isTx(q))return null;if(q.nodeType===3)return {el:q.parentElement};
+          if(q.matches('p,.ln')&&!q.querySelector('.ln')){let c=dir<0?q.lastChild:q.firstChild;while(c&&nz(c))c=dir<0?c.previousSibling:c.nextSibling;return !c||isTx(c)?{el:q}:null;}
+          if(q.matches('.pv-item')){q=q.querySelector(':scope>.ct');if(!q)return null;}
+          let c=dir<0?q.lastChild:q.firstChild;while(c&&nz(c))c=dir<0?c.previousSibling:c.nextSibling;if(!c)return {el:q};q=c;}
+        return null;
+      }
+      n=n.parentElement;if(!n||!n.matches('p,.ln,.ct,.pf,.pgv,.pv-item'))return null;
+    }
+    return null;
+  };
+  /* 先量好位置再一起改 */
+  const rows=[];
+  for(const [h,L] of all){
+    const ds=[...h.querySelectorAll('mjx-container[display="true"]')],R=[];
+    for(const m of L){const y=m.g.getBoundingClientRect().bottom/z-m.dr*m.fs,s=ds.filter(d=>d.compareDocumentPosition(m.e)&4).length,l=R[R.length-1];if(l&&l.s===s&&Math.abs(l.y-y)<m.lh*.4)l.m.push(m);else R.push({y,s,m:[m],h,q:m});}
+    R.forEach((r,i)=>{
+      const q=r.q,g=document.createRange(),mid=b=>((b.top+b.bottom)/2)/z,near=k=>[...g.getClientRects()].some(b=>b.width>1&&b.height>4&&(k<0?mid(b)<r.y-q.lh*.55:mid(b)>r.y+q.lh*.3));
+      if(r.s)g.setStartAfter(ds[r.s-1]);else g.setStart(h,0);g.setEndBefore(r.m[0].e);r.up=near(-1);
+      g.setStartAfter(r.m[r.m.length-1].e);if(ds[r.s])g.setEndBefore(ds[r.s]);else g.setEnd(h,h.childNodes.length);r.dn=near(1);
+      r.H=Math.max(q.h0,...r.m.map(m=>m.h));r.d=Math.max(q.d0,...r.m.map(m=>m.dp));r.L=!ds[r.s];
+      const p=R[i-1];r.prev=r.up?p&&p.s===r.s&&r.y-p.y<q.lh*1.9?p:1:r.s?null:nb(h,-1);r.next=r.dn?1:r.L?nb(h,1):null;rows.push(r);
+    });
+  }
+  const last=new Map();rows.forEach(r=>{if(r.L&&!r.dn)last.set(r.h,r);});
+  /* 純文字的行有括號、逗號、g 這些往下伸的字時，深是 0.175 個字；只在差一點就碰到時才逐字看 */
+  const low=(h,y,q)=>{const it=h.closest('.pv-item');for(const o of [h,it&&it.querySelector(':scope>.lab')]){if(!o)continue;const w=document.createTreeWalker(o,4);let n;while(n=w.nextNode()){if(n.parentElement.closest('svg,mjx-container'))continue;for(const m of n.data.matchAll(/[()[\]{},;gjpqy]/g)){const g=document.createRange();g.setStart(n,m.index);g.setEnd(n,m.index+1);const b=g.getBoundingClientRect();if(b.width&&Math.abs((b.top+b.bottom)/2/z-y)<q.lh*.45)return true;}}}return false;};
+  const need=(d,h,q)=>q.lh-d-h<LIM?d+h+GAP-q.lh:0;
+  for(const r of rows){
+    const q=r.q,p=r.prev&&r.prev.el?last.get(r.prev.el)||1:r.prev;
+    let pd=p===1?q.d0:p?p.d:0;
+    if(p&&!need(pd,r.H,q)&&need(q.f*.175,r.H,q)){const o=r.prev.el;if(o){const b=o.getBoundingClientRect();if(low(o,b.bottom/z-q.lh*.55,q))pd=q.f*.175;}else if(low(r.h,(p===1?r.y-q.lh:p.y)-q.f*.3,q))pd=q.f*.175;}
+    const up=p?need(pd,r.H,q):Math.max(0,r.H-q.h0);if(p&&p!==1)p.done=1;
+    r.xa=up;
+  }
+  for(const r of rows){
+    const q=r.q,dn=r.done?0:r.next?need(r.d,q.h0,q):Math.max(0,r.d-q.d0),t=r.m.reduce((a,b)=>b.h>a.h?b:a),u=r.m.reduce((a,b)=>b.dp>a.dp?b:a);
+    if(r.xa>.2)t.g.style.marginTop=((t.A+r.xa-t.h)/t.fs).toFixed(4)+'em';
+    if(dn>.2)u.mb((u.D+dn)/u.fs-u.dr);
+  }
+}
 function optFit(root){
   if(!root.querySelectorAll)return;
   dispFit(root);
+  try{lnFit(root);}catch(e){console.error(e);}
   wrAll(root);
   for(const el of [...(root.matches('.pv-opts')?[root]:[]),...root.querySelectorAll('.pv-opts')]){
     const m=el.dataset.m,O=[...el.children],W=el.clientWidth;if(!W||!O.length)continue;
@@ -3950,20 +4039,31 @@ function mjRows(){
       const al=A.getExplicit('displaystyle')===true,cs=!al&&/em$/.test(rs[0]||''),base=al?.3:cs?.2:.4;if(!rs.length||cs&&em(rs[0])<.15)continue;
       const R=t.childNodes.filter(r=>/^ml?a?b?e?l?e?d?tr$|^mtr$|^mlabeledtr$/.test(r.kind)),S=L*(cs?1.2:1),F=R.map(r=>al&&has(r,'mfrac'));
       for(const r of R){const d=r.childNodes[r.kind==='mlabeledtr'?1:0],c=d&&d.childNodes[0];if(c&&c.appendChild)c.appendChild(t.factory.create('mspace',{width:'0',height:(.7*S).toFixed(3)+'em',depth:(.3*S).toFixed(3)+'em'}));}
-      A.set('rowspacing',R.slice(1).map((_,i)=>Math.max(0,(al?F[i]&&F[i+1]?.583:.25:0)+(em(rs[Math.min(i,rs.length-1)])-base)*10/bodyPt()).toFixed(3)+'em').join(' ')||'0em');
+      A.set('rowspacing',R.slice(1).map((_,i)=>Math.max(0,(al?F[i]||F[i+1]?.583:.25:0)+(em(rs[Math.min(i,rs.length-1)])-base)*10/bodyPt()).toFixed(3)+'em').join(' ')||'0em');
     }catch(e){}
   },-5.5);
 }
+/* 分數左右的空白、上下標後面的空白，和 STIX 分子分母的高低，照 PDF 的引擎量到的值。_p0 是原本的參數（圖裡的標籤仍照它量，已經存好的圖才不會變） */
+function mjPar(f){
+  if(!f||f._p0)return;f._p0=Object.assign({},f.params);
+  Object.assign(f.params,{nulldelimiterspace:0,scriptspace:0},f===(MJF.fonts.stix||f)?{num1:.64,denom1:.64,num2:.581,denom2:.582}:{});
+}
+/* 版面上的算式：MathJax 用 ex 定大小，會跟著內文字型的 x 高變小（約 4%）。改用 em，和 PDF 一樣與內文同字級 */
+function mjEm(c){
+  const g=c.firstElementChild;if(!g||g.nodeName!=='svg'||!c.closest('.pv-paper'))return;
+  const v=(g.getAttribute('viewBox')||'').split(/\s+/).map(Number);if(v.length<4||/%/.test(g.getAttribute('width')||''))return;
+  g.style.width=v[2]/1000+'em';g.style.height=v[3]/1000+'em';g.style.verticalAlign=-(v[3]+v[1])/1000+'em';
+}
+const mjOrg=fn=>{const f=MathJax.startup.document.outputJax.font,p=f._p0;if(!p)return fn();const q=Object.assign({},f.params);Object.assign(f.params,p);try{return fn();}finally{Object.assign(f.params,q);}};
 async function mjFont(){
   mjRows();
-  const want=state.cfg.mathFont;if(want===MJF.now)return;
-  const jax=MathJax.startup.document.outputJax;
+  const want=state.cfg.mathFont,jax=MathJax.startup.document.outputJax;mjPar(jax.font);if(want===MJF.now)return;
   if(!MJF.fonts.stix)MJF.fonts.stix=jax.font;
   if(!MJF.fonts[want]){
     try{await MathJax.loader.load('[mathjax-tex]/svg');MJF.fonts.cm=new MathJax._.output.fonts['mathjax-tex'].svg_ts.MathJaxTexFont();}
     catch(e){rxNote('傳統字型載入失敗，預覽先用 STIX 顯示；編譯成 PDF 不受影響。');return;}
   }
-  jax.font=MJF.fonts[want];MJF.now=want;
+  jax.font=MJF.fonts[want];MJF.now=want;mjPar(jax.font);
   MathJax.tex2mml('\\def\\npar{'+NPAR[want]+'}');
 }
 /* 換字型後，左邊欄位、圖庫和預覽裡已經排好的算式全部重排 */
@@ -3975,7 +4075,7 @@ function retypeset(){
 }
 const mjOk=()=>window.MathJax&&MathJax.startup&&MathJax.typesetPromise;
 /* 排一組節點，排完就請 MathJax 忘掉它們（不影響畫面），免得換掉的舊預覽一直佔記憶體。排到一半失敗時（例如字型檔沒下載到）把沒排完的清掉，才不會連累後面的算式 */
-const mjRun=els=>MathJax.startup.promise.then(mjFont).then(()=>els.reduce((p,e)=>p.then(()=>hydrateFigs(e)),Promise.resolve())).then(()=>MathJax.typesetPromise(els)).then(()=>{try{for(const m of MathJax.startup.document.math)if(m.typesetRoot&&m.typesetRoot.dataset)m.typesetRoot.dataset.tx=(m.display?'D':'I')+m.math;}catch(e){}els.forEach(optFit);MathJax.typesetClear();}).catch(e=>{try{MathJax.typesetClear();}catch(x){}throw e;});
+const mjRun=els=>MathJax.startup.promise.then(mjFont).then(()=>els.reduce((p,e)=>p.then(()=>hydrateFigs(e)),Promise.resolve())).then(()=>MathJax.typesetPromise(els)).then(()=>{try{for(const m of MathJax.startup.document.math)if(m.typesetRoot&&m.typesetRoot.dataset){m.typesetRoot.dataset.tx=(m.display?'D':'I')+m.math;mjEm(m.typesetRoot);}}catch(e){}els.forEach(optFit);MathJax.typesetClear();}).catch(e=>{try{MathJax.typesetClear();}catch(x){}throw e;});
 function typeset(el){
   const rv=el.classList&&el.classList.contains('rtv');
   mjQ=mjQ.then(()=>{
@@ -4076,10 +4176,21 @@ function bigHtml(s){
     const x='<span class="pv-al'+(/\\centering/.test(g.pre)?' c':'')+'" style="display:'+(/\\centering/.test(g.pre)?'block':'inline')+';font-size:'+{large:1.2,Large:1.44,LARGE:1.73,huge:2.07,Huge:2.07}[g.size]+'em'+(/bfseries|textbf/.test(g.pre)?';font-weight:700':'')+(/sffamily/.test(g.pre)?";font-family:'Noto Sans TC',var(--font-ui)":'')+'">'+g.text+'</span>';
     s=s.slice(0,i)+x+s.slice(e+1);i+=x.length;
   }
-  const VS=/((?:^|<br>)\s*)\\vspace\*?\{\s*([\d.]+)\s*(cm|mm|pt)\s*\}|\\vspace\*?\{\s*([\d.]+)\s*(cm|mm|pt)\s*\}(\s*$)/g;
+  const VS=/(^\s*)\\vspace\*?\{\s*([\d.]+)\s*(cm|mm|pt)\s*\}|\\vspace\*?\{\s*([\d.]+)\s*(cm|mm|pt)\s*\}(\s*$)/g;
   return s.replace(VS,(m,p,a,u,b,w)=>(p||'')+'<span class="pv-al ctv" style="height:calc(var(--cm,34.4px)*'+((+(a||b))*{cm:1,mm:.1,pt:.0353}[u||w]).toFixed(3)+')"></span>');
 }
 /* 間距這類排版指令在預覽不顯示，連同大括號裡的內容整個拿掉。裡面可能還有一層大括號（例如 \vspace{0pt\def\x{5cm}}），要逐字找結尾 */
+/* 長度換成版面上的距離；不認得的寫法傳回空字串 */
+function pvLen(x){const m=/^\s*(-?[\d.]+)\s*(cm|mm|pt|em|ex|in)\s*$/.exec(x||'');if(!m||!isFinite(+m[1])||!+m[1])return '';return m[2]==='em'?+m[1]+'em':m[2]==='ex'?(+m[1]*.43).toFixed(3)+'em':'calc(var(--cm,34.4px)*'+(+m[1]*{cm:1,mm:.1,pt:.035146,in:2.54}[m[2]]).toFixed(4)+')';}
+const VSKIP={small:3,med:6,big:12},pvGap=l=>l?'<span class="brs" style="'+(/^-|\*-/.test(l)?'margin-top':'height')+':'+l+'"></span>':'';
+/* 版面上看得到的空隙：\vspace 接著換行就空在兩行中間，其他的空在那一行下面；\hspace 是水平的空隙（換行後的開頭 LaTeX 會略過） */
+function gapHtml(s){
+  s=s.replace(/^(\s*)\\(small|med|big)skip(?![a-zA-Z])/,(m,a,k)=>a+pvGap(pvLen(VSKIP[k]+'pt')));
+  s=s.replace(/\\vspace\*?\{([^{}]*)\}\s*<br>/g,(m,x)=>pvLen(x)?'<br>'+pvGap(pvLen(x)):m);
+  s=s.replace(/\\vspace\*?\{([^{}]*)\}|\\(small|med|big)skip(?![a-zA-Z])/g,(m,x,k)=>{const l=pvLen(k?VSKIP[k]+'pt':x);return l?'<span class="vsm" style="--v:'+l+'"></span>':m;});
+  s=s.replace(/<br>(\s*)\\hspace\{[^{}]*\}/g,'<br>$1');
+  return s.replace(/\\hspace\*?\{([^{}]*)\}/g,(m,x)=>{const l=pvLen(x);return l?'<span class="hsp" style="'+(/^-|\*-/.test(l)?'margin-left':'width')+':'+l+'"></span>':m;});
+}
 function dropLay(s){
   const re=/\\(vspace|hspace|setlength|addtolength|linespread|fontsize|renewcommand)(?![a-zA-Z])\*?/g;
   for(let m;(m=re.exec(s));){
@@ -4095,16 +4206,16 @@ function dropLay(s){
 }
 function inl(s){
   s=escHtml(s);
-  s=s.replace(/\\\\(\[[^\]]*\])?/g,'<br>');
+  s=s.replace(/\\\\(?:\*?\[([^\]]*)\])?/g,(m,x)=>'<br>'+pvGap(pvLen(x)));
   s=argHtml(colorHtml(bigHtml(s)));
-  s=dropLay(s).replace(/\\selectfont(?![a-zA-Z])/g,'');
+  s=dropLay(gapHtml(s)).replace(/\\selectfont(?![a-zA-Z])/g,'');
   for(const [n,w] of PV_INL)s=cmdRep(s,n,w);
   s=s.replace(/\\(noindent|newpage|clearpage|par|medskip|bigskip|smallskip|centering)\b/g,'');
   s=s.replace(/\\textasciicircum(?:\{\}|(?![a-zA-Z]))/g,'^').replace(/\\textbackslash(?:\{\}|(?![a-zA-Z]))/g,'&#92;').replace(/\\(qquad|quad)(?![a-zA-Z])/g,(m,q)=>q==='quad'?'\u2003':'\u2003\u2003').replace(/\\(?:ldots|dots)(?![a-zA-Z])/g,'…').replace(/\\&amp;/g,'&amp;').replace(/\\([%#_{}$])/g,'$1').replace(/\\[ ,;]/g,' ').replace(/~/g,'&nbsp;');
   return s.replace(/\n/g,' ');
 }
 /* nb：接在清單、表格、小區塊後面，中間沒有空一行 */
-function paras(s,nb){nb=nb&&!/^[ \t]*\n[ \t]*\n/.test(s);return s.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean).map(inl).filter(x=>x.trim()).map((x,i)=>(nb&&!i?'<p class="nb">':'<p>')+x+'</p>').join('');}
+function paras(s,nb){nb=nb&&!/^[ \t]*\n[ \t]*\n/.test(s);return s.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean).map(inl).filter(x=>x.trim()).map((x,i)=>(nb&&!i?'<p class="nb">':/^<span class="(?:pv-al ctv|brs)"[^>]*><\/span>$/.test(x)?'<p class="vo">':'<p>')+x+'</p>').join('');}
 function findEnd(t,name,from){
   let depth=1;const rb=new RegExp('\\\\(begin|end)\\{'+name+'\\}','g');rb.lastIndex=from;let m;
   while((m=rb.exec(t))){depth+=m[1]==='begin'?1:-1;if(!depth)return m.index;}
@@ -4227,6 +4338,7 @@ function figHtml(f,o){
   f=mfView(f);
   const N=figNat(f),w0=o.side?sideW(f):midW(f)||(o.wrap&&f.kind==='image'?((parseFloat(f.width)||60)*.164).toFixed(1):''),w=N?((Number(w0)||N.w)/N.q).toFixed(2):w0,[x,y]=nudgeOf(f),cm=n=>'calc(var(--cm,34.4px)*'+n+')',st=[];
   if(!o.wrap&&(x||y))st.push('transform:translate('+cm(x||0)+','+cm(-(y||0))+')');
+  if(N&&!o.side&&!o.wrap&&!o.g)st.push('--fq:'+(14.22*w*(1-N.q)+1).toFixed(2));
   if(w)st.push('--fw:'+cm(w));else if(o.g&&f.kind==='image')st.push('width:'+rowPct(f,o.g)+'%');
   const cls=(o.side?'sf ':o.wrap?'wrf ':'')+'pv-fig'+(w?' fw':''),sa=(pvKey||o.wrap?' data-fm="'+(pvKey||':')+':'+f.id+'"':'')+(o.wrap?' data-wr="'+f.wx+','+f.wy+'"':'')+(st.length?' style="'+st.join(';')+'"':'');
   if(f.kind==='image'&&/^data:application\/pdf/.test(f.data))return '<div class="'+cls+'"'+sa+'>[圖 '+f.id+'：PDF 向量圖，編譯後顯示]</div>';
@@ -4242,12 +4354,21 @@ function texToHtml(src,blk){
   t=t.replace(/\\begin\{(align\*?|equation\*?|gather\*?)\}[\s\S]*?\\end\{\1\}/g,m=>stash(m));
   t=t.replace(/\$((?:\\.|[^$\\])+)\$/g,(m,x)=>stash('\\('+x+'\\)'));
   t=t.replace(/\{\{fig:(\d+)\}\}/g,(m,id)=>''+id+'');
-  let html=renderBody(t).replace(/\u0014(\d+)\u0015/g,'<i class="pvs" data-s="$1"></i>').replace(/<p>((?:<i class="pvs"[^>]*><\/i>)+)<\/p>/g,'$1');
+  let html=renderBody(t).replace(/\u0014(\d+)\u0015/g,'<i class="pvs" data-s="$1"></i>').replace(/<p(?: class="nb")?>((?:<i class="pvs"[^>]*><\/i>)+)<\/p>/g,'$1');
   html=html.replace(/(\d+)/g,(m,i)=>escHtml(maths[i]));
+  /* 圖自成一塊：前後的文字各自一段，圖前面是空一行的加上 fp */
+  html=html.replace(/<p( class="nb")?>((?:(?!<\/p>)[\s\S])*)<\/p>/g,(m,c,x)=>{
+    if(!/\d+/.test(x))return m;
+    const L=x.split(/(\d+)/);if(L.some((y,i)=>i%2===0&&(y.match(/<(?:span|b|strong|em|u|s|sup|sub|div)\b/g)||[]).length!==(y.match(/<\/(?:span|b|strong|em|u|s|sup|sub|div)>/g)||[]).length))return m;
+    let at=0;return L.map((y,i)=>{
+      if(i%2){const f=findFig(y.slice(1,-1)),q=f?figHtml(f,{}):'';return f?!c&&!at?q.replace(/class="/,'class="fp '):q:y;}
+      const t=y.replace(/<i class="pvs"[^>]*><\/i>/g,'').trim();if(!t)return y.trim();at++;const k=i?' class="nb"':c||'';return '<p'+k+'>'+y.trim()+'</p>';}).join('');
+  });
   html=html.replace(/(\d+)/g,(m,id)=>{
     const f=findFig(id);
     return f?figHtml(f,{}):'<span class="pv-missing">[找不到圖 '+id+']</span>';
   });
+  if(!/\\centering/.test(src||''))html=html.replace(/<table class="pv-tbl/g,'<table class="pv-tbl lf');
   return texHide(html);
 }
 function pvVars(){
@@ -7005,7 +7126,11 @@ function pgDraw(v,b,k,car){
   };
   const endP=()=>{
     endLn();
-    if(P){const l=P.querySelectorAll('.vsx'),z=l[l.length-1];l.forEach(x=>{if(x!==z||[...P.querySelectorAll('.rtm,.ln')].some(y=>(x.compareDocumentPosition(y)&4)&&!x.contains(y)&&!y.classList.contains('zw')))x.className='rtm zw';});}
+    if(P){const l=P.querySelectorAll('.vsx'),z=l[l.length-1];l.forEach(x=>{const af=document.createRange();af.setStartAfter(x);af.setEnd(P,P.childNodes.length);if(x!==z||af.toString().replace(/[\u200b\s]/g,'')||[...P.querySelectorAll('.rtm,.ln')].some(y=>(x.compareDocumentPosition(y)&4)&&!x.contains(y)&&!y.classList.contains('zw'))){x.className='rtm zw';
+      /* 後面就換行：空在兩行中間；不然空在這一行下面 */
+      const v=x.style.height,ln=x.closest('.ln');let n=x.nextSibling;while(n&&(n.nodeType===3?!n.data.replace(/[\u200b\s]/g,''):n.classList.contains('zw')))n=n.nextSibling;x.style.height='';
+      if(v&&ln&&!n&&x.parentNode===ln&&ln.nextSibling){if(!ln.style.paddingBottom)ln.style.paddingBottom=v;}else if(v){x.classList.add('vsm');x.style.setProperty('--v',v);}}});
+      if(P.querySelector('.vsp,.skp')&&!P.textContent.replace(/[\u200b\s]/g,'')&&![...P.querySelectorAll('.rtm')].some(y=>!y.classList.contains('zw')&&!y.matches('.vsp,.skp')))P.classList.add('vo');}
     P=null;
   };
   const isT=n=>n&&n.nodeType===3&&n.data!=='';
@@ -7014,7 +7139,7 @@ function pgDraw(v,b,k,car){
     const L=[...el.childNodes].filter(n=>!(n.nodeType===1&&n.classList.contains('zw')));
     if(!L.length){el.append(T(ZW));return;}
     L.forEach((n,i)=>{
-      if(n.nodeType!==1)return;const blk=n.classList.contains('rtd')||n.classList.contains('vsp')||n.classList.contains('pv-al');
+      if(n.nodeType!==1)return;const blk=n.classList.contains('rtd')||n.classList.contains('vsp')||n.classList.contains('skp')||n.classList.contains('pv-al');
       if(n.dataset.w)return;
       if(blk){if(i===L.length-1)n.after(aft());return;}
       if(!isT(L[i-1])&&(!i||L[i-1].nodeType===1))n.before(T(ZW));
@@ -7048,19 +7173,27 @@ function pgDraw(v,b,k,car){
       at=z;
     }
   };
+  const skp=(raw,put)=>{
+    const sk=/^\\(small|med|big)skip$/.exec(raw);
+if(sk){const l=pvLen(VSKIP[sk[1]]+'pt');if((!LN||!seen)&&put.vs&&(!P||!P.querySelector('.ln'))){const e=vis('span','skp',raw,'m');e.style.height=l;put.vs(e);}else{const e=zw(raw,'lay');e.classList.add('vsm');e.style.setProperty('--v',l);put.el(e);}return true;}
+    return false;
+  };
   const odd=(g,put)=>{
     const raw=v.slice(g.s,g.e);
     if(g.k==='ch'){put.el(g.x?vis('span','ch',raw,'m',escHtml(g.x)):zw(raw,'lay'));return;}
+    if(skp(raw,put))return;
     const ht=g.k==='env'?'':plain(raw),tx=ht.replace(/<[^>]*>|&nbsp;|\s/g,'');
     if(g.k==='env'){const e=vis('span','odd',raw,'m');e.textContent='⚙ '+cmdWord(raw)+'（原樣保留）';put.el(e);}
     else if(tx||/<img|<svg/.test(ht))put.el(vis('span','ltx',raw,'m',ht));else put.el(zw(raw,'lay'));
   };
   const lay=(g,put)=>{
-    const raw=v.slice(g.s,g.e);
+    const raw=v.slice(g.s,g.e);if(skp(raw,put))return;
     if(g.lay==='cm'){put.hid(raw,'lay');eat=true;return;}
     if(g.lay==='big'){const e=vis('span','ltx laychip',raw,'m',plain(raw));e.dataset.lay='big';put.el(e);return;}
+    const hs=/^\\hspace(\*?)\{([^{}]*)\}$/.exec(raw),hl=hs&&pvLen(hs[2]);
+    if(hl&&(hs[1]||LN&&seen||!P||!LN&&!P.querySelector('.ln'))){const e=zw(raw,'lay');e.classList.add('hsp');e.style[/^-|\*-/.test(hl)?'marginLeft':'width']=hl;put.el(e);return;}
     const m=g.lay==='vs'&&vsParts(raw);
-    if(m&&+m[2]>0&&/^(?:cm|mm|pt)$/.test(m[4])&&put.vs){const e=vis('span','laychip vsp'+(seen?' vsx':''),raw,'m');e.dataset.lay='vs';e.style.height='calc(var(--cm,34.4px)*'+(+m[2]*{cm:1,mm:.1,pt:.0353}[m[4]]).toFixed(3)+')';e.title='這裡空 '+m[2]+' '+VS_UNIT[m[4]]+'，點一下修改';put.vs(e);return;}
+    if(m&&+m[2]>0&&/^(?:cm|mm|pt)$/.test(m[4])&&put.vs){const e=vis('span','laychip vsp'+(LN&&seen||P&&[...P.querySelectorAll('.ln')].some(l=>l.textContent.replace(/[\u200b\s]/g,'')||l.querySelector('.rtm:not(.zw,.vsp)'))?' vsx':''),raw,'m');e.dataset.lay='vs';e.style.height='calc(var(--cm,34.4px)*'+(+m[2]*{cm:1,mm:.1,pt:.0353}[m[4]]).toFixed(3)+')';e.title='這裡空 '+m[2]+' '+VS_UNIT[m[4]]+'，點一下修改';put.vs(e);return;}
     put.hid(raw,'lay');
   };
   const inl=(list,host)=>{
@@ -7132,7 +7265,7 @@ function pgDraw(v,b,k,car){
         lay(g,main);continue;
       }
       const a=g.m;
-      if(raw.startsWith('\\\\')){if(afterBlk&&top().side){hid(raw,'ws');continue;}if(!LN)line();hid(raw,'br');endLn();wantLn=true;if(car===e){const n=v.slice(e);if(!n.trim()||/^\s*\\(?:end|item|begin)/.test(n))here();}continue;}
+      if(raw.startsWith('\\\\')){if(afterBlk&&top().side){hid(raw,'ws');continue;}if(!LN)line();hid(raw,'br');{const m=/^\\\\\*?\[([^\]]*)\]/.exec(raw),l=m&&pvLen(m[1]);if(l){if(/^-|\*-/.test(l))LN.style.marginBottom=l;else LN.style.paddingBottom=l;}}endLn();wantLn=true;if(car===e){const n=v.slice(e);if(!n.trim()||/^\s*\\(?:end|item|begin)/.test(n))here();}continue;}
       if(raw.startsWith('{{ref:')){line().append(vis('span','ref',raw,'m',escHtml(refText(raw.slice(6,-2)))));seen=true;continue;}
       if(a[1]){
         if(hideFig.has(s)||[...pairs.values()].some(p=>hideFig.has(p.s)&&s>=p.s&&s<p.e)){hid(raw,'fg');if(!LN||!seen)afterBlk=true;continue;}
@@ -7144,7 +7277,7 @@ function pgDraw(v,b,k,car){
         }
         caretLn(s);blk(vis('div','fgw',raw,'m',f?figHtml(f,{}):'<span class="pv-missing">[找不到圖 '+a[1]+']</span>'));continue;
       }
-      if(raw.includes('\\end{tabular}')){caretLn(s);blk(vis('div','ptbl',raw,'m',plain(raw)));continue;}
+      if(raw.includes('\\end{tabular}')){caretLn(s);blk(vis('div','ptbl',raw,'m',/\\centering/.test(v)?plain(raw).replace('pv-tbl lf','pv-tbl'):plain(raw)));continue;}
       if(a[2]){
         caretLn(s);endP();hid(raw,'begin');const n=a[2],In=v.slice(e,findEnd(v,n,e));
         if(n==='note'){const d=wrap('div','pv-note'),o=a[3]?a[3].slice(1,-1):L('note');d.append(deco('b','ttl','★ '+inl0(o)+'：'));flow().append(d);push({flow:d,n});}
@@ -11423,10 +11556,11 @@ document.addEventListener('DOMContentLoaded',()=>{HIST.reset();AUTO.start();});
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-30 08:50:55';
-const HANDOUT_REV='108';
+const HANDOUT_BUILD='2026-12-30 09:21:02';
+const HANDOUT_REV='109';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '版面和 PDF 更接近：換行加的間距、水平空隙都會顯示，分數行的行距、算式的大小、清單和圖的上下空白照 PDF，自由擺放的圖和旁邊的文字也對得上。',
   '編譯頁的 PDF 預覽變清楚：依螢幕的解析度來畫，Retina 螢幕不再糊糊的。只畫看得到的那幾頁，長講義捲動時才接著畫。要列印請用「下載 PDF」的檔案。',
   '版面上拉線和圓點時，滑鼠改成上下或左右箭頭；區塊標題不再變成手指，停一下會說明點了會跳到左欄。',
   '每一頁頂端可以直接拉動：上面的圓點調頁首的位置，下面的圓點調頁首到內容的距離，整份講義一起改。也可以在「邊界設定」填數字。',
