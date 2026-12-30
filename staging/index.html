@@ -201,7 +201,8 @@ pre.code{margin:0;flex:1;min-height:200px;overflow:auto;border:1px solid var(--l
 @media print{.ctg,.ctx{display:none!important}}
 .mg-ov{position:absolute;inset:0;pointer-events:none;z-index:6}
 .mg-l{position:absolute;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
-.mg-l.v{top:0;bottom:0;width:12px;cursor:col-resize}.mg-l.h{left:0;right:0;height:12px;cursor:row-resize}
+.mg-l.v{top:0;bottom:0;width:12px;cursor:ew-resize}.mg-l.h{left:0;right:0;height:12px;cursor:ns-resize}
+body.dragns,body.dragns *{cursor:ns-resize!important}body.dragew,body.dragew *{cursor:ew-resize!important}
 .mg-l::before{content:'';position:absolute;border:0 dashed #2F6FDE}
 .mg-l.v::before{left:5px;top:0;bottom:0;border-left-width:1.5px}.mg-l.h::before{top:5px;left:0;right:0;border-top-width:1.5px}
 .mg-l:hover::before,.mg-l.drag::before{border-style:solid;border-color:#E0357A}
@@ -371,7 +372,7 @@ html.bodyfont .pv-paper .pv-sf svg text[font-family="serif"]{font-family:'Noto S
 .ordbar .rtopt{display:inline-flex;gap:6px;align-items:center;font-size:13px;cursor:pointer}
 .ordbar .rtopt input{width:auto}
 /* 右邊預覽：可以點，點了左邊會跳到對應位置；目前編輯的區塊會標出來 */
-#pvHost [data-ph]:not(.pgv){cursor:pointer}#pvHost [data-pb]{cursor:text}#pvHost :is(.hd,.ttl,.pv-tab,.pv-ans,.pv-hidden,.pv-break){cursor:pointer}body.noedit #pvHost :is(.hd,.ttl,.pv-tab,.pv-ans,.pv-hidden,.pv-break){cursor:default}
+#pvHost [data-ph]:not(.pgv){cursor:pointer}#pvHost [data-pb]{cursor:text}#pvHost :is(.hd,.ttl,.pv-tab,.pv-ans,.pv-hidden,.pv-break){cursor:default}
 #pvHost [data-ph]:not(.pgv):hover{outline:2px solid color-mix(in srgb,var(--accent) 28%,transparent);outline-offset:1px}
 /* 選到的區塊只在框外左邊亮一條線，框本身和印出來的一樣（左欄收起或打開都相同） */
 #pvHost .pv-concept{--pk:var(--pc)}
@@ -800,7 +801,7 @@ a.btn{text-decoration:none}
 #pvZoomLbl{min-width:4em;justify-content:center}
 #pvHost{background:var(--soft);border-radius:6px;padding:8px 12px 12px}
 #pvHost .pv-hint{margin:0 0 6px;text-align:center;font-size:12px;color:var(--muted)}
-.rzh{position:absolute;left:-11px;top:0;bottom:0;width:9px;border-radius:5px;cursor:col-resize;touch-action:none;z-index:7}
+.rzh{position:absolute;left:-11px;top:0;bottom:0;width:9px;border-radius:5px;cursor:ew-resize;touch-action:none;z-index:7}
 .rzh::before{content:'';position:absolute;left:2px;top:calc(50% - 32px);width:5px;height:64px;border-radius:5px;background:var(--line)}
 .rzh:hover::before,.rzh.on::before{background:var(--accent)}
 @media (max-width:1000px){.layout{grid-template-columns:minmax(0,1fr);padding:12px 12px 90px}.col-out{height:auto}.rzh{display:none}#pvHost{max-height:80dvh}}
@@ -2277,7 +2278,7 @@ function mgDown(e){
   if(e.button>0)return;
   const line=e.currentTarget,k=line.dataset.k,paper=mgPaper();if(!paper)return;
   e.preventDefault();
-  const before=mgGet();line.classList.add('drag');
+  const before=mgGet(),dc=k==='mLeft'||k==='mRight'?'dragew':'dragns';line.classList.add('drag');document.body.classList.add(dc);
   const mv=ev=>{
     const b=paper.getBoundingClientRect(),z=b.width/paper.offsetWidth||1,ppc=mgCm(paper.clientWidth),v=mgGet();
     const r={left:b.left/z,right:b.right/z,top:b.top/z},cx=ev.clientX/z,cy=ev.clientY/z;
@@ -2292,7 +2293,7 @@ function mgDown(e){
   };
   const up=()=>{
     window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);
-    line.classList.remove('drag');mgCommit(before);
+    line.classList.remove('drag');document.body.classList.remove(dc);mgCommit(before);
   };
   window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
 }
@@ -2322,7 +2323,7 @@ function hdDraw(){
   at.forEach(([p,a,b],i)=>['mTop','mHead'].forEach((k,j)=>{
     let d=ov.children[i*2+j];
     if(!d){d=document.createElement('div');d.dataset.k=k;d.append(document.createElement('i'),document.createElement('b'));d.firstChild.className='mg-dot';d.lastChild.className='mg-pill';ov.append(d);}
-    const c='mg-l h hd'+(j?' gp':'')+(p?' pn':'')+(HD.drag&&HD.drag.el===d?' drag':'');if(d.className!==c)d.className=c;
+    const c='mg-l h hdp'+(j?' gp':'')+(p?' pn':'')+(HD.drag&&HD.drag.el===d?' drag':'');if(d.className!==c)d.className=c;
     d.dataset.p=p;const y=(j?b-12:a-6).toFixed(1)+'px';if(d.style.top!==y)d.style.top=y;
     if(d.lastChild.textContent!==txt[k]){d.lastChild.textContent=txt[k];d.title=tip[k];}
   }));
@@ -2332,7 +2333,7 @@ function hdDown(e){
   const k=el.dataset.k,p=+el.dataset.p,paper=mgPaper(),host=document.getElementById('pvHost'),z=paper.getBoundingClientRect().width/paper.offsetWidth||1,ppc=mgCm(paper.clientWidth),v0=mgGet(),y0=e.clientY;
   /* 拉第 2 頁以後的把手：前面的頁重排時，這一頁的頁首留在螢幕上原來的地方，線才跟得上滑鼠 */
   const top=()=>{const l=[...paper.querySelectorAll(':scope>.hdl>.mg-l[data-k="mTop"]')].find(x=>+x.dataset.p===p);return l?l.getBoundingClientRect().top:null;},s0=top();
-  let y=y0;HD.drag={el};el.classList.add('drag');
+  let y=y0;HD.drag={el};el.classList.add('drag');document.body.classList.add('dragns');
   const run=()=>{
     HD.raf=0;const d=(y-y0)/z/ppc,v=mgGet(),n=k==='mTop'?hdTop(v0,v0.mTop+d):hdGap(v0,v0.mHead+d);
     if(n.mTop===v.mTop&&n.mHead===v.mHead)return;
@@ -2343,7 +2344,7 @@ function hdDown(e){
   const mv=ev=>{y=ev.clientY;if(!HD.raf)HD.raf=requestAnimationFrame(run);};
   const up=()=>{
     window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);
-    if(HD.raf){cancelAnimationFrame(HD.raf);run();}HD.drag=null;pgSkip=Date.now()+250;mgCommit(v0);hdDraw();
+    if(HD.raf){cancelAnimationFrame(HD.raf);run();}HD.drag=null;document.body.classList.remove('dragns');pgSkip=Date.now()+250;mgCommit(v0);hdDraw();
   };
   window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
 }
@@ -4344,12 +4345,12 @@ function initPane(){
   try{const v=parseFloat(localStorage.getItem('handout-lw'));if(v>=340)set(v);}catch(e){}
   bar.addEventListener('dblclick',()=>{set(null);try{localStorage.removeItem('handout-lw');}catch(e){}});
   bar.addEventListener('pointerdown',ev=>{
-    ev.preventDefault();bar.classList.add('on');document.body.style.userSelect='none';
+    ev.preventDefault();bar.classList.add('on');document.body.classList.add('dragew');document.body.style.userSelect='none';
     const x0=document.querySelector('.col-edit').getBoundingClientRect().left;
     const mv=e=>set(e.clientX-x0-7);
     const up=()=>{
       window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);
-      bar.classList.remove('on');document.body.style.userSelect='';
+      bar.classList.remove('on');document.body.classList.remove('dragew');document.body.style.userSelect='';
       try{if(lay.style.getPropertyValue('--lw'))localStorage.setItem('handout-lw',String(parseFloat(lay.style.getPropertyValue('--lw'))));}catch(e){}
     };
     window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
@@ -6881,6 +6882,9 @@ function initPvClick(){
   const noSel=()=>{const s=window.getSelection&&window.getSelection();return !(s&&String(s).trim());};
   let dn=null;host.addEventListener('pointerdown',e=>{dn=[e.clientX,e.clientY];},true);
   host.addEventListener('dblclick',()=>clearTimeout(navT));
+  /* 區塊標題點一下是跳到左邊的欄位，游標看不出來，用停留的說明告訴老師 */
+  host.addEventListener('pointerover',e=>{const t=e.target.closest&&e.target.closest('.hd,.ttl,.pv-tab,.pv-ans,.pv-hidden,.pv-break,[data-ph]');if(!t||t.closest('.pgv'))return;
+    if(t.dataset.ph)t.title=t.dataset.ph==='1'?'點一下，到左欄的講義設定修改':t.title;else if(t.closest('[data-pb]'))t.title=t.matches('.hd,.ttl,.pv-tab')?'點一下，跳到左欄的這個區塊（標題在左欄修改）':'點一下，跳到左欄的這個區塊';});
   host.addEventListener('click',e=>{
     if(curTab!=='preview'||Date.now()<pgSkip)return;
     clearTimeout(navT);
@@ -10656,7 +10660,7 @@ document.addEventListener('pointerdown',e=>{
   e.preventDefault();e.stopPropagation();
   const bw=box.querySelector(':scope>.bw'),ppc=parseFloat(getComputedStyle(z).getPropertyValue('--cm'))||34.4;
   const zoom=box.getBoundingClientRect().width/box.offsetWidth||1,y0=e.clientY,v0=bw?bw.offsetHeight/ppc:0,pad=parseFloat(getComputedStyle(box).paddingBottom)||0;
-  let v=null;z.setPointerCapture(e.pointerId);box.classList.add('gapdrag');
+  let v=null;z.setPointerCapture(e.pointerId);box.classList.add('gapdrag');document.body.classList.add('dragns');
   const mv=ev=>{
     if(v===null&&Math.abs(ev.clientY-y0)<3)return;
     v=Math.max(0,Math.min(25,Math.round((v0+(ev.clientY-y0)/zoom/ppc)*10)/10));
@@ -10665,7 +10669,7 @@ document.addEventListener('pointerdown',e=>{
   };
   const up=()=>{
     z.removeEventListener('pointermove',mv);z.removeEventListener('pointerup',up);z.removeEventListener('pointercancel',up);
-    box.classList.remove('gapdrag');if(v!==null){pvDirty(box);changed();}
+    box.classList.remove('gapdrag');document.body.classList.remove('dragns');if(v!==null){pvDirty(box);changed();}
   };
   z.addEventListener('pointermove',mv);z.addEventListener('pointerup',up);z.addEventListener('pointercancel',up);
 },true);
@@ -11419,10 +11423,11 @@ document.addEventListener('DOMContentLoaded',()=>{HIST.reset();AUTO.start();});
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-30 07:48:39';
-const HANDOUT_REV='106';
+const HANDOUT_BUILD='2026-12-30 08:37:04';
+const HANDOUT_REV='107';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '版面上拉線和圓點時，滑鼠改成上下或左右箭頭；區塊標題不再變成手指，停一下會說明點了會跳到左欄。',
   '每一頁頂端可以直接拉動：上面的圓點調頁首的位置，下面的圓點調頁首到內容的距離，整份講義一起改。也可以在「邊界設定」填數字。',
   '顯示分頁時，長講義按「上一步」和關掉分頁時差不多快。',
   '版面顯示分頁：看得到一頁一頁，也看得到這頁還剩幾公分。編譯成 PDF 後，換頁位置會照 PDF 校正；還沒編譯或改過的地方是推算的，寫「約」。不想看分頁，在「更多」的邊界線設定裡關掉「顯示分頁」。',
