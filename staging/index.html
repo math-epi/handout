@@ -191,7 +191,6 @@ pre.code{margin:0;flex:1;min-height:200px;overflow:auto;border:1px solid var(--l
 .pgo-mid{position:absolute;left:0;right:0;border-top:1.5px dashed #7C8FB3}
 .pgo-mid b{position:absolute;right:4px;top:0;transform:translateY(-50%);font:600 11px/1 var(--font-ui)!important;color:#fff;background:#5E7294;border-radius:99px;padding:4px 9px;white-space:nowrap}
 .pgo-now{position:sticky;top:6px;height:0;z-index:7;text-align:right;pointer-events:none}
-.pgo-now span{display:inline-block;margin-right:6px;font:500 12px/1 var(--font-ui)!important;color:#fff;background:rgba(38,54,84,.8);border-radius:99px;padding:6px 12px;pointer-events:auto}
 .paged .pv-break,.paged .pv-keep{height:0;margin:0;border:0;overflow:hidden}
 .paged .pv-hidden{height:calc(var(--pt)*14);margin:0;line-height:calc(var(--pt)*14);overflow:visible}
 @media print{.pgo,.pgo-now{display:none!important}}
@@ -608,6 +607,31 @@ body.slim #floatAdd{z-index:36;left:50%;bottom:14px;translate:-50% 0;width:max-c
 body.slim.pgtyping #floatAdd{opacity:0;pointer-events:none}body.slim #rxToast{bottom:84px}
 @media(max-width:1400px){body.slim #palGrip{display:none!important}#slimBar .grow{min-width:0}body.slim #palNav button{padding-inline:8px}body.slim #palNav button svg{display:none}body.slim #slimBar{gap:4px}body.slim #floatAdd{left:14px;translate:none;max-width:calc(100vw - 230px)}}
 @media print{#slimBar{display:none!important}}
+/* ---- 導覽 ---- */
+.pvrow{flex:1;min-height:240px;display:flex;gap:8px;position:relative}.pvrow:has(>#pvHost[hidden]){display:none}.pvrow>#pvHost{flex:1;min-width:0}
+#nvBox{flex:none;width:268px;box-sizing:border-box;display:flex;flex-direction:column;min-height:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;contain:layout paint;font:13px/1.45 var(--font-ui)}#nvBox[hidden]{display:none}
+#nvBox.over{position:absolute;left:0;top:0;bottom:0;z-index:12;width:min(290px,88%);box-shadow:0 14px 40px #0005,0 0 0 1px #59D0FF55}
+#nvBox button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}#nvBox button:focus-visible,#nvBox input:focus-visible{outline:2px solid #0AA5E8;outline-offset:-2px}
+.nv-h{display:flex;align-items:center;gap:6px;padding:6px 6px 0 12px}.nv-h strong{flex:1;font-size:14px}#nvBox .nv-all{color:var(--muted);font-size:12px;padding:5px 8px;border-radius:7px}#nvBox .nv-x{width:30px;height:30px;border-radius:7px}#nvBox :is(.nv-all,.nv-x):hover{background:var(--soft)}
+.nv-pg{display:flex;align-items:center;gap:5px;margin:0;padding:2px 12px 8px;border-bottom:1px solid var(--line);color:var(--muted)}
+.nv-pg input,.pgo-now input{width:52px;font:600 13px/1 var(--font-ui);text-align:center;padding:5px 2px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--ink);appearance:textfield;-moz-appearance:textfield}:is(.nv-pg,.pgo-now) input::-webkit-inner-spin-button{appearance:none}
+.nv-off,.nv-0{margin:0;padding:6px 12px 10px;color:var(--muted);font-size:12.5px}#nvBox .nv-off button{color:var(--accent);text-decoration:underline;padding:0 4px}#nvBox:not(.nopg) .nv-off,#nvBox.nopg .nv-pg,#nvBox [hidden]{display:none!important}
+.nv-l{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;position:relative;padding:4px 0 8px;outline:0}body.slim .nv-l,.over .nv-l{padding-bottom:64px}body.slim.nvdock .nv-l{padding-bottom:8px}
+.nv-r{display:flex;align-items:stretch;padding-left:calc(2px + var(--d)*11px);border-left:3px solid transparent}
+.nv-r .nv-c{flex:none;width:20px;padding:0;color:var(--muted)!important}#nvBox button.nv-c::before{content:'▾';font-size:11px}#nvBox button.nv-c[aria-expanded=false]::before{content:'▸'}
+.nv-g{flex:1;min-width:0;display:flex;align-items:baseline;gap:6px;text-align:left;padding:5px 10px 5px 3px!important;min-height:30px;border-radius:0}
+.nv-g b{flex:none;font-weight:700;color:var(--kc)}.nv-g span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nv-g i{flex:none;font-style:normal;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.nv-g :is(sup,sub){line-height:0;font-size:.75em}.nv-r:is(.l0,.l1,.l2) .nv-g span{font-weight:700}.nv-r.l0 .nv-g span{font-size:14px}.nv-r.l3 .nv-g span{color:var(--kc)}
+.nv-r:hover{background:var(--soft)}.nv-r.on{background:linear-gradient(90deg,#0AA5E82e,#0AA5E80d);border-left-color:#0AA5E8}.nv-r.on .nv-g i{color:var(--ink);font-weight:700}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .nv-r{--kd:color-mix(in srgb,var(--kc) 35%,#fff)}:root:not([data-theme="light"]) :is(.nv-g b,.nv-r.l3 .nv-g span){color:var(--kd)}}
+:root[data-theme="dark"] :is(.nv-g b,.nv-r.l3 .nv-g span){color:color-mix(in srgb,var(--kc) 35%,#fff)}
+.pgo-now .nv-open,.pgo-now .nv-at{border:0;cursor:pointer;margin:0;font:500 12px/1 var(--font-ui)!important;color:#fff;background:rgba(38,54,84,.8);border-radius:99px;padding:6px 12px;pointer-events:auto}.pgo-now .nv-open{margin-right:4px}.pgo-now .nv-at{margin-right:6px}
+.pgo-now button:hover{background:#1E407C}.pgo-now button:focus-visible{outline:2px solid #59D0FF;outline-offset:1px}body.nvdock .pgo-now .nv-open,.pgo-now.ask>button{display:none}
+.pgo-now form{display:inline-flex;align-items:center;gap:6px;margin:0 6px 0 0;padding:5px 6px 5px 14px;pointer-events:auto;font:500 13px/1 var(--font-ui);color:#EAF2FF;background:#16233F;border:1px solid #59D0FF99;border-radius:99px;box-shadow:0 6px 20px #0004}.pgo-now form button{border:0;border-radius:99px;padding:7px 12px;font:600 12px/1 var(--font-ui)!important;background:#59D0FF;color:#08203A;cursor:pointer}.pgo-now form button:hover{background:#8BE0FF}
+#pvHost .nvhit{animation:nvhit 1.5s ease-out}@keyframes nvhit{0%,55%{outline:3px solid #0AA5E8aa;outline-offset:3px}100%{outline:3px solid #0AA5E800;outline-offset:3px}}
+body.slim.nvdock #floatAdd{left:calc(var(--nvw,268px) + 28px);translate:none;max-width:calc(100vw - var(--nvw,268px) - 240px)}@media(min-width:1800px) and (min-height:801px){body.slim.nvdock #floatAdd{left:calc(50% + var(--nvw,268px)/2);translate:-50% 0}}
+@media(pointer:coarse){.nv-g{min-height:40px;align-items:center}.nv-r .nv-c{width:32px}}
+@media print{#nvBox{display:none!important}}
 /* ---- 「功能」長條、縮排光線、選位置 ---- */
 #pgBar{--g1:#0AA5E8;--gl:#59D0FF;--pt:#EAF2FF;--pm:#A9BAD6;position:fixed;z-index:35;color:var(--pt);font-size:14px;display:block;padding:0}
 #pgBar.dock{position:relative;z-index:auto;padding:2px 0 8px}
@@ -1011,7 +1035,7 @@ a.btn{text-decoration:none}
       <button type="button" class="btn small hist-undo" id="mgUndo" title="回到上一步（Ctrl+Z／⌘Z）" disabled>↶ 上一步</button><button type="button" class="btn small hist-redo" id="mgRedo" title="下一步（Ctrl+Shift+Z／⌘⇧Z）" disabled>↷ 下一步</button><button type="button" class="btn small mgResetBtn">恢復預設</button>
       <span class="hint">在預覽上拖動藍色虛線就能調整邊界；每一頁頂端都有兩個圓點，可以拉頁首的位置和頁首到內容的距離；拉壞了按「上一步」。下邊界線標示的是第 1 頁的位置。</span>
     </div>
-    <div id="pvHost" aria-label="講義預覽"></div>
+    <div class="pvrow"><nav id="nvBox" aria-label="講義導覽" hidden></nav><div id="pvHost" aria-label="講義預覽"></div></div>
     <pre class="code" id="outPre" tabindex="0" aria-label="輸出的 LaTeX"></pre>
     <div class="warns" id="warns" hidden></div>
     <p class="tip">Overleaf：Menu → Compiler 選 <b>XeLaTeX</b>；main.tex、theme-select.tex、colorthemes.tex 放在同一個專案資料夾。想要換色或改區塊名稱，只要改 theme-select.tex。</p>
@@ -4445,6 +4469,7 @@ function setPvZoom(z){
   z=Math.round(Math.max(.5,Math.min(3,z))*100)/100;if(z===pvZoom)return;
   const host=document.getElementById('pvHost'),at=host.scrollHeight?(host.scrollTop+host.clientHeight/2)/host.scrollHeight:0;
   pvZoom=z;try{localStorage.setItem('handout-pv-zoom',String(z));}catch(e){}
+  try{nvFit();}catch(e){}
   pvFit();try{mgDraw();}catch(e){}
   host.scrollTop=at*host.scrollHeight-host.clientHeight/2;
   host.scrollLeft=(host.scrollWidth-host.clientWidth)/2;
@@ -4503,7 +4528,7 @@ function renderPreviewMain(){
   try{mgDraw();}catch(e){}
   try{markPv();}catch(e){}
   try{pgMark();}catch(e){}
-  try{pgnWatch(paper);pgnAuto();}catch(e){console.error(e);}
+  try{pgnWatch(paper);pgnAuto();nvSoon();}catch(e){console.error(e);}
 }
 /* ============ 版面分頁 ============
    版面仍是連續的一份，換頁處用「下一頁第一個區塊的上邊距」空出頁尾、灰色間隔和頁首，再疊一層 .pgo 畫頁首頁尾和「還剩幾公分」。
@@ -4765,7 +4790,7 @@ function pgnRun(){
   const fn=R.foot.children[1],ftx=pgnNum(all,all);if(fn&&fn.textContent!==ftx){fn.textContent=ftx;}
   /* 藍色的下邊界線放在第 1 頁的內文下緣 */
   const mb=paper.querySelector(':scope>.mg-ov .mg-l[data-k="mBottom"]');if(mb)mb.style.top=((R.brk[0]&&R.brk[0].mid!==undefined?T[1]:draw[0].B)-6).toFixed(1)+'px';
-  hdDraw();PGN.ms=performance.now()-t0;pgnNow();
+  hdDraw();PGN.ms=performance.now()-t0;pgnNow();nvSoon();
 }
 /* 高度變了就重算：算得快時當場重算（同一個畫面更新，不會跳動），慢的話等打字停一下 */
 function pgnSoon(ms){if(PGN.t&&ms)return;clearTimeout(PGN.t);PGN.t=setTimeout(()=>{try{pgnRun();}catch(e){console.error(e);}},ms);}
@@ -4773,26 +4798,207 @@ function pgnSoon(ms){if(PGN.t&&ms)return;clearTimeout(PGN.t);PGN.t=setTimeout(()
 function pgnAuto(){if(PGN.res&&pvParts.some(p=>p.todo))pgnSoon(150);else if(PGN.ms<14)pgnRun();else pgnSoon(180);}
 function pgnWatch(paper){
   if(!window.ResizeObserver||PGN.paper===paper)return;PGN.paper=paper;PGN.app=[];PGN.spec='';PGN.ys=null;
-  if(PGN.ro)PGN.ro.disconnect();PGN.ro=new ResizeObserver(()=>{if(PGN.on)pgnAuto();});PGN.ro.observe(paper);
+  if(PGN.ro)PGN.ro.disconnect();PGN.ro=new ResizeObserver(()=>{if(PGN.on)pgnAuto();else nvSoon();});PGN.ro.observe(paper);
 }
 /* 角落的「第幾頁、還剩多少」：正在打字時看游標那一頁，否則看畫面中間那一頁 */
 function pgnNow(){
   const host=document.getElementById('pvHost'),R=PGN.res;let e=host.querySelector(':scope>.pgo-now');
-  if(!R||!PGN.on){if(e)e.remove();return;}
-  if(!e){e=h('div',{class:'pgo-now'},h('span'));host.prepend(e);}
-  const paper=mgPaper();if(!paper)return;
+  if(!e){const x=e=h('div',{class:'pgo-now'},h('button',{type:'button',class:'nv-open',title:'列出標題、觀念和題目，點了就跳過去',onclick:()=>nvSet(!nvShown())},'☰ 導覽'),h('button',{type:'button',class:'nv-at',onclick:()=>nvAsk(x)}));host.prepend(e);}
+  const at=e.lastElementChild.matches('form')?e.children[1]:e.lastElementChild,paper=mgPaper();at.hidden=!R||!PGN.on;if(at.hidden||!paper)return;
   const r=paper.getBoundingClientRect(),z=r.width/paper.offsetWidth||1,v=host.getBoundingClientRect();let y=(v.top+v.height/2-r.top)/z,cur=false;
   if(PE){const s=getSelection();if(s.rangeCount&&PE.rv&&PE.rv.contains(s.anchorNode)){const g=s.getRangeAt(0).getClientRects()[0]||(s.anchorNode.nodeType===1?s.anchorNode:s.anchorNode.parentElement).getBoundingClientRect();y=((g.top+g.bottom)/2-r.top)/z;cur=true;}}
   let p=0;while(p<R.pages-1&&y>=R.T[p+1]-(R.draw[p].k==='gap'?60:0))p++;
-  const left=R.TH-R.end[p],t='第 '+(p+1)+' 頁，共 '+R.pages+' 頁'+(left>.25?'・這頁還剩'+(R.exact[p]?' ':'約 ')+left.toFixed(1)+' 公分':'・這頁已排滿'),n=e.firstChild;
+  const left=R.TH-R.end[p],t='第 '+(p+1)+' 頁，共 '+R.pages+' 頁'+(left>.25?'・這頁還剩'+(R.exact[p]?' ':'約 ')+left.toFixed(1)+' 公分':'・這頁已排滿'),n=at;
   if(n.textContent!==t)n.textContent=t;
-  n.title=R.exact.every(x=>x)?'換頁位置照最近一次編譯的 PDF':'還沒編譯或改過的地方是推算的，編譯成 PDF 後會自動校正';
+  n.title='點一下，輸入頁碼跳過去。'+(R.exact.every(x=>x)?'換頁位置照最近一次編譯的 PDF':'還沒編譯或改過的地方是推算的，編譯成 PDF 後會自動校正');
 }
 document.addEventListener('selectionchange',()=>{if(PE&&PGN.on)pgnLater();});
 const pgnLater=()=>{if(!PGN.raf)PGN.raf=requestAnimationFrame(()=>{PGN.raf=0;try{pgnNow();}catch(e){}});};
 document.getElementById('pvHost').addEventListener('scroll',pgnLater,{passive:true});
-function pgnSet(on){PGN.on=on;try{localStorage.setItem('handout-paging',on?'1':'0');}catch(e){}pvStay(pgnRun);}
+function pgnSet(on){PGN.on=on;try{localStorage.setItem('handout-paging',on?'1':'0');}catch(e){}pvStay(pgnRun);nvSoon();}
 {const e=document.getElementById('pgShow');if(e){e.checked=PGN.on;e.addEventListener('change',()=>pgnSet(e.checked));}}
+
+/* ============ 導覽：左邊的階層目錄和跳頁 © math.epi ============
+   只讀講義內容和分頁結果，不改講義，也不影響輸出。
+   階層照輸出的先後排：標題 → 觀念 → 例題 → 類題／自訂題型。放在哪一層照「歸屬與排列」；沒設歸屬的接在前面最近的上一層底下。
+   放得下時（不必縮小版面）排在版面左邊，放不下就浮在版面上，點了以後自動收起來。 */
+const NV={on:true,tmp:false,dock:false,shut:new Set(),L:[],R:[],cur:-1,lock:null,t:0,W:268};
+try{NV.on=localStorage.getItem('handout-nav')!=='0';}catch(e){}
+const nvBox=()=>document.getElementById('nvBox'),nvShown=()=>NV.dock?NV.on:NV.tmp;
+/* 自由文字裡的標題（\section 這類）；一塊可以有好幾個 */
+function nvSecs(t){
+  const x=String(t||'').replace(/(^|[^\\])%.*$/gm,'$1'),re=/\\((?:sub){0,2})section\*?\s*(?=\{)/g,o=[];
+  for(let m;(m=re.exec(x));){const i=re.lastIndex,e=rxBrace(x,i);if(e<0)break;o.push([m[1].length/3,x.slice(i+1,e).replace(/^\\centering\s*/,'')]);re.lastIndex=e;}
+  return o;
+}
+/* 預設名稱在窄欄裡縮短：精選例題 → 例題、類題演練 → 類題；老師自己改過的名稱照用 */
+const nvName=b=>bName(b).replace(/^精選(?=例題$)/,'').replace(/^類題演練$/,'類題');
+function nvItems(){
+  const o=[],st=[],put=it=>{while(st.length&&st[st.length-1].lv>=it.lv)st.pop();it.up=st.length?st[st.length-1].i:-1;it.d=st.length;it.i=o.length;if(it.up>=0)o[it.up].kids=true;o.push(it);st.push(it);};
+  const num=counters(),two=(a,b)=>[a,b].map(x=>String(x||'').trim()).filter(Boolean).join('　');
+  state.blocks.forEach((b,bi)=>{
+    if(b.kind==='note')return;
+    if(b.kind==='raw'){
+      const S=nvSecs(b.body);S.forEach(([lv,t],k)=>put({id:b.id,bi,k,key:b.id+':'+k,lv,lab:'',t:t||'（空白標題）'}));
+      if(!S.length&&titleLike(b.body)&&/\\(?:[Ll]arge|LARGE|[Hh]uge|hlarge|hLarge|fsz)(?![a-zA-Z])/.test(b.body))put({id:b.id,bi,k:-1,key:b.id+':t',lv:2,lab:'',t:b.body});
+      return;
+    }
+    const w=placeOf(b),lv=b.kind==='concept'?3:b.kind==='example'?4:w==='end'?3:w==='concept'?4:5;
+    put({id:b.id,bi,k:-1,key:String(b.id),lv,lab:b.kind==='concept'?'':nvName(b)+(num[b.id]?' '+num[b.id]:''),t:b.kind==='concept'?b.title||b.body||L('concept'):two(b.title,b.body),c:KIND[b.kind].color});
+  });
+  return o;
+}
+function nvEl(it){
+  const E=document.querySelectorAll('#pvHost>.pv-paper>[data-pb="'+it.id+'"]');
+  return it.k>=0&&[...E].flatMap(e=>[...e.querySelectorAll('.pv-sec')])[it.k]||E[0]||null;
+}
+const nvZ=p=>{const r=p.getBoundingClientRect();return [r.top,r.width/p.offsetWidth||1];};
+/* 內文 y（版面上的 px）在第幾頁（從 0 算起），和角落的「第幾頁」同一種算法 */
+const nvPageAt=(R,y)=>{let p=0;while(p<R.pages-1&&y>=R.T[p+1]-(R.draw[p].k==='gap'?60:0))p++;return p;};
+function nvRow(it){
+  const g=h('button',{type:'button',class:'nv-g'},it.lab?h('b',{},it.lab):null,h('span',{},...titleNodes(it.t,60)),h('i',{}));g.title=(it.lab?it.lab+'　':'')+plainTitle(it.t,120);
+  const c=it.kids?h('button',{type:'button',class:'nv-c',tabindex:'-1'}):h('span',{class:'nv-c'}),r=h('div',{class:'nv-r l'+it.lv,style:'--d:'+it.d+(it.c?';--kc:var('+it.c+')':'')},c,g);
+  return {sig:nvSig(it),el:r,g,c,p:g.lastChild,kids:it.kids};
+}
+const nvSig=it=>[it.lab,it.t.slice(0,1200),it.lv,it.d,it.kids?1:0,it.c||''].join('\u0001');
+/* 收合的底下都不顯示 */
+function nvFold(quiet){
+  const hid=[];
+  NV.L.forEach((it,i)=>{const u=it.up,H=u>=0&&(hid[u]||NV.shut.has(NV.L[u].key)),r=NV.R[i],s=NV.shut.has(it.key);hid[i]=H;if(r.el.hidden!==H)r.el.hidden=H;
+    if(it.kids){const x=String(!s);if(r.c.getAttribute('aria-expanded')!==x){r.c.setAttribute('aria-expanded',x);r.c.title=s?'展開':'收合';r.c.setAttribute('aria-label',(s?'展開 ':'收合 ')+r.g.title.slice(0,30));}}});
+  const all=NV.L.some(it=>it.kids&&!NV.shut.has(it.key)),b=nvBox().querySelector('.nv-all');b.hidden=!NV.L.some(it=>it.kids);b.textContent=all?'全部收合':'全部展開';
+  NV.cur=-1;nvCur(quiet);
+}
+/* 重列。沒變的列沿用，頁碼只改數字 */
+function nvDraw(){
+  clearTimeout(NV.t);NV.t=0;const B=nvBox();if(!B||!nvShown()||curTab!=='preview')return;
+  const paper=mgPaper(),L=nvItems(),box=B.querySelector('.nv-l'),old=NV.R;let same=L.length===old.length;
+  const R=L.map((it,i)=>{const s=nvSig(it);if(old[i]&&old[i].sig===s)return old[i];same=false;return nvRow(it);});
+  if(!same)box.replaceChildren(...R.map(r=>r.el));
+  NV.L=L;NV.R=R;B.querySelector('.nv-0').hidden=!!L.length;
+  /* 位置和頁碼 */
+  const res=PGN.on?PGN.res:null;
+  if(paper){
+    const [P0,z]=nvZ(paper),first=new Map();for(const e of paper.children)if(e.dataset.pb&&!first.has(e.dataset.pb))first.set(e.dataset.pb,e);
+    for(const it of L){const e=it.k>=0?nvEl(it):first.get(String(it.id));it.y=e?(e.getBoundingClientRect().top-P0)/z:0;}
+  }
+  let sure=true;const ex=res?res.exact.map(x=>(sure=sure&&x)):[];
+  L.forEach((it,i)=>{const p=res?nvPageAt(res,it.y+2):-1,t=p<0?'':(ex[p]?'':'約 ')+(p+1);if(R[i].p.textContent!==t)R[i].p.textContent=t;});
+  B.classList.toggle('nopg',!PGN.on);B.querySelector('.nv-n').textContent=res?'頁，共 '+res.pages+' 頁':'頁';B.querySelector('input').max=res?res.pages:1;
+  nvFold(true);
+}
+function nvSoon(ms){if(!nvShown())return;clearTimeout(NV.t);NV.t=setTimeout(()=>{try{nvDraw();}catch(e){console.error(e);}},ms===undefined?160:ms);}
+/* 標出目前在哪一項：正在打字的那一塊，否則是畫面上方那一項；收合時標在看得到的上一層 */
+function nvCur(quiet){
+  const B=nvBox(),paper=mgPaper();if(!B||!nvShown()||!paper)return;
+  const host=document.getElementById('pvHost'),v=host.getBoundingClientRect(),[P0,z]=nvZ(paper),L=NV.L;let i=-1;
+  const res=PGN.on&&PGN.res,inp=B.querySelector('input');
+  if(res&&document.activeElement!==inp){const n=nvPageAt(res,(v.top+v.height/2-P0)/z)+1;if(inp.value!==String(n))inp.value=n;}
+  if(NV.lock)i=L.findIndex(it=>it.key===NV.lock);
+  if(i<0&&PE){const r=PE.el.getBoundingClientRect(),bi=state.blocks.findIndex(b=>b.id===PE.id);if(r.bottom>v.top&&r.top<v.bottom&&bi>=0)for(const it of L)if(it.bi<=bi)i=it.i;}
+  if(i<0){const y=(v.top+Math.min(v.height*.25,180)-P0)/z;let a=0,b=L.length;while(a<b){const m=a+b>>1;if(L[m].y<=y)a=m+1;else b=m;}i=a-1;if(i<0&&L.length&&L[0].y<(v.bottom-P0)/z)i=0;}
+  while(i>=0&&NV.R[i].el.hidden)i=L[i].up;
+  if(i===NV.cur)return;
+  const box=B.querySelector('.nv-l'),e=i>=0&&NV.R[i].el,t=e?e.offsetTop:0,H=box.clientHeight,s=box.scrollTop,o=box.querySelector('.on');
+  if(o){o.classList.remove('on');o.querySelector('.nv-g').removeAttribute('aria-current');}
+  NV.cur=i;if(!e)return;
+  e.classList.add('on');NV.R[i].g.setAttribute('aria-current','location');
+  /* 換到別項才捲清單；收合、重列時不動，免得正要點的那一項跑掉 */
+  const k=L[i].key,mv=k!==NV.ck;if(quiet&&NV.ck!==undefined)return;NV.ck=k;if(mv&&(t<s+30||t>s+H-90))box.scrollTop=t-H*.35;
+}
+/* 把版面捲到 get() 的位置（離上緣 off px）。算式還在排、高度會變時持續對齊；老師自己捲動就停 */
+function nvTo(get,off){
+  const host=document.getElementById('pvHost'),n=++pvStayN,end=Date.now()+8000;let set,k=0;
+  /* 版面可能還在平滑捲動：先停住，前兩格也不當成老師自己在捲 */
+  host.style.overflowAnchor='none';host.scrollTo({top:host.scrollTop,behavior:'instant'});
+  const fix=()=>{const y=get();if(y===null)return false;const d=y-host.getBoundingClientRect().top-off;if(Math.abs(d)>=1)host.scrollTop+=d;set=host.scrollTop;return true;};
+  const off1=()=>{if(n===pvStayN)host.style.overflowAnchor='';};
+  if(!fix()){off1();return;}
+  const tick=()=>{if(n!==pvStayN)return;if(k++>1&&Math.abs(host.scrollTop-set)>1||!fix()){off1();return;}if(k<3||Date.now()<end&&(PGN.t||pvParts.some(p=>p.todo)))requestAnimationFrame(tick);else off1();};
+  requestAnimationFrame(tick);
+}
+/* 跳走以前：收起打字框和選到的圖 */
+function nvLeave(){if(PE)pgClose();if(PG.sel)pgOff();if(!NV.dock&&NV.tmp)nvSet(false);const host=document.getElementById('pvHost');if(innerWidth<=1000)host.scrollIntoView({block:'nearest'});}
+/* 左欄打開時跟著到同一塊 */
+function nvLeft(id){
+  lastFocusB=id;lastFocusF='body';userScrolled=false;markProg();if(slimOn||document.body.classList.contains('noedit'))return;
+  /* 窄畫面左欄在版面上面，不跟著捲；記下目前這一塊，免得版面又被左欄帶走 */
+  if(innerWidth<=1000){const c=curBlock();if(c)lastPvKey=c.id+':'+c.field;return;}
+  const c=cards.get(id);if(!c||!c.offsetHeight)return;lastPvKey=id+':body';
+  scrollTo({top:Math.max(0,scrollY+c.getBoundingClientRect().top-TOPH()-52),behavior:'instant'});updateFloat();
+}
+function nvGo(i){
+  const it=NV.L[i];if(!it)return;nvLeave();const e0=nvEl(it);if(!e0)return;nvLeft(it.id);
+  nvTo(()=>{
+    const e=nvEl(it),paper=mgPaper();if(!e||!paper)return null;const [P0,z]=nvZ(paper),tab=e.querySelector(':scope>.pv-tab'),y=(tab||e).getBoundingClientRect().top;
+    /* 剛好是一頁的開頭：連頁首一起看到 */
+    const R=PGN.on&&PGN.res,p=R?nvPageAt(R,(e.getBoundingClientRect().top-P0)/z+2):0;
+    if(R&&(e.getBoundingClientRect().top-P0)/z-R.T[p]<48)return p?P0+R.T[p]*z-(R.draw[p-1].k==='gap'?56*z:0):P0;
+    return y;
+  },40);
+  NV.lock=it.key;nvCur();
+  const e=nvEl(it);if(e){document.querySelectorAll('.nvhit').forEach(x=>x.classList.remove('nvhit'));void e.offsetWidth;e.classList.add('nvhit');setTimeout(()=>e.classList.remove('nvhit'),1500);}
+}
+/* 跳到第 n 頁；超過就到最後一頁 */
+function nvPage(n){
+  const R=PGN.on&&PGN.res;n=Math.round(Number(n));if(!R||!isFinite(n)||n<1)return false;n=Math.min(n,R.pages);nvLeave();
+  const paper=mgPaper(),[P0,z]=nvZ(paper);let id=0;for(const e of paper.querySelectorAll(':scope>[data-pb]')){const r=e.getBoundingClientRect();if((r.bottom-P0)/z>R.T[n-1]+2){id=+e.dataset.pb;break;}}
+  if(id)nvLeft(id);NV.lock=null;
+  nvTo(()=>{const R=PGN.res,p=mgPaper();if(!R||!p)return null;const [t,z]=nvZ(p),k=Math.min(n,R.pages)-1;return k?t+R.T[k]*z-(R.draw[k-1].k==='gap'?56*z:0):t;},n>1&&R.draw[n-2].k==='mid'?70:40);
+  nvCur();return true;
+}
+function nvSet(on){
+  if(NV.dock){NV.on=on;try{localStorage.setItem('handout-nav',on?'1':'0');}catch(e){}}else NV.tmp=on;
+  if(on&&!NV.dock&&PE)pgClose();
+  nvFit();if(on){nvDraw();if(!NV.dock)nvBox().querySelector('.nv-l').focus({preventScroll:true});}pgnNow();
+}
+/* 放不放得下：版面維持原來的大小（最寬 860px 乘縮放）還多出導覽的寬度，才排在旁邊 */
+function nvFit(){
+  const B=nvBox();if(!B)return;const w=B.parentNode.clientWidth;if(!w)return;
+  const d=innerWidth>1000&&w-NV.W-44>=860*Math.max(1,pvZoom),was=NV.dock;NV.dock=d;if(d)NV.tmp=false;
+  B.style.width=d?Math.round(Math.min(330,w-44-860*Math.max(1,pvZoom)))+'px':'';
+  const s=nvShown();if(B.hidden===s||was!==d){B.hidden=!s;B.classList.toggle('over',!d);document.body.classList.toggle('nvdock',s&&d);document.body.style.setProperty('--nvw',B.style.width||'268px');if(s)nvSoon(0);pgnNow();}
+}
+/* 角落的「第幾頁」點一下可以打頁碼 */
+function nvAsk(e){
+  if(e.querySelector('form'))return;const R=PGN.res;if(!R)return;if(PE)pgClose();
+  const i=h('input',{type:'number',min:1,max:R.pages,inputmode:'numeric','aria-label':'要跳到第幾頁'}),f=h('form',{novalidate:true},'跳到第',i,'頁，共 '+R.pages+' 頁',h('button',{type:'submit'},'前往'));
+  let done=false;const shut=()=>{if(done)return;done=true;f.remove();e.classList.remove('ask');};
+  f.addEventListener('submit',v=>{v.preventDefault();const n=i.value;if(!n){i.focus();return;}shut();nvPage(n);});
+  f.addEventListener('keydown',v=>{v.stopPropagation();if(v.key==='Escape')shut();});
+  f.addEventListener('focusout',v=>{if(!f.contains(v.relatedTarget))setTimeout(shut,0);});
+  e.classList.add('ask');e.append(f);i.focus({preventScroll:true});
+}
+function nvInit(){
+  const B=nvBox(),host=document.getElementById('pvHost'),inp=h('input',{type:'number',min:1,inputmode:'numeric','aria-label':'輸入頁碼，按 Enter 跳過去',title:'輸入頁碼，按 Enter 跳過去'});
+  const form=h('form',{class:'nv-pg',novalidate:true},'第 ',inp,h('span',{class:'nv-n'}));
+  form.addEventListener('submit',e=>{e.preventDefault();if(inp.value){nvPage(inp.value);inp.blur();nvCur();}});
+  inp.addEventListener('focus',()=>inp.select());inp.addEventListener('blur',nvCur);
+  const box=h('div',{class:'nv-l',tabindex:'-1'});
+  B.append(h('div',{class:'nv-h'},h('strong',{},'導覽'),h('button',{type:'button',class:'nv-all'},'全部收合'),h('button',{type:'button',class:'nv-x',title:'關掉導覽','aria-label':'關掉導覽',onclick:()=>nvSet(false)},'✕')),
+    form,h('p',{class:'nv-off'},'「顯示分頁」關著，沒有頁碼。',h('button',{type:'button',onclick:()=>{const c=document.getElementById('pgShow');if(c)c.checked=true;pgnSet(true);nvSoon(0);}},'打開')),
+    box,h('p',{class:'nv-0',hidden:true},'加上標題、觀念或例題後，這裡會列出來，點一下就跳過去。'));
+  B.querySelector('.nv-all').onclick=()=>{const K=NV.L.filter(it=>it.kids),open=K.some(it=>!NV.shut.has(it.key));K.forEach(it=>open?NV.shut.add(it.key):NV.shut.delete(it.key));nvFold();};
+  const idx=e=>{const r=e.target.closest('.nv-r');return r?NV.R.findIndex(x=>x.el===r):-1;},fold=(i,on)=>{const k=NV.L[i].key;(on===undefined?!NV.shut.has(k):on)?NV.shut.add(k):NV.shut.delete(k);nvFold(true);};
+  box.addEventListener('click',e=>{const i=idx(e);if(i<0)return;if(e.target.closest('button.nv-c'))fold(i);else if(e.target.closest('.nv-g'))nvGo(i);});
+  box.addEventListener('keydown',e=>{
+    const V=NV.R.map((r,i)=>i).filter(i=>!NV.R[i].el.hidden),i=idx(e),at=V.indexOf(i<0?NV.cur:i),go=j=>{const r=NV.R[V[Math.max(0,Math.min(V.length-1,j))]];if(r)r.g.focus();};
+    if(e.key==='ArrowDown')go(at+(i<0?0:1));else if(e.key==='ArrowUp')go(at-1);else if(e.key==='Home')go(0);else if(e.key==='End')go(V.length-1);
+    else if(i>=0&&e.key==='ArrowRight'&&NV.L[i].kids)fold(i,false);
+    else if(i>=0&&e.key==='ArrowLeft'){if(NV.L[i].kids&&!NV.shut.has(NV.L[i].key))fold(i,true);else if(NV.L[i].up>=0)NV.R[NV.L[i].up].g.focus();}
+    else return;
+    e.preventDefault();
+  });
+  B.addEventListener('keydown',e=>{if(e.key==='Escape'&&NV.tmp){e.stopPropagation();nvSet(false);}});
+  /* 浮在版面上時，點別的地方就收起來 */
+  document.addEventListener('pointerdown',e=>{if(NV.tmp&&!e.target.closest('#nvBox,.nv-open'))nvSet(false);},true);
+  let raf=0;host.addEventListener('scroll',()=>{if(!raf&&nvShown())raf=requestAnimationFrame(()=>{raf=0;nvCur();});},{passive:true});
+  for(const k of ['wheel','pointerdown','touchstart','keydown'])host.addEventListener(k,()=>{NV.lock=null;},{passive:true,capture:true});
+  document.addEventListener('selectionchange',()=>{if(PE&&nvShown()&&!raf)raf=requestAnimationFrame(()=>{raf=0;nvCur();});});
+  if(window.ResizeObserver)new ResizeObserver(()=>nvFit()).observe(B.parentNode);addEventListener('resize',nvFit);
+  nvFit();pgnNow();
+}
+setTimeout(nvInit,0);
 
 /* ============ 輸出面板 ============ */
 const OUT_TABS=[
@@ -8247,7 +8453,7 @@ function initPgBar(){
     addEventListener('pointermove',mv,true);addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true);
   });
   fly.addEventListener('click',e=>{const t=e.target.closest('[data-add]');if(!t||moved)return;if(PL2&&PL2.k===t.dataset.add)placeEnd();else{placeEnd();placeStart(t.dataset.add);palMark();}});
-  document.getElementById('pvHost').before(bar);
+  document.querySelector('.pvrow').before(bar);
   IND=h('div',{id:'pgInd'});BEAM=h('div',{id:'pgBeam'});const S=h('div',{id:'pgSlots'}),M=h('div',{id:'pgPlace',hidden:true,role:'status'},h('span',{}),h('button',{type:'button',onclick:()=>placeEnd()},'取消'));document.body.append(IND,BEAM,S,M);
   S.addEventListener('pointermove',e=>{if(!PL2||PL2.drag||e.pointerType!=='mouse')return;const s=slotAt(e.clientY);if(s!==PL2.cur){PL2.cur=s;slotDraw();}});
   S.addEventListener('click',e=>{if(!PL2)return;const k=PL2.k,s=slotAt(e.clientY);placeEnd();placeAt(k,s);});
@@ -11561,10 +11767,11 @@ document.addEventListener('DOMContentLoaded',()=>{HIST.reset();AUTO.start();});
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-30 09:39:06';
-const HANDOUT_REV='110';
+const HANDOUT_BUILD='2026-12-30 09:41:44';
+const HANDOUT_REV='111';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '版面左邊多了「導覽」：照階層列出標題、觀念、例題、類題和習題，旁邊有頁碼，點一下就跳過去；捲動時會標出目前在哪裡，每一層可以收合。上面的格子輸入頁碼、按 Enter 就到那一頁，點右上角的「第幾頁」也可以。畫面放得下時排在版面旁邊，不會把版面擠小；放不下時按右上角的「☰ 導覽」叫出來，點完自動收起。左欄收起或打開都能用，按 ✕ 關掉。編譯前或改過以後，頁碼是推算的，寫「約」。',
   '換上新的標誌「書上的 Σ」：左上角和瀏覽器分頁都看得到，開很多分頁時比較好找。',
   '修好「有新版本」的通知：前幾版開著不會跳出通知，要自己重新整理才會更新。',
   '版面和 PDF 更接近：換行加的間距、水平空隙都會顯示，分數行的行距、算式的大小、清單和圖的上下空白照 PDF，自由擺放的圖和旁邊的文字也對得上。',
