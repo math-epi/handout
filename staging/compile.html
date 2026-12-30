@@ -26,14 +26,18 @@ main{max-width:1100px;margin:14px auto;padding:0 14px}
 #stat{font-weight:600}
 #sub{color:#5B6577;font-size:13px}
 #pdf{background:#DDE1EA;border:1px solid #D7DDE8;border-radius:8px;padding:10px}
-#pdf canvas{display:block;width:100%;max-width:900px;height:auto;margin:0 auto 10px;background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.2)}
-#pdf canvas:last-child{margin-bottom:0}
+#pdf .pg{width:100%;max-width:900px;margin:0 auto 10px;background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.2);overflow:hidden;color:#5B6577;text-align:center}
+#pdf .pg:last-child{margin-bottom:0}
+#pdf canvas{display:block;width:100%;height:100%}
+#prnt{display:none}
+@media print{body>*{display:none!important}body>#prnt{display:block!important;font-size:16pt;padding:2cm}}
 pre{white-space:pre-wrap;word-break:break-all;background:#0F172A;color:#E2E8F0;padding:10px;border-radius:8px;max-height:50vh;overflow:auto;font-size:12px}
 textarea{width:100%;height:160px;font:12px/1.4 ui-monospace,Menlo,monospace;box-sizing:border-box}
 .warn{color:#B45309}
 </style>
 </head>
 <body>
+<div id="prnt">這一頁只畫出看得到的幾頁，不能直接列印。請按「下載 PDF」，再用下載的檔案列印。</div>
 <header><h1>編譯成 PDF</h1>
 <span style="font-size:13px;opacity:.9">用 XeLaTeX（WebAssembly）直接在這台電腦的瀏覽器編譯，不需要 Overleaf，也不用連到任何伺服器。</span></header>
 <main>
@@ -264,19 +268,57 @@ function showVer(v){texs[cur]=$('tex').value;cur=v;$('tex').value=texs[v];texSyn
 for(const [v,n] of VN){const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=n;b.dataset.v=v;b.addEventListener('click',()=>{if(busy||pull||v===cur)return;showVer(v);latest(true);});$('vers').append(b);}
 $('tex').addEventListener('input',texSync);
 $('btnRestore').addEventListener('click',()=>{$('tex').value=orig[cur];texSync();});
-/* 自己把每一頁畫出來，不靠瀏覽器內建的 PDF 檢視器 */
+/* 自己把每一頁畫出來，不靠瀏覽器內建的 PDF 檢視器。
+   照螢幕實際的像素畫（顯示寬度 × devicePixelRatio），字才不會被縮放弄糊；只畫看得到的和前後幾頁，捲遠了就放掉，長講義才不會吃光記憶體 */
+let closePages=()=>{};
+const MAX_PX=16e6; /* 一頁最多畫這麼多像素：Safari 的 canvas 有上限 */
 async function showPages(data){
+  closePages();
   const box=$('pdf'),my=++showN;box.replaceChildren();
+  let task=null,io=null,ro=null,mq=null,timer=0;
+  const fail=e=>{console.error(e);box.textContent='預覽畫不出來，請用「下載 PDF」開啟。';};
+  const later=()=>{clearTimeout(timer);timer=setTimeout(pump,150);};
+  const onDpr=()=>{if(mq)mq.removeEventListener('change',onDpr);mq=matchMedia('(resolution:'+devicePixelRatio+'dppx)');mq.addEventListener('change',onDpr);later();};
+  closePages=()=>{closePages=()=>{};showN++;clearTimeout(timer);if(io)io.disconnect();if(ro)ro.disconnect();for(const t of ['resize','scroll'])removeEventListener(t,later);if(mq)mq.removeEventListener('change',onDpr);box.replaceChildren();if(task)task.destroy().catch(()=>{});};
+  let doc,pages=[],drawing=false;
+  const near=new Set();
+  const want=p=>Math.min(Math.round(p.el.getBoundingClientRect().width*devicePixelRatio),Math.floor(Math.sqrt(MAX_PX/p.ratio)));
+  const away=p=>{const r=p.el.getBoundingClientRect();return Math.max(0,r.top-innerHeight,-r.bottom);};
+  /* 一次畫一頁，離畫面最近的先畫；寬度或螢幕變了就重畫，畫好才換掉舊的 */
+  async function pump(){
+    if(drawing||my!==showN)return;drawing=true;
+    try{
+      for(;;){
+        const p=[...near].filter(p=>{const w=want(p);return !p.bad&&w>0&&p.w!==w;}).sort((a,b)=>away(a)-away(b)||a.n-b.n)[0];
+        if(!p)break;
+        try{
+          const page=await doc.getPage(p.n),v=page.getViewport({scale:1});if(my!==showN)return;
+          p.ratio=v.height/v.width;const w=want(p),c=document.createElement('canvas');
+          c.width=w;c.height=Math.round(w*p.ratio);p.el.style.aspectRatio=c.width+'/'+c.height;
+          await page.render({canvasContext:c.getContext('2d'),viewport:page.getViewport({scale:w/v.width})}).promise;
+          if(my!==showN)return;
+          if(near.has(p)){drop(p);p.el.replaceChildren(c);p.w=w;}else c.width=c.height=0;
+          page.cleanup();
+        }catch(e){if(my!==showN)return;console.error(e);p.bad=true;p.el.textContent='第 '+p.n+' 頁畫不出來，請用「下載 PDF」開啟。';}
+      }
+    }finally{drawing=false;}
+  }
+  /* 尺寸歸零，瀏覽器才會馬上還記憶體 */
+  function drop(p){const c=p.el.firstElementChild;if(c)c.width=c.height=0;if(!p.bad)p.el.replaceChildren();p.w=0;}
   try{
-    if(!pdfjs){const u=base+'handout-files/pdfjs/';pdfjs=await import(u+'pdf.min.mjs');pdfjs.GlobalWorkerOptions.workerSrc=u+'pdf.worker.min.mjs';}
-    const doc=await pdfjs.getDocument({data}).promise;
+    if(!pdfjs){const u=base+'handout-files/pdfjs/';const m=await import(u+'pdf.min.mjs');m.GlobalWorkerOptions.workerSrc=u+'pdf.worker.min.mjs';pdfjs=m;}
+    if(my!==showN)return;
+    task=pdfjs.getDocument({data});doc=await task.promise;if(my!==showN)return;
+    const v=(await doc.getPage(1)).getViewport({scale:1});if(my!==showN)return;
+    /* 先把每一頁的位置都排好，捲軸長度一開始就是對的 */
+    io=new IntersectionObserver(l=>{for(const e of l){const p=pages[e.target.dataset.n-1];if(e.isIntersecting)near.add(p);else if(near.delete(p))drop(p);}pump();},{rootMargin:'120% 0px'});
     for(let i=1;i<=doc.numPages;i++){
-      if(my!==showN)return;
-      const page=await doc.getPage(i),vp=page.getViewport({scale:2}),c=document.createElement('canvas');
-      c.width=vp.width;c.height=vp.height;c.setAttribute('role','img');c.setAttribute('aria-label','第 '+i+' 頁');box.append(c);
-      await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+      const el=document.createElement('div');el.className='pg';el.dataset.n=i;el.style.aspectRatio=v.width+'/'+v.height;el.setAttribute('role','img');el.setAttribute('aria-label','第 '+i+' 頁');
+      pages.push({n:i,el,w:0,ratio:v.height/v.width,bad:false});
     }
-  }catch(e){console.error(e);box.textContent='預覽畫不出來，請用「下載 PDF」開啟。';}
+    box.append(...pages.map(p=>p.el));for(const p of pages)io.observe(p.el);
+    ro=new ResizeObserver(later);ro.observe(box);onDpr();for(const t of ['resize','scroll'])addEventListener(t,later);
+  }catch(e){if(my===showN)fail(e);}
 }
 function showPdf(bytes,file,ver,pos){
   if(pdfUrl)URL.revokeObjectURL(pdfUrl);
@@ -291,7 +333,7 @@ function showLost(cs){const e=$('lost');e.hidden=!cs.length;e.textContent=cs.len
 async function go(reuse){
   if(busy)return;
   const ver=cur,text=$('tex').value,old=reuse===true&&done.get(text);
-  $('btnDl').style.display='none';showN++;$('pdf').hidden=true;
+  $('btnDl').style.display='none';closePages();$('pdf').hidden=true;
   if(old){const o=document.getElementById('errSum');if(o)o.remove();$('logCard').hidden=true;$('log').textContent=old.log;showLost(old.lost);$('btnLog').style.display='';showPdf(old.pdf,outName(ver),ver,old.pos);bar(100);stat('完成 ✓（'+vName(ver)+'，剛才編好的）');sub(cameNote()+'和剛才編的內容完全相同，直接顯示那份 PDF。要再編一次請按「重新編譯」。');return;}
   busy=true;verSync();showLost([]);{const o=document.getElementById('errSum');if(o)o.remove();} $('btnGo').disabled=true;$('logCard').hidden=true;$('btnLog').style.display='none';
   const note=cameNote();
