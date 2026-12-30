@@ -376,7 +376,7 @@ html.bodyfont .pv-paper .pv-sf svg text[font-family="serif"]{font-family:'Noto S
 .tgrid input.hd{font-weight:700;background:var(--soft)}
 .tgrid input{text-align:center}.tgrid[data-al=l] input{text-align:left}.tgrid[data-al=r] input{text-align:right}
 .pv-tbl{border-collapse:collapse;margin:calc(var(--pt)*10) auto}
-.pv-tbl td{height:1.6917em;padding:0 calc(var(--pt)*6)}
+.pv-tbl.fw td{white-space:nowrap}.pv-tbl.fw td[style*="width:"]{white-space:normal}.pv-tbl td{height:calc(1.6917em*var(--as,1));padding:0 calc(var(--pt)*6)}
 .pv-tbl.vl td{border-left:1px solid #222}
 .pv-tbl.vl td:last-child{border-right:1px solid #222}
 .pv-tbl tr.tl td{border-top:1px solid #222}
@@ -1842,6 +1842,7 @@ function optFit(root){
   if(!root.querySelectorAll)return;
   dispFit(root);
   try{lnFit(root);}catch(e){console.error(e);}
+  try{tabFit(root);}catch(e){console.error(e);}
   wrAll(root);
   for(const el of [...(root.matches('.pv-opts')?[root]:[]),...root.querySelectorAll('.pv-opts')]){
     const m=el.dataset.m,O=[...el.children],W=el.clientWidth;if(!W||!O.length)continue;
@@ -2313,14 +2314,15 @@ const tallN=10,TALL_TEX=String.raw`\makeatletter
     \setbox\hdslice\vsplit\hdtallbox to\z@ \setbox\hdslice\vbox{\unvbox\hdslice}%
     \nointerlineskip\hdput \ifvoid\hdtallbox\else\hdgap\fi
   \repeat\endgroup}
-% 表格：#1 列高的設定，#2 欄位，#3 內容
-\newcommand{\hdtalltab}[3]{\hdtallmeas{\begin{center}#1\begin{tabular}{#2}#3\end{tabular}\end{center}}\hdiftall
-  {\par\addvspace{\topsep}\begingroup #1\setbox\hdtallbox\vbox{\hsize=\linewidth
+% 表格：#1、#2 前後的置中（可以沒有），#3 列高的設定，#4 太寬時縮小的 \fitwidth（可以沒有），#5 欄位，#6 內容
+\newcommand{\hdtalltab}[6]{\hdtallmeas{#1#3#4{\begin{tabular}{#5}#6\end{tabular}}#2}\hdiftall
+  {\par\addvspace{\topsep}\begingroup #3\setbox\hdtallbox\vbox{\hsize=\linewidth
       \def\hline{\noalign{\hrule height\arrayrulewidth}\noalign{\penalty\z@\kern-\arrayrulewidth\hrule height\arrayrulewidth}}%
       \let\@halignto\@empty\col@sep\tabcolsep\let\d@llarbegin\begingroup\let\d@llarend\endgroup
-      \@array[b]{#2}#3\endarray \setbox\hdslice\lastbox \unvbox\hdslice}%
-    \def\hdput{\hbox to\linewidth{\hss\box\hdslice\hss}}\def\hdgap{\splitdiscards}\hdcut\endgroup\par\addvspace{\topsep}\noindent\ignorespaces}
-  {\begin{center}#1\begin{tabular}{#2}#3\end{tabular}\end{center}}}
+      \@array[b]{#5}#6\endarray \setbox\hdslice\lastbox \unvbox\hdslice}%
+    \def\hdtabc{#1}\ifx\hdtabc\@empty \let\hdtabc\relax\else\let\hdtabc\hss\fi
+    \def\hdput{\global\hdtallwd=\ht\hdslice \hbox to\linewidth{\hdtabc #4{\box\hdslice}\hss}}\def\hdgap{\ifdim\hdtallwd<1pt \setbox\hdslice\vbox{\splitdiscards}\nobreak\kern\ht\hdslice\else\splitdiscards\fi}\hdcut\endgroup\par\addvspace{\topsep}\noindent\ignorespaces}
+  {#1#3#4{\begin{tabular}{#5}#6\end{tabular}}#2}}
 % 小區塊：#1 [標題]（可以沒有），#2 標題，#3 內容
 \newcommand{\hdnotebar}[1]{\hbox to\linewidth{\rlap{\textcolor{noteBg}{\rule[-\dimexpr\dp\hdslice+.3pt\relax]{\linewidth}{\dimexpr\ht\hdslice+\dp\hdslice+#1+.3pt\relax}}}%
   \rlap{\textcolor{noteColor}{\rule[-\dimexpr\dp\hdslice+.3pt\relax]{3pt}{\dimexpr\ht\hdslice+\dp\hdslice+#1+.3pt\relax}}}%
@@ -2340,11 +2342,18 @@ const tallRows=t=>(t.match(/\\\\/g)||[]).length;
 /* 環境的開頭和結尾有沒有成對，而且不會先關再開 */
 const tallBal=t=>{let d=0;for(const m of t.matchAll(/\\(begin|end)\{/g)){d+=m[1]==='begin'?1:-1;if(d<0)return false;}return d===0;};
 const TALL_AL=/\$\$\s*\\begin\{(aligned|gathered)\}(?:\[[tcb]\])?((?:(?!\$\$)[\s\S])*?)\\end\{\1\}\s*\$\$/g,TALL_AM=/\\begin\{((?:align|gather|flalign|alignat)\*?)\}([\s\S]*?)\\end\{\1\}/g;
+/* 表格：前面是列高的設定，中間是欄位和內容 */
+const TALL_TB=[0,1].map(c=>[0,1].map(f=>new RegExp((c?'\\\\begin\\{center\\}\\s*':'')+'(\\\\renewcommand\\{\\\\arraystretch\\}\\{[\\d.]+\\}\\s*)?'+(f?'\\\\fitwidth\\{':'')+'\\\\begin\\{tabular\\}\\{((?:[^{}]|\\{(?:[^{}]|\\{[^{}]*\\})*\\})*)\\}([\\s\\S]*?)\\\\end\\{tabular\\}'+(f?'\\}':'')+(c?'\\s*\\\\end\\{center\\}':''),'g')));
+/* 可能超過一頁的表格：列數多、字多，或自己加了列距、有圖 */
+const tabLong=x=>tallRows(x)>=tallN||x.length>400||/\\\\\[|\\includegraphics|\\begin\{tikzpicture\}|\\rule/.test(x);
 function tallTex(t){
   if(tallRows(t)>=tallN){
     t=t.replace(TALL_AL,(m,e,x)=>{if(tallRows(x)<tallN||!tallBal(x))return m;const n=e==='aligned'?'align*':'gather*';return '\\hdtall{$$\\begin{'+e+'}}{\\end{'+e+'}$$}{\\begin{'+n+'}}{\\end{'+n+'}}{'+x+'}';})
-      .replace(TALL_AM,(m,e,x,at,all)=>{if(tallRows(x)<tallN||/\\hdtall\{[^\n]*\{$/.test(all.slice(Math.max(0,at-80),at)))return m;const o='{\\begin{'+e+'}}{\\end{'+e+'}}';return '\\hdtall'+o+o+'{'+x+'}';})
-      .replace(/\\begin\{center\}\s*(\\renewcommand\{\\arraystretch\}\{[\d.]+\}\s*)?\\begin\{tabular\}\{((?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*)\}([\s\S]*?)\\end\{tabular\}\s*\\end\{center\}/g,(m,as,sp,x)=>tallRows(x)<tallN||!tallBal(x)||/\\begin\{tabular/.test(x)?m:'\\hdtalltab{'+(as||'').trim()+'}{'+sp+'}{'+x+'}');
+      .replace(TALL_AM,(m,e,x,at,all)=>{if(tallRows(x)<tallN||/\\hdtall\{[^\n]*\{$/.test(all.slice(Math.max(0,at-80),at)))return m;const o='{\\begin{'+e+'}}{\\end{'+e+'}}';return '\\hdtall'+o+o+'{'+x+'}';});
+  }
+  if(t.includes('\\begin{tabular}')){
+    /* 有沒有置中、有沒有外包 \fitwidth 各試一次；已經改寫過的裡面不再有 \begin{tabular} */
+    for(const c of [1,0])for(const f of [1,0])t=t.replace(TALL_TB[c][f],(m,as,sp,x)=>!tabLong(x)||!tallBal(x)||/\\begin\{tabular/.test(x)?m:'\\hdtalltab'+(c?'{\\begin{center}}{\\end{center}}':'{}{}')+'{'+(as||'').trim()+'}{'+(f?'\\fitwidth':'')+'}{'+sp+'}{'+x+'}');
   }
   return t.replace(/\\begin\{note\}(\[(?:[^\[\]{}]|\{[^{}]*\})*\])?([\s\S]*?)\\end\{note\}/g,(m,o,x)=>noteLong(x)&&tallBal(x)?'\\hdtallnote{'+(o||'')+'}{'+(o?o.slice(1,-1):'\\labNote{}')+'}{'+x+'}':m);
 }
@@ -2429,7 +2438,7 @@ function blocksTex(){
   if(tex.includes('\\headroom{'))defs.push('% 標題不單獨留在頁尾\n'+HEADROOM_TEX);
   if(tex.includes('\\begin{pgkeep}'))defs.push('% 和下一個區塊放在同一頁\n'+PGKEEP_TEX);
   if(tex.includes('\\holdhead{'))defs.push('\\providecommand{\\holdhead}[1]{#1}');
-  if(tex.includes('\\fitwidth{'))defs.push('\\providecommand{\\fitwidth}[1]{\\sbox0{#1}\\ifdim\\wd0>\\linewidth\\resizebox{\\linewidth}{!}{\\usebox0}\\else\\usebox0\\fi}');
+  if(/\\fitwidth[{}]/.test(tex))defs.push('\\providecommand{\\fitwidth}[1]{\\sbox0{#1}\\ifdim\\wd0>\\linewidth\\resizebox{\\linewidth}{!}{\\usebox0}\\else\\usebox0\\fi}');
   if(/\\figside[{[]/.test(tex))defs.push('% \\figside{圖}{文字}：圖放在文字右邊；圖寬超過六成五時改放在文字下面置中\n'+FIGSIDE_TEX);
   if(defs.length)tex='% 字級放大縮小、表格縮放\n'+defs.join('\n')+'\n\n'+tex;
   return {tex,warns,hasFig,hasImg:imgs.length>0};
@@ -4380,11 +4389,39 @@ function tbMc(c){
   if(tbBr(c,ae+1)!==c.length-1)return null;
   return {n:parseInt(m[1],10),spec:c.slice(a+1,ae),body:c.slice(ae+2,-1).trim()};
 }
+/* 欄寬照版面的比例（算到內容，不含左右留白） */
+const tbW=w=>{const c='calc(var(--cm,34.4px)*'+w+' + var(--pt)*12)';return ';box-sizing:border-box;width:'+c+';min-width:'+c+';max-width:'+c;};
+/* 其他寫法的欄位：p、m、b 加欄寬；認不得的部分略過 */
+function tbLoose(spec){
+  const o={letters:[],widths:[],top:[],bar:false},s=String(spec);let al='';
+  for(let i=0;i<s.length;i++){
+    const c=s[i];if(c==='|'){o.bar=true;continue;}
+    if(/[lcr]/.test(c)){o.letters.push(c);o.widths.push('');o.top.push('');al='';continue;}
+    if(/[pmb@!><*]/.test(c)){
+      let j=i+1;while(s[j]===' ')j++;const e=s[j]==='{'?tbBr(s,j):-1;if(e<0)continue;const x=s.slice(j+1,e);i=e;
+      if(c==='*'){let k=e+1;const q=s[k]==='{'?tbBr(s,k):-1;if(q>0){const L=tbLoose(s.slice(k+1,q));for(let n=0;n<Math.min(30,parseInt(x)||0);n++){o.letters.push(...L.letters);o.widths.push(...L.widths);o.top.push(...L.top);}o.bar=o.bar||L.bar;i=q;}continue;}
+      if(c==='>'){al=/centering/.test(x)?'c':/raggedleft/.test(x)?'r':'l';continue;}
+      if(!/[pmb]/.test(c))continue;
+      const m=/^\s*([\d.]*)\s*(cm|mm|pt|em|in|\\(?:text|line|column)width)/.exec(x),n=m?(m[1]===''?1:+m[1])*({cm:1,mm:.1,pt:.03514,em:.4218,in:2.54}[m[2]]||17.4):0;
+      o.letters.push(al||'l');o.widths.push(n?String(+n.toFixed(3)):'');o.top.push(c==='p'?'top':c==='b'?'bottom':'');al='';
+    }
+  }
+  return o;
+}
+/* 題庫來的表格太寬時，PDF 會整個縮到版面寬度，版面也一樣縮 */
+function tabFit(root){
+  for(const t of root.querySelectorAll('.pv-tbl')){
+    const q=t.closest('[data-pb]'),b=q&&blockById(+q.dataset.pb);if(!b||!b.bank)continue;
+    t.classList.add('fw');t.style.zoom='';const p=t.parentElement,W=p.clientWidth-(parseFloat(getComputedStyle(p).paddingLeft)||0)-(parseFloat(getComputedStyle(p).paddingRight)||0),w=t.offsetWidth;
+    if(W>50&&w>W+1)t.style.zoom=(W/w).toFixed(4);
+  }
+}
 function tabHtml(inner){
-  inner=inner.replace(/^\s+/,'');let spec='';
+  inner=inner.replace(/^\s+/,'');let spec='',as='';
+  inner=inner.replace(/^\\hdst\{([\d.]+)\}\s*/,(m,x)=>{as=x;return '';});
   if(inner[0]==='{'){const e=tbBr(inner,0);if(e>0){spec=inner.slice(1,e);inner=inner.slice(e+1);}}
-  const sp=tbSpec(spec),cols=sp?sp.letters:spec.replace(/[|\s]/g,'').split('').filter(c=>/[lcr]/.test(c)),wid=sp?sp.widths:[];
-  const bar=sp?sp.bar:spec.includes('|');
+  const sp=tbSpec(spec)||tbLoose(spec),cols=sp.letters,wid=sp.widths,top=sp.top||[];
+  const bar=sp.bar;
   const rows=[];let pendTop=false;
   for(const part of inner.split(/\\\\/)){
     const has=/\\hline/.test(part),lead=/^\s*\\hline/.test(part);
@@ -4393,15 +4430,15 @@ function tabHtml(inner){
     rows.push({cells:txt.split(/(?<!\\)&/),top:lead||pendTop,bot:false});pendTop=false;
   }
   const al={l:'left',c:'center',r:'right'};
-  return '<table class="pv-tbl'+(bar?' vl':'')+'">'+rows.map(r=>{
+  return '<table class="pv-tbl'+(bar?' vl':'')+'"'+(as&&+as!==1?' style="--as:'+as+'"':'')+'>'+rows.map(r=>{
     let k=0,hgt='';
     const tds=r.cells.map(c=>{
-      c=c.trim();let span=1,a=al[cols[k]]||'center',w=wid[k]||'';
+      const vt=top[k]?';vertical-align:'+top[k]:'';c=c.trim();let span=1,a=al[cols[k]]||'center',w=wid[k]||'';
       const mc=tbMc(c);
       if(mc){span=Math.max(1,mc.n);const x=tbSpec(mc.spec);if(x){a=al[x.letters[0]];w=x.widths[0];}c=mc.body;}
       const u=tbUnstrut(c);if(u.h){hgt=u.h;c=u.c;}
       k+=span;
-      return '<td'+(span>1?' colspan="'+span+'"':'')+' style="text-align:'+a+(w?';width:'+w+'cm;min-width:'+w+'cm;max-width:'+w+'cm':'')+'">'+inl(c.trim())+'</td>';
+      return '<td'+(span>1?' colspan="'+span+'"':'')+' style="text-align:'+a+(w?tbW(w):'')+(mc?'':vt)+'">'+inl(c.trim())+'</td>';
     }).join('');
     return '<tr class="'+(r.top?'tl ':'')+(r.bot?'bl':'')+'"'+(hgt?' style="height:'+hgt+'cm"':'')+'>'+tds+'</tr>';
   }).join('')+'</table>';
@@ -4481,6 +4518,7 @@ function texToHtml(src,blk){
   t=t.replace(/\\begin\{(align\*?|equation\*?|gather\*?)\}[\s\S]*?\\end\{\1\}/g,m=>stash(m));
   t=t.replace(/\$((?:\\.|[^$\\])+)\$/g,(m,x)=>stash('\\('+x+'\\)'));
   t=t.replace(/\{\{fig:(\d+)\}\}/g,(m,id)=>''+id+'');
+  t=t.replace(/\\renewcommand\{\\arraystretch\}\{([\d.]+)\}\s*\\begin\{tabular\}/g,'\\begin{tabular}\\hdst{$1}');
   let html=renderBody(t).replace(/\u0014(\d+)\u0015/g,'<i class="pvs" data-s="$1"></i>').replace(/<p(?: class="nb")?>((?:<i class="pvs"[^>]*><\/i>)+)<\/p>/g,'$1');
   html=html.replace(/(\d+)/g,(m,i)=>escHtml(maths[i]));
   /* 圖自成一塊：前後的文字各自一段，圖前面是空一行的加上 fp */
@@ -4622,6 +4660,7 @@ function renderPreviewMain(){
   const keep=paper.style.zoom,vars=pvVars();if(paper._vars!==vars){paper.setAttribute('style',vars);paper._vars=vars;paper.style.zoom=keep;}
   pvPatch(paper,parts,ids);
   pvFit();
+  try{tabFit(paper);}catch(e){console.error(e);}
   paper.querySelectorAll('.pv-wrap').forEach(C=>{if(!C._wr){C._wr=1;wrFlow(C);}});
   try{mgDraw();}catch(e){}
   try{markPv();}catch(e){}
@@ -4693,7 +4732,7 @@ function pgnLines(el,z,max){
 }
 /* 可以從中間換頁的列：整段是 align 這類或只包一層 aligned 的算式、表格；不能切的傳回 null */
 function tallParts(n){
-  if(n.nodeName==='TABLE'){const r=[...n.rows];return r.length>1?r:null;}
+  if(n.nodeName==='TABLE'){const r=[...n.rows];return r.length>1&&!n.querySelector('table')?r:null;}
   const t=(n.dataset.tx||'').trim(),al=/^D?(?:\$\$)?\s*\\begin\{((?:align|gather|flalign|alignat)\*?|aligned|gathered)\}([\s\S]*)\\end\{\1\}\s*(?:\$\$)?$/.exec(t);
   if(!al||!tallBal(al[2])||tallRows(al[2])<tallN)return null;
   const T=n.querySelector('[data-mml-node="mtable"]'),r=T?[...T.querySelectorAll('[data-mml-node="mtr"],[data-mml-node="mlabeledtr"]')].filter(x=>x.parentElement.closest('[data-mml-node="mtable"]')===T):[];
@@ -4703,18 +4742,19 @@ function tallParts(n){
 const TALL={L:[],spec:''};
 function tallCheck(paper){
   const c=state.cfg,z=paper.getBoundingClientRect().width/paper.offsetWidth||1,ppc=mgCm(paper.clientWidth),max=(29.7-marVal(c,'mTop')-marVal(c,'mBottom')-.84)*ppc,P=paper.getBoundingClientRect(),L=[];
-  for(const e of paper.querySelectorAll('mjx-container[display="true"]')){
+  for(const e of paper.querySelectorAll('mjx-container[display="true"],table')){
+    if(e.parentElement.closest('table'))continue;
     const r=e.getBoundingClientRect();if(r.height/z<=max)continue;const ps=tallParts(e);if(ps&&ps.every(x=>x.getBoundingClientRect().height/z<=max))continue;
     const q=e.closest('[data-pb]'),b=q&&blockById(+q.dataset.pb);if(!b)continue;const f=e.closest('[data-pe]'),k=f?f.dataset.pe.split(':')[1]:'';
-    L.push({e,id:b.id,y:(r.top-P.top)/z,h:r.height/z,name:tallName(b)+(k==='sol'?'的'+LB('solution'):k==='psol'?'的'+LB('psol'):''),cm:r.height/z/ppc});
+    const w=e.nodeName==='TABLE'?'表格':'算式';L.push({e,w,id:b.id,y:(r.top-P.top)/z,h:r.height/z,name:tallName(b)+(k==='sol'?'的'+LB('solution'):k==='psol'?'的'+LB('psol'):''),cm:r.height/z/ppc});
   }
-  TALL.L=L;const html=L.map(x=>'<div class="tall-m" style="top:'+x.y.toFixed(1)+'px;height:'+x.h.toFixed(1)+'px"><b>這個算式高約 '+x.cm.toFixed(0)+' 公分，比一頁還高，PDF 會印不完。請分成幾段，每段各放一個算式。</b></div>').join('');
+  TALL.L=L;const html=L.map(x=>'<div class="tall-m" style="top:'+x.y.toFixed(1)+'px;height:'+x.h.toFixed(1)+'px"><b>這個'+x.w+'高約 '+x.cm.toFixed(0)+' 公分，比一頁還高，PDF 會印不完。請分成幾'+(x.w==='表格'?'個表格':'段，每段各放一個算式')+'。</b></div>').join('');
   let o=paper.querySelector(':scope>.tall-ov');
   if(!L.length){if(o)o.remove();TALL.spec='';}else if(html!==TALL.spec||!o){TALL.spec=html;if(!o){o=h('div',{class:'tall-ov','aria-hidden':'true'});paper.append(o);}o.innerHTML=html;}
   const host=document.getElementById('pvHost');let w=host.querySelector(':scope>.tall-now');
   if(!L.length){if(w)w.remove();return;}
-  if(!w){w=h('div',{class:'tall-now',role:'status'},h('button',{type:'button',title:'點一下，跳到那個算式',onclick:()=>{const L=TALL.L.filter(x=>x.e.isConnected);if(!L.length)return;TALL.i=((TALL.i??-1)+1)%L.length;const x=L[TALL.i],e=x.e;nvLeave();nvLeft(x.id);nvTo(()=>e.isConnected?e.getBoundingClientRect().top:null,110);}}));host.prepend(w);TALL.i=-1;}
-  const N=[...new Set(L.map(x=>x.name))],t='⚠ '+N.slice(0,2).join('、')+(N.length>2?'等 '+N.length+' 處':'')+'有算式比一頁還高，PDF 會印不完，請分成幾段';
+  if(!w){w=h('div',{class:'tall-now',role:'status'},h('button',{type:'button',title:'點一下，跳到那裡',onclick:()=>{const L=TALL.L.filter(x=>x.e.isConnected);if(!L.length)return;TALL.i=((TALL.i??-1)+1)%L.length;const x=L[TALL.i],e=x.e;nvLeave();nvLeft(x.id);nvTo(()=>e.isConnected?e.getBoundingClientRect().top:null,110);}}));host.prepend(w);TALL.i=-1;}
+  const N=[...new Set(L.map(x=>x.name))],t='⚠ '+N.slice(0,2).join('、')+(N.length>2?'等 '+N.length+' 處':'')+'有'+[...new Set(L.map(x=>x.w))].join('、')+'比一頁還高，PDF 會印不完，請分成幾段';
   if(w.firstChild.textContent!==t)w.firstChild.textContent=t;
 }
 const tallName=b=>b.kind==='raw'?'自由文字':blkName(b)+(b.kind==='concept'&&b.title?'「'+b.title+'」':'')+' ';
@@ -11948,10 +11988,12 @@ document.addEventListener('DOMContentLoaded',()=>{HIST.reset();AUTO.start();});
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-30 12:16:34';
-const HANDOUT_REV='114';
+const HANDOUT_BUILD='2026-12-30 12:26:42';
+const HANDOUT_REV='115';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '從掛載題庫帶進來的表格、沒有置中的表格比一頁長時，也會從列與列之間接到下一頁；切不開的表格和算式一樣，會在版面上用橘色提醒。',
+  '版面上表格的列高、固定欄寬，和題庫寬表格的縮小，都改成和 PDF 一樣。',
   '詳解比一頁長時會完整接到下一頁：很長的多行算式、表格和小區塊以前超過一頁的部分會被裁掉，現在從行與行之間換頁。放得進一頁的講義，換頁位置不變。',
   '切不開又比一頁還高的算式（例如很長的分段函數），版面上會用橘色標出來，右上角寫著是哪一題，點一下就跳過去；請分成幾段，每段各放一個算式。',
   '版面上區塊的高度和 PDF 一致：詳解裡同時有步驟清單、小區塊和多行算式時，框不再比 PDF 高一大截；算式前面那一行有分數時也一樣。「簡答：」和答案排在同一行，跟 PDF 相同。只改版面的顯示，PDF 不變。',
