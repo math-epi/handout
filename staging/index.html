@@ -892,6 +892,8 @@ a.btn{text-decoration:none}
 #doneNote{display:none}
 .pop[aria-label="已送回"] .popbox{max-width:480px}
 .pop[aria-label="已送回"] .poph{background:linear-gradient(135deg,#0F2347,#1E407C);color:#fff;padding:14px 18px;border-radius:14px 14px 0 0}
+#pickAsk{border:0;border-radius:12px;padding:18px 20px;width:min(460px,calc(100vw - 32px));box-sizing:border-box;background:var(--panel);color:var(--ink);box-shadow:0 10px 40px rgba(0,0,0,.35);line-height:1.7}
+#pickAsk::backdrop{background:rgba(24,30,46,.6)}#pickAsk h3{margin:0 0 8px;font-size:17px}#pickAsk p{margin:0 0 10px;font-size:15px}#pickAsk .tools-row{margin-top:14px}
 #saveDlg,.savemask{position:fixed;inset:0;background:rgba(24,30,46,.7);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px}
 .savecard{background:var(--panel);color:var(--ink);border-radius:12px;width:100%;max-width:640px;max-height:100%;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.35)}
 .savehead,.savefoot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 20px}
@@ -5464,8 +5466,28 @@ const canPick=()=>!!window.showSaveFilePicker&&!window.claude;
 /* 能選位置的瀏覽器（電腦版 Chrome、Edge）跳出另存新檔；其他的直接下載 */
 /* 存成講義檔（或含講義檔的 zip）以後，「找回講義」就不用再提醒 */
 async function pickSave(name,blob){const r=await pickSave0(name,blob);if(r.ok&&/\.(json|zip)$/i.test(name))AUTO.exported();return r;}
+/* 第一次存檔前先說明：瀏覽器的存檔視窗會寫「這個網站可以看見你編輯的內容」，那句話網站改不了，怕老師誤會。
+   文字和考卷工作台一致。按「知道了」以後這個瀏覽器不再出現；存檔視窗要由按鈕打開，所以接在那一下按鈕後面。傳回 false 是取消 */
+const PICK_ASK=KEY+'-pickask';let pickTold=false;
+const pickSeen=()=>{if(pickTold)return true;try{return localStorage.getItem(PICK_ASK)==='1';}catch(e){return false;}};
+function pickTell(){
+  if(pickSeen())return true;
+  if(document.getElementById('pickAsk'))return false;
+  const B=/Edg\//.test(navigator.userAgent)?'Edge':/OPR\/|Vivaldi/.test(navigator.userAgent)?'瀏覽器':'Chrome';
+  return new Promise(res=>{
+    let ok=false;
+    const go=h('button',{type:'button',class:'btn primary',onclick:e=>{if(e.detail>1)return;ok=pickTold=true;try{localStorage.setItem(PICK_ASK,'1');}catch(x){}d.close();}},'知道了，選擇存檔位置');
+    const d=h('dialog',{id:'pickAsk','aria-labelledby':'pickAskT'},h('h3',{id:'pickAskT'},'存檔前的說明'),
+      h('p',{},'接下來 '+B+' 會提醒「這個網站可以看見你編輯的內容」，意思是工作台可以讀寫你選的這個檔案，看不到其他檔案。'),
+      h('div',{class:'tools-row'},h('button',{type:'button',class:'btn',onclick:()=>d.close()},'取消'),go));
+    d.addEventListener('keydown',e=>e.stopPropagation());
+    d.addEventListener('close',()=>{d.remove();res(ok);});
+    document.body.append(d);d.showModal();go.focus();
+  });
+}
 async function pickSave0(name,blob){
   if(canPick()){
+    if(!await pickTell())return {ok:false,why:'cancel'};
     const ext=name.split('.').pop(),t=SAVE_TYPES[ext];
     try{
       const fh=await window.showSaveFilePicker({suggestedName:name,types:t?[{description:t[0],accept:{[t[1]]:['.'+ext]}}]:[]});
@@ -12853,13 +12875,14 @@ document.addEventListener('DOMContentLoaded',()=>{HIST.reset();AUTO.start();setT
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-31 21:15:31';
-const HANDOUT_REV='140';
+const HANDOUT_BUILD='2026-12-31 21:30:23';
+const HANDOUT_REV='141';
 /* 使用手冊：HELP_ON 改成 true，上方就會出現「使用教學」；false 時完全不出現（手冊還沒放上網站） */
 const HELP_ON=false,HELP_PAGE='https://math-epi.github.io/handout/manual.html';
 const HELP_URL=HELP_ON?HELP_PAGE:'';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '第一次存檔、瀏覽器的存檔視窗跳出來之前，會先說明「這個網站可以看見你編輯的內容」是什麼意思；按過「知道了」就不再出現。',
   '點過或拖過清單的項目間距把手後，按 ↑↓ 就能一點一點微調；點回文字，↑↓ 就恢復成移動游標。',
   '表格的格子和題目內容一樣編輯：粗體、顏色、算式直接看得到；選取格子裡的字會跳出工具列，可以加粗、上色、插入算式。',
   '改表格時，有算式的格子右上角會標「算式」；左欄的章節標題和標題欄位也只顯示自己打的字，不會出現「\\%」。打開 LaTeX 開關時照舊看得到原始寫法。',
