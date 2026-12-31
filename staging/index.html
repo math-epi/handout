@@ -280,9 +280,9 @@ html.bodyfont .pv-paper .pv-sf svg text[font-family="serif"]{font-family:'Noto S
 .pv-paper :is(.pv-note,.pv-psol)>.ttl{float:left;margin:0 .2em 0 0}
 /* 小區塊放在別的區塊裡、清單的項目裡時，前後的距離照 PDF；例題的「簡答：」和答案同一行 */
 :is(.pf,.pgv) .pv-note{margin:calc(var(--pt)*7.1) 0 calc(var(--pt)*3.8)}
-:is(.pf,.pgv) .pv-note+:is(.pv-note,.zw+.pv-note,.zw+.zw+.pv-note,.zw+.zw+.zw+.pv-note){margin-top:calc(var(--pt)*10)}
-:is(.pf,.pgv) .pv-item+:is(.pv-note,.zw+.pv-note,.zw+.zw+.pv-note,.zw+.zw+.zw+.pv-note){margin-top:calc(var(--pt)*9.1)}
-.pv-paper .pv-note+:is(.pv-item,.zw+.pv-item,.zw+.zw+.pv-item,.zw+.zw+.zw+.pv-item,.zw+.zw+.zw+.zw+.pv-item){margin-top:calc(var(--is,calc(var(--pt)*6)) + calc(var(--pt)*.2))}
+:is(.pf,.pgv) .pv-note+.pv-note,:is(.pf,.pgv) .pv-note+.zw+.pv-note,:is(.pf,.pgv) .pv-note+.zw+.zw+.pv-note,:is(.pf,.pgv) .pv-note+.zw+.zw+.zw+.pv-note,:is(.pf,.pgv) .pv-note+.zw+.zw+.zw+.zw+.pv-note,:is(.pf,.pgv) .pv-note+.zw+.zw+.zw+.zw+.zw+.pv-note,:is(.pf,.pgv) .pv-note+.pvs+.pv-note{margin-top:calc(var(--pt)*10)}
+:is(.pf,.pgv) .pv-item+.pv-note,:is(.pf,.pgv) .pv-item+.zw+.pv-note,:is(.pf,.pgv) .pv-item+.zw+.zw+.pv-note,:is(.pf,.pgv) .pv-item+.zw+.zw+.zw+.pv-note,:is(.pf,.pgv) .pv-item+.zw+.zw+.zw+.zw+.pv-note,:is(.pf,.pgv) .pv-item+.zw+.zw+.zw+.zw+.zw+.pv-note,:is(.pf,.pgv) .pv-item+.pvs+.pv-note,:is(.pf,.pgv) .pv-item+.aft+.pv-note,:is(.pf,.pgv) .pv-item+.aft+.zw+.pv-note,:is(.pf,.pgv) .pv-item+.aft+.zw+.zw+.pv-note,:is(.pf,.pgv) .pv-item+.aft+.zw+.zw+.zw+.pv-note,:is(.pf,.pgv) .pv-item+.aft+.zw+.zw+.zw+.zw+.pv-note,:is(.pf,.pgv) .pv-item+.aft+.zw+.zw+.zw+.zw+.zw+.pv-note{margin-top:calc(var(--pt)*9.1)}
+.pv-paper .pv-note+.pv-item,.pv-paper .pv-note+.zw+.pv-item,.pv-paper .pv-note+.zw+.zw+.pv-item,.pv-paper .pv-note+.zw+.zw+.zw+.pv-item,.pv-paper .pv-note+.zw+.zw+.zw+.zw+.pv-item,.pv-paper .pv-note+.zw+.zw+.zw+.zw+.zw+.pv-item,.pv-paper .pv-note+.pvs+.pv-item{margin-top:calc(var(--is,calc(var(--pt)*6)) + calc(var(--pt)*.2))}
 :is(.pf,.pgv) .pv-item:has(~ .pv-item)>.ct>.pv-note:not(:has(~ :not(.zw,.aft,.pvs))){margin-bottom:calc(var(--pt)*-5.6)}
 :is(.pf,.pgv)>.pv-note:not(:has(~ :not(.zw,.aft,.pvs))){margin-bottom:calc(var(--pt)*1.8)}:is(.pf,.pgv)>.pv-note:not(:not(.zw,.pvs,textarea)~.pv-note){margin-top:calc(var(--pt)*5.4)}
 .pv-solution :is(.pf,.pgv)>.pv-item:not(:not(.zw,.pvs,textarea)~.pv-item){margin-top:calc(var(--is,calc(var(--pt)*6)) + calc(var(--pt)*7.3))}
@@ -322,6 +322,9 @@ html.bodyfont .pv-paper .pv-sf svg text[font-family="serif"]{font-family:'Noto S
 /* 置中的圖上下的空白照 LaTeX 的 center：--fa、--fb 是圖的上緣、下緣到文字行的點數，--fe、--fx 是清單裡的段距和前面空一行多出來的，--fq 是預覽圖四周多留的邊 */
 .pv-fig:not(.sf,.wrf,.pv-figrow *),.pv-figrow{--fa:8.85;--fb:16.1;--fe:0;--fx:0;padding:calc(var(--pt)*(var(--fa) + var(--fe))) 0 calc(var(--pt)*(var(--fb) + var(--fx)));margin:calc(var(--pt)*-1*var(--fq,0)) 0}
 .pv-fig.fw:not(.sf,.wrf,.pv-figrow *){margin-inline:auto}.pv-figrow:has(.pv-fig[style*="--fq"]){--fq:7.11}.fgw{display:flow-root}
+/* 圖下面緊接著另一張圖：LaTeX 只留一次上下的空白 */
+.pv-paper .pv-fig.fp:not(.sf,.wrf)+.pv-fig.fp:not(.sf,.wrf){margin-top:calc(var(--pt)*(-2*var(--fq,0) - 13.6))}.pv-paper .fgw+.fgw>.fp,.pv-paper .fgw+.zw+.fgw>.fp,.pv-paper .fgw+.zw+.zw+.fgw>.fp,.pv-paper .fgw+.zw+.zw+.zw+.fgw>.fp,.pv-paper .fgw+.zw+.zw+.zw+.zw+.fgw>.fp,.pv-paper .fgw+.zw+.zw+.zw+.zw+.zw+.fgw>.fp,.pv-paper .fgw+.aft+.fgw>.fp,.pv-paper .fgw+.zw+.aft+.fgw>.fp,.pv-paper .fgw+.zw+.zw+.aft+.fgw>.fp,.pv-paper .fgw+.zw+.zw+.zw+.aft+.fgw>.fp,.pv-paper .fgw+.zw+.zw+.zw+.zw+.aft+.fgw>.fp,.pv-paper .fgw+.zw+.zw+.zw+.zw+.zw+.aft+.fgw>.fp{margin-top:calc(var(--pt)*(-1*var(--fq,0) - 13.6))}
+.pv-wrap>.wra+.pv-fig:not(.sf,.wrf){--fe:3;--fx:3}
 .pv-fig:not(.sf,.wrf)>img,.pv-figrow img{vertical-align:top}
 .pv-paper .fp{--fe:3;--fx:3}
 .ct>:is(.pv-fig,.pv-figrow),.ct>.fgw>.pv-fig{--fe:5}
@@ -555,6 +558,8 @@ body.rt-raw .rtv{display:none}
 .pv-item>.ct>p:first-of-type{margin-top:0}.pgv p.hold{height:0;overflow:visible}
 .pgv .odd{display:inline-block;font:12px/1.7 var(--font-ui);color:#64748b;border:1px dashed #b6c2d6;border-radius:6px;padding:0 .5em}
 .pgv .aft{line-height:8px;height:8px;margin-top:-8px;position:relative}
+/* 兩塊之間放游標的那一格不佔位置，前後兩塊的間距才會和顯示時一樣併在一起 */
+.pgv :is(.pv-item,.fgw,.ptbl,.pv-figrow,.zw)+.aft:not(.bef,.ln>*):has(~ :not(.zw,.aft,.pvs)){position:absolute;min-width:14em}
 .pgv .aft.bef{position:absolute;margin-top:0!important;min-width:1px;height:auto;line-height:1.5;transform:translateY(calc(-100% + 6px));background:#fffd;border-radius:3px;z-index:2}.pgv .aft.bef.on::before{top:100%}
 .pgv .aft.on::before{content:'';position:absolute;left:0;top:50%;width:100%;min-width:9em;border-top:1.5px dashed #7CCBF0;pointer-events:none}
 .pgv p:has(>.ln:last-child>.aft:last-child){margin-bottom:0}
@@ -623,7 +628,9 @@ body.slim #pgBar.dock{padding:0}body.slim #pgBar.dock #palBox{padding:2px;border
 body.slim .top-actions{display:none;position:absolute;right:14px;top:calc(100% + 4px);width:220px;flex-direction:column;flex-wrap:nowrap;gap:6px;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 36px #0D172B44;max-height:calc(100dvh - 80px);overflow:auto}
 body.slimopen .top-actions{display:flex}body.slim #btnHelpDoc{order:-1}body.slim .top-actions .btn{justify-content:flex-start;font-size:14px;width:100%}
 body.slim .top-actions .sig{border-top:1px solid var(--line);padding-top:10px;display:flex;gap:8px;flex-wrap:wrap}body.slim .top-actions #verBtn{width:auto;border-radius:999px;background:#1E407C;color:#fff;font-size:12px;border:0}
-body.slim .layout{padding:6px 14px 40px}body.slim .col-out{top:calc(var(--top-h,48px) + 6px);height:calc(100dvh - var(--top-h,48px) - 12px)}body.slim .out-card{padding:4px}body.slim .out-card .tip{display:none}
+html:has(>body.slim){overflow:hidden}body.slim .layout{padding:6px 14px 0}body.slim>.site-foot{display:none}
+body.slim .top-actions .site-foot{margin:0;padding:8px 0 0;font-size:12px;line-height:1.9;text-align:left}body.slim .top-actions .site-foot>*{display:block;margin-left:0;padding-inline:0;text-align:left}
+@media(min-width:1001px){#pvHost{overscroll-behavior:contain}}body.slim .col-out{top:calc(var(--top-h,48px) + 6px);height:calc(100dvh - var(--top-h,48px) - 12px)}body.slim .out-card{padding:4px}body.slim .out-card .tip{display:none}
 body.slim #pvHost{padding-bottom:84px}
 body.slim:not(:has(#mgBar.open)) .mg-ov{display:none}
 body.slim #floatAdd{z-index:36;left:50%;bottom:14px;translate:-50% 0;width:max-content;max-width:calc(100vw - 420px);transition:opacity .2s}
@@ -1313,7 +1320,7 @@ const AUTO=(()=>{
   }
   /* 把一格的內容放到畫面上 */
   function show(r){
-    state=migrateState(JSON.parse(r.data));chg=r.chg;exp=r.exp;fullRender();HIST.reset();last=JSON.stringify(state);
+    state=migrateState(JSON.parse(r.data));chg=r.chg;exp=r.exp;fullRender();HIST.reset();if(!VW.hold)vwTop();last=JSON.stringify(state);
   }
   /* 決定這個分頁用哪一格。那一格比讀到的內容還新（放不進前兩處，或瀏覽器當掉過）就改用它 */
   async function claim(d){
@@ -5125,8 +5132,8 @@ function nvCur(quiet){
   const k=L[i].key,mv=k!==NV.ck;if(quiet&&NV.ck!==undefined)return;NV.ck=k;if(mv&&(t<s+30||t>s+H-90))box.scrollTop=t-H*.35;
 }
 /* 把版面捲到 get() 的位置（離上緣 off px）。算式還在排、高度會變時持續對齊；老師自己捲動就停 */
-function nvTo(get,off){
-  const host=document.getElementById('pvHost'),n=++pvStayN,end=Date.now()+8000;let set,k=0;
+function nvTo(get,off,ms){
+  const host=document.getElementById('pvHost'),n=++pvStayN,end=Date.now()+(ms||8000);let set,k=0;
   /* 版面可能還在平滑捲動：先停住，前兩格也不當成老師自己在捲 */
   host.style.overflowAnchor='none';host.scrollTo({top:host.scrollTop,behavior:'instant'});
   const fix=()=>{const y=get();if(y===null)return false;const d=y-host.getBoundingClientRect().top-off;if(Math.abs(d)>=1)host.scrollTop+=d;set=host.scrollTop;return true;};
@@ -5310,13 +5317,13 @@ function doNew(keepFigs){
     cfg:Object.assign({},old.cfg,{hdrLeft:'',custom:Object.assign({},old.cfg.custom),mathFont:'stix',bodyFont:''}),blocks:[]};
   delete state.cfg.fontNote;
   for(const k of ['concept','example','practice'])state.blocks.push(newBlock(k));
-  save();fullRender();HIST.reset();closeModal();window.scrollTo({top:0});
+  save();fullRender();HIST.reset();closeModal();vwTop();
   const f=$('#cHdrLeft');if(f)f.focus();
 }
 /* 載入範例：目前有自己的內容時先問過 */
 function startSample(){
   const key=s=>JSON.stringify(s.blocks.map(b=>['kind','title','body','ans','sol','psol'].map(k=>b[k]||'')));
-  const load=()=>{closeModal();AUTO.leave();HIST.replace(()=>{state=migrateState(defaultState());save();fullRender();});};
+  const load=()=>{closeModal();AUTO.leave();HIST.replace(()=>{state=migrateState(defaultState());save();fullRender();vwTop();});};
   if(!hasContent()||key(state)===key(migrateState(defaultState()))){load();return;}
   const go=()=>{load();rxNote('已載入範例。要回到剛才的講義，請按「↶ 上一步」。');};
   openModal('要用範例換掉目前的講義嗎？','目前的講義還有內容。載入後可以按「↶ 上一步」回到現在的講義，重新整理或關掉網頁後，到「開啟舊檔」的「找回講義」也拿得回來。',[
@@ -5620,7 +5627,7 @@ async function importProject(file,gd){
     const txt=/\.zip$/i.test(file.name)?await zipProject(await file.arrayBuffer()):await file.text();
     const o=JSON.parse(txt);if(!o||o.v!==1||!o.cfg||!Array.isArray(o.blocks))throw new Error('格式不符');
     delete o.gd;if(gd)o.gd=gd;
-    const go=()=>{closeModal();AUTO.leave(true);state=migrateState(o);save();fullRender();HIST.reset();rxNote('已開啟「'+file.name+'」');};
+    const go=()=>{closeModal();AUTO.leave(true);state=migrateState(o);save();fullRender();HIST.reset();vwTop();rxNote('已開啟「'+file.name+'」');};
     if(!hasContent()){go();return;}
     openModal('要開啟「'+file.name+'」嗎？','開啟後會換掉畫面上的講義。原本那份會暫存在這個瀏覽器，到「開啟舊檔」的「找回講義」拿得回來；要長久保存，請先取消，用「列印 / 存檔」存起來。',[
       {label:'開啟（取代目前講義）',primary:true,fn:go},{label:'取消',fn:closeModal}]);
@@ -5693,6 +5700,41 @@ function syncPsol(){
    算式是一段一段排的，高度會再變，所以排完前持續對齊；老師自己捲動，或預覽要捲到別題時就停。
    瀏覽器自己的捲動對齊會跟到重畫中的內容而跑掉，這段時間先關掉。top 是希望圖停在的位置（拖放用） */
 let pvStayN=0,pvStayTop=null;
+/* ---------- 重新整理、更新版本後回到原本看的地方 © math.epi ----------
+   離開網頁時記下版面最上面看到的那一塊、差幾點，和左欄的位置（只在這個分頁有效）；再開時對齊同一塊，算式排好、分頁算好以前持續對齊 */
+const VW={hold:true,key:KEY+'-view'};
+const vwList=()=>[...document.querySelectorAll('#pvHost .pv-paper>[data-pb],#pvHost .pv-paper>.pv-title')];
+function vwSave(){
+  try{
+    const H=document.getElementById('pvHost'),t=H.getBoundingClientRect().top,o={y:Math.round(scrollY),n:state.blocks.length},L=vwList();
+    if(H.scrollTop>3){const i=L.findIndex(e=>e.getBoundingClientRect().bottom>t+2);if(i>=0){const e=L[i],p=e.dataset.pb||'',r=e.getBoundingClientRect();o.pb=p;o.k=L.slice(0,i).filter(x=>(x.dataset.pb||'')===p).length;o.d=(t-r.top)/pvZoom;}}
+    else if(!H.getClientRects().length)return;
+    const line=TOPH()+8;for(const c of blkCards()){const r=c.getBoundingClientRect();if(r.height&&r.top<=line&&r.bottom>line){o.b=+c.dataset.bid;o.c=r.top;}}
+    sessionStorage.setItem(VW.key,JSON.stringify(o));
+  }catch(e){}
+}
+function vwLoad(){
+  let o=null;try{o=JSON.parse(sessionStorage.getItem(VW.key));}catch(e){}
+  try{history.scrollRestoration='manual';}catch(e){}
+  const stop=()=>{VW.hold=false;for(const k of ['wheel','pointerdown','keydown','touchstart'])removeEventListener(k,stop,true);};
+  for(const k of ['wheel','pointerdown','keydown','touchstart'])addEventListener(k,stop,{capture:true,passive:true});
+  addEventListener('pagehide',vwSave);
+  if(!o||o.n!==state.blocks.length)return;
+  const end=Date.now()+20000;let last=-1,same=0;
+  const get=()=>{const e=vwList().filter(x=>(x.dataset.pb||'')===o.pb)[o.k];return e?e.getBoundingClientRect().top+o.d*pvZoom:null;};
+  const left=()=>{const c=o.b&&cards.get(o.b);if(c&&c.offsetHeight){const d=c.getBoundingClientRect().top-o.c;if(Math.abs(d)>1)scrollBy({top:d,behavior:'instant'});}else if(o.y&&Math.abs(scrollY-o.y)>1)scrollTo({top:o.y,behavior:'instant'});};
+  const H=document.getElementById('pvHost');
+  const tick=()=>{
+    if(!VW.hold||PE||PG.sel)return;
+    left();const y=o.pb===undefined?null:get();
+    if(y!==null){const d=y-H.getBoundingClientRect().top;if(Math.abs(d)>1){pvStayN++;H.style.overflowAnchor='';H.scrollTo({top:H.scrollTop+d,behavior:'instant'});}}
+    const h=H.scrollHeight+document.documentElement.scrollHeight,busy=!mmReady||PGN.t||pvParts.some(p=>p.todo);same=busy||h!==last?0:same+1;last=h;
+    if(same<90&&Date.now()<end)requestAnimationFrame(tick);
+  };
+  tick();
+}
+/* 開了另一份講義：從最前面開始 */
+function vwTop(){lastPvKey=null;pvStayN++;const H=document.getElementById('pvHost');H.style.overflowAnchor='';H.scrollTo({top:0,behavior:'instant'});scrollTo({top:0,behavior:'instant'});}
 function pvStay(draw){
   const host=$('#pvHost'),n=++pvStayN,y=()=>host.getBoundingClientRect().top,want=pvStayTop;pvStayTop=null;
   const figEl=()=>PG.sel?host.querySelector('.pv-fig[data-fm="'+PG.sel+'"]'):null;
@@ -7319,6 +7361,8 @@ function markPv(cur){
   const f=els.filter(e=>e.dataset.pf===cur.field);if(f.length)els=f;
   els.forEach(e=>e.classList.add('pcur'));
   const key=cur.id+':'+cur.field;if(PE){lastPvKey=key;return;}
+  /* 左欄收起時沒有「左邊正在看的區塊」；剛開網頁、老師還沒動作時也不捲 */
+  if(document.body.classList.contains('noedit')||VW.hold){lastPvKey=key;return;}
   if(key!==lastPvKey&&els.length){lastPvKey=key;if(!PG.sel)pvScrollTo(els[0],host,false);} // 正在預覽調圖時，不跟著左邊捲走
 }
 /* 左邊點一個公式 → 右邊預覽捲到同一個公式並閃一下（兩邊公式數量相同時才精準對應） */
@@ -7385,7 +7429,7 @@ function slimSet1(){
     const g=S.querySelector('.grow'),m=document.getElementById('btnMore'),act=document.querySelector('.top-actions');
     for(const q of ['#btnSide','#btnUndo','#btnRedo','#pgBar'])mv(q,S,g);
     for(const q of ['.pvver',...(innerWidth<=1180?[]:['#pvZoomBox']),'#btnPdf','#btnGetPdf','#btnExport'])mv(q,S,m);
-    mv('#btnMg',act,null);if(innerWidth<=1180)mv('#pvZoomBox',act,null);mv('.brand .sig',act,null);
+    mv('#btnMg',act,null);if(innerWidth<=1180)mv('#pvZoomBox',act,null);mv('.brand .sig',act,null);mv('body>footer.site-foot',act,null);
   }
   try{palPut();pvFit();updateFloat();}catch(e){}
 }
@@ -12326,18 +12370,21 @@ document.addEventListener('keydown',e=>{
 });
 HIST.reset();
 /* 卡片要等網頁就緒才畫，畫的時候會補上空的格式設定；畫完再記一次起點，否則一開頁「上一步」就能按 */
-document.addEventListener('DOMContentLoaded',()=>{HIST.reset();AUTO.start();});
+document.addEventListener('DOMContentLoaded',()=>{HIST.reset();AUTO.start();setTimeout(vwLoad,0);});
 })();
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-31 09:32:07';
-const HANDOUT_REV='127';
+const HANDOUT_BUILD='2026-12-31 10:45:14';
+const HANDOUT_REV='128';
 /* 使用手冊：HELP_ON 改成 true，上方就會出現「使用教學」；false 時完全不出現（手冊還沒放上網站） */
 const HELP_ON=false,HELP_PAGE='https://math-epi.github.io/handout/manual.html';
 const HELP_URL=HELP_ON?HELP_PAGE:'';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '重新整理或更新版本後，版面和左欄會停在原本看的地方，不會再滑到講義最後面。',
+  '點圖後再點別的地方，下面的內容不會再上下跳；清單、小區塊、圖、標題相接時，打字和顯示的間距一樣。',
+  '收起左欄時，外層網頁不會再跟著捲動、露出一大塊灰色；頁尾的使用聲明、隱私權說明和問題回報移到「⋯ 更多」裡。',
   '清單旁邊有「文字讓位」的圖時，縮排的兩個光點會各自對準編號和文字，拖曳時間距也不會再跑掉。',
   '空的清單項目裡放圖時，點圖和沒點圖，圖的位置都一樣，不會再上下跳一行。',
   ...(MATHFIG_URL?['「畫數學圖形」畫的圖，圖上的分數、根號在版面上的大小和間距改成和 PDF 一樣，靠近圖邊的分數不會再被切掉一點。']:[]),
