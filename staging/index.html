@@ -17,7 +17,29 @@
 <script>window.MathEditorConfig={hostName:'講義',docWord:'講義',fieldWord:'講義欄位',where:'講義裡',
 isField:el=>(el.tagName==='TEXTAREA'&&(/^i-\d+-/.test(el.id||'')||el.classList.contains('mm-target')))||(el.tagName==='INPUT'&&el.type==='text'&&(el.classList.contains('mm-target')||!!(el.closest&&el.closest('.tgrid')))),
 typeset:el=>typeset(el),onFieldChange:f=>{if(f._rtv)rtRender(f);},onMathReady:()=>hostMjReady()};</script>
-<script async src="https://cdn.jsdelivr.net/gh/math-epi/math-editor@1/math-editor.js" onerror="window.__meFail=true"></script>
+<script>/* 載入數學式編輯器：jsDelivr 的 @1 會被瀏覽器留 7 天，出新版也看不到，所以先向 GitHub Pages 問有沒有新版（no-cache：沒變就用留著的，變了才下載）。
+   失敗、6 秒沒回應，或那邊已經是 v2，就換下一個來源：jsDelivr（一樣先問新版）→ 瀏覽器留著的上一份 → 原本的 script 標籤。只會執行一份 */
+window.__meLoad=function(){
+  const P='https://math-epi.github.io/math-editor/math-editor.js',J='https://cdn.jsdelivr.net/gh/math-epi/math-editor@1/math-editor.js';
+  const L=[[P,'no-cache'],[J,'no-cache'],[P,'force-cache']];let at=-1,over=false;
+  window.__meFail=false;
+  const tag=()=>{over=true;const s=document.createElement('script');s.async=true;s.src=J;s.onerror=()=>{window.__meFail=true;s.remove();};document.head.append(s);};
+  const next=i=>{
+    if(over||i!==at)return;
+    if(window.MathEditor){over=true;return;}
+    if(++at>=L.length){tag();return;}
+    const k=at,[u,cache]=L[k],t=setTimeout(()=>next(k),6000);
+    fetch(u,{cache}).then(r=>{if(!r.ok)throw 0;return r.text();}).then(c=>{
+      if(over||window.MathEditor)return;
+      if(!c.includes('window.MathEditor')||(u===P&&!/math-editor v1\.\d/.test(c.slice(0,300))))throw 0;
+      const s=document.createElement('script');s.textContent=c+'\n//# sourceURL='+u;document.head.append(s);
+      if(!window.MathEditor)throw 0;
+      over=true;clearTimeout(t);
+    }).catch(()=>{clearTimeout(t);next(k);});
+  };
+  next(-1);
+};
+window.__meLoad();</script>
 <style>
 /* layout idea: drafting desk. Left column edits settings and blocks, right column shows the three .tex files live. */
 :root{
@@ -5298,9 +5320,7 @@ const openMM=ta=>{if(window.MathEditor)window.MathEditor.open(ta||null);else meM
 function meMissing(){
   if(!window.__meFail){rxNote('數學符號面板還在載入，請稍等再按一次；公式可以先用 $…$ 直接打。');return;}
   rxNote('數學符號面板載入失敗，正在重新載入，請過幾秒再按一次；公式可以先用 $…$ 直接打。');
-  window.__meFail=false;
-  const s=document.createElement('script');s.async=true;s.src='https://cdn.jsdelivr.net/gh/math-epi/math-editor@1/math-editor.js';
-  s.onerror=()=>{window.__meFail=true;s.remove();};document.head.append(s);
+  window.__meLoad();
 }
 function initMM(){}
 
@@ -12436,6 +12456,7 @@ const LOG=[{v:'1.3',items:[
   '點圖後再點別的地方、左欄跟著捲到那一題時，版面不再自己移動。',
   '選取圖或整個表格後，按 Backspace 或 Delete 就能刪除，按上一步可以復原。版面上點一下表格就是選取，再點一下改格子裡的字。',
   '編好 PDF、換頁位置照 PDF 校正時，正在看的地方留在原處。',
+  '數學式編輯器出新版後，一般的重新整理就會換成新版，不用再清除瀏覽器的暫存；其中一個下載來源連不上時會自動改用另一個。',
   '重新整理或更新版本後，版面和左欄會停在原本看的地方，不會再滑到講義最後面。',
   '點圖後再點別的地方，下面的內容不會再上下跳；清單、小區塊、圖、標題相接時，打字和顯示的間距一樣。',
   '收起左欄時，外層網頁不會再跟著捲動、露出一大塊灰色；頁尾的使用聲明、隱私權說明和問題回報移到「⋯ 更多」裡。',
