@@ -676,7 +676,7 @@ body.slim.pgtyping #floatAdd{opacity:0;pointer-events:none}body.slim #rxToast{bo
 @media print{#slimBar{display:none!important}}
 /* ---- 目前講義的檔名 ---- */
 #docName{display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:min(340px,calc(100vw - 90px));border:0;border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:600;line-height:1.6;cursor:pointer;background:var(--soft);color:var(--muted)}
-#docName.ok{background:color-mix(in srgb,#12936A 14%,var(--panel));color:color-mix(in srgb,#0A6B4B 80%,var(--ink))}#docName.edit{background:color-mix(in srgb,#E08A00 18%,var(--panel));color:color-mix(in srgb,#8A4B00 75%,var(--ink))}
+#docName.ok{background:color-mix(in srgb,#12936A 14%,var(--panel));color:color-mix(in srgb,var(--ok) 60%,var(--ink))}#docName.edit{background:color-mix(in srgb,#E08A00 18%,var(--panel));color:color-mix(in srgb,#E08A00 45%,var(--ink))}
 #docName>b{flex:none}#docName>b:empty{display:none}#docName>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 @media(min-width:1580px){#docName{max-width:clamp(130px,calc(100vw - 1600px),420px)}}
 body.slim #slimBar .grow{min-width:0;container-type:inline-size;display:flex;justify-content:center;align-items:center}body.slim #docName{max-width:100%}
