@@ -7150,7 +7150,7 @@ document.addEventListener('paste',e=>{
 function wdPut(ta,D){
   HIST.commit();
   const pg=PE&&ta===PE.ta;let v=ta.value,a=ta.selectionStart;const z=ta.selectionEnd;
-  if(z>a){if(pg){const c=pgCut(v,a,z);v=c.v;a=c.a;}else if(ta._rtv&&rtOn&&document.activeElement===ta._rtv){document.execCommand('delete');v=ta.value;a=ta.selectionStart;}else v=v.slice(0,a)+v.slice(z);}
+  if(z>a){if(pg&&pgOnTbl())a=z;else if(pg){const c=pgCut(v,a,z);v=c.v;a=c.a;}else if(ta._rtv&&rtOn&&document.activeElement===ta._rtv){document.execCommand('delete');v=ta.value;a=ta.selectionStart;}else v=v.slice(0,a)+v.slice(z);}
   const b=blockById(pg?PE.id:+(ta.closest('[data-fb]')||{dataset:{}}).dataset.fb),ln=v.slice(v.lastIndexOf('\n',a-1)+1,a),inl=!!(b&&b.hd)||/\\(?:sub)*section\*?\{[^{}]*$/.test(ln);
   const r=WD.tex(D.B,inl?{inl:1}:{});if(!r.x){rxNote('Word 的這一段沒有可以貼上的內容。');return;}
   let h,t;
@@ -8093,7 +8093,10 @@ function pgEnter(soft){
 /* 打進去的特殊符號要換成印得出來的寫法；正在自己打 $…$ 或指令時照原樣 */
 const PG_ESC={'%':'\\%','&':'\\&','#':'\\#','_':'\\_','{':'\\{','}':'\\}','~':'～','^':'\\textasciicircum{}','\\':'\\textbackslash{}'};
 const pgRaw=()=>{const v=PE.ta.value,a=PE.ta.selectionStart,t=v.slice(Math.max(0,v.lastIndexOf('\n',a-1)+1),a),L=rxParse(v,0,a);const l=L[L.length-1];return !!l&&l.t==='text'&&/(?:^|[^\\])\$[^$]*$/.test(v.slice(l.s,l.e))||texOn&&/\\[a-zA-Z]+(?:\{[^{}]*\})*(?:\{[^{}]*)?$/.test(t);};
+/* 選到的剛好是一整張表格：打字、貼上、按 Enter 都不取代它（要刪用刪除鍵） */
+const pgOnTbl=()=>{const T=PE.ta,a=T.selectionStart,z=T.selectionEnd;return z>a&&[...PE.rv.querySelectorAll('.ptbl')].find(m=>m.dataset.raw.length===z-a&&rxOff(PE.rv,m.parentNode,[...m.parentNode.childNodes].indexOf(m))===a)||null;};
 function pgType(t,src){
+  const tm=pgOnTbl();if(tm){pgTbl(tm);return;}
   let v=PE.ta.value,a=PE.ta.selectionStart;const z=PE.ta.selectionEnd;if(z>a){const c=pgCut(v,a,z);v=c.v;a=c.a;}
   if(!src)t=pgRaw()?t:t.replace(texOn?/[%&#_{}~^]/g:/[%&#_{}~^\\]/g,c=>PG_ESC[c]);
   pgPut(v.slice(0,a)+t+v.slice(a),a+t.length);
@@ -8185,6 +8188,8 @@ function pgMmAt(E){
   return {left:w.left,right:w.right,width:w.width,top:r.top,height:h,bottom:r.top+h,x:w.left,y:r.top,l:r.left,r:r.right};
 }
 function pgMm(on){
+  /* 選著整張表格時開編輯器：算式放在表格後面，不取代表格 */
+  if(on&&PE&&pgOnTbl()){const z=PE.ta.selectionEnd;pgLock(false);PE.ta._ssr(z,z);pgSel(z,z);}
   const H=document.getElementById('pvHost');
   if(!on){const o=pgMmOn;pgMmOn=null;if(!o)return;delete H.scrollBy;if(o.s1!==null&&Math.abs(H.scrollTop-o.s1)<2)H.scrollTo({top:o.s0,behavior:'instant'});return;}
   if(pgMmOn||!H)return;
@@ -8253,9 +8258,16 @@ function pgBackTo(o,old){
 /* 選取版面上的整個表格：外框亮起來，按刪除鍵就刪掉，再點一下才改格子裡的字 */
 function pgTbl(m){
   const p=m.parentNode,i=[...p.childNodes].indexOf(m),a=rxOff(PE.rv,p,i),z=a+m.dataset.raw.length;
-  PE.ta._ssr(a,z);pgSel(a,z);
+  PE.ta._ssr(a,z);pgSel(a,z);pgLock(true);
 }
-const pgTblNow=()=>{if(!PE)return;const a=PE.ta.selectionStart,z=PE.ta.selectionEnd,on=document.activeElement===PE.rv;for(const m of PE.rv.querySelectorAll('.ptbl')){const o=z>a&&on?rxOff(PE.rv,m.parentNode,[...m.parentNode.childNodes].indexOf(m)):-1;m.classList.toggle('on',o>=a&&o+m.dataset.raw.length<=z&&z>a&&on);}};
+/* 選著整張表格時，版面先不收字：注音組字會讓瀏覽器自己刪掉選取的內容，擋不下來，所以不讓它開始 */
+function pgLock(on){
+  const {rv}=PE;if((rv.contentEditable==='false')===on)return;const had=document.activeElement===rv;
+  if(on)rv.tabIndex=0;rv.contentEditable=on?'false':'true';if(!on)rv.removeAttribute('tabindex');
+  if(had&&document.activeElement!==rv)rv.focus({preventScroll:true});
+}
+document.addEventListener('mousedown',()=>{if(PE)pgLock(false);},true);
+const pgTblNow=()=>{if(!PE)return;if(PE.rv.contentEditable==='false'&&!pgOnTbl())pgLock(false);const a=PE.ta.selectionStart,z=PE.ta.selectionEnd,on=document.activeElement===PE.rv;for(const m of PE.rv.querySelectorAll('.ptbl')){const o=z>a&&on?rxOff(PE.rv,m.parentNode,[...m.parentNode.childNodes].indexOf(m)):-1;m.classList.toggle('on',o>=a&&o+m.dataset.raw.length<=z&&z>a&&on);}};
 document.addEventListener('selectionchange',()=>setTimeout(pgTblNow,0));
 function pgMath(m){
   const {ta,rv}=PE,st=rxOff(rv,m.parentNode,[...m.parentNode.childNodes].indexOf(m));
@@ -8343,7 +8355,11 @@ const tmp=document.createElement('div');tmp.append(getSelection().getRangeAt(0).
   rv.addEventListener('contextmenu',e=>{const m=e.target.closest('.rtm');if(fmIs(m)&&!tbl(e)&&!R.comp){e.preventDefault();fmRight(m,e);fmMenu(m,e);}});
   rv.addEventListener('keydown',e=>{
     if(e.isComposing||e.keyCode===229||R.comp||tbl(e))return;const mod=e.ctrlKey||e.metaKey,key=e.key.toLowerCase();
-    if(e.key==='Enter'&&!mod&&!e.altKey){e.preventDefault();pgSync();if(ta.selectionEnd>ta.selectionStart){const c=pgCut(ta.value,ta.selectionStart,ta.selectionEnd);pgPut(c.v,c.a);}pgEnter(e.shiftKey);return;}
+    if(rv.contentEditable==='false'){
+      if((e.key==='Backspace'||e.key==='Delete')&&!mod&&!e.altKey){e.preventDefault();const c=pgCut(ta.value,ta.selectionStart,ta.selectionEnd);pgLock(false);pgPut(c.v,c.a);return;}
+      if(/^(?:Arrow|Home|End|Page)/.test(e.key))pgLock(false);
+    }
+    if(e.key==='Enter'&&!mod&&!e.altKey){e.preventDefault();pgSync();if(pgOnTbl())return;if(ta.selectionEnd>ta.selectionStart){const c=pgCut(ta.value,ta.selectionStart,ta.selectionEnd);pgPut(c.v,c.a);}pgEnter(e.shiftKey);return;}
     if(e.key==='Escape'&&!(window.MathEditor&&MathEditor.isOpen&&MathEditor.isOpen())){e.preventDefault();pgClose();return;}
     if(mod&&!e.altKey&&(key==='z'||key==='y')){e.preventDefault();if(key==='y'||e.shiftKey)HIST.redo(e);else HIST.undo(e);return;}
     if(mod&&!e.altKey&&/^[bu]$/.test(key)){e.preventDefault();pgSync();rxApply(ta,key==='b'?'textbf':'underline');return;}
@@ -12549,13 +12565,14 @@ document.addEventListener('DOMContentLoaded',()=>{HIST.reset();AUTO.start();setT
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-31 16:44:23';
-const HANDOUT_REV='131';
+const HANDOUT_BUILD='2026-12-31 18:23:00';
+const HANDOUT_REV='132';
 /* 使用手冊：HELP_ON 改成 true，上方就會出現「使用教學」；false 時完全不出現（手冊還沒放上網站） */
 const HELP_ON=false,HELP_PAGE='https://math-epi.github.io/handout/manual.html';
 const HELP_URL=HELP_ON?HELP_PAGE:'';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '點一下選取表格後，打字、貼上或按 Enter 不會再把整個表格取代掉；再點一下格子就能打字，要刪除表格請按 Backspace 或 Delete。',
   '點算式後面的空白，游標就放在那個算式後面，可以直接打字；點前面的空白就放在前面。',
   '圖的下面還有文字或表格時，點圖後再點別的地方，畫面不再往上跳一行；只剩格式、沒有字的空行，打字和顯示的高度也一樣。',
   '在版面上打開數學式編輯器時，畫面不會往上滑：編輯器放在游標那一行的上面、下面或旁邊；真的放不下才移動一點，關掉後回到原處。插入算式後也不會跳到別的地方。',
