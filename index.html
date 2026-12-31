@@ -322,9 +322,9 @@ html.bodyfont .pv-paper .pv-sf svg text[font-family="serif"]{font-family:'Noto S
 .pv-fig:not(.sf,.wrf,.pv-figrow *),.pv-figrow{--fa:8.85;--fb:16.1;--fe:0;--fx:0;padding:calc(var(--pt)*(var(--fa) + var(--fe))) 0 calc(var(--pt)*(var(--fb) + var(--fx)));margin:calc(var(--pt)*-1*var(--fq,0)) 0}
 .pv-fig.fw:not(.sf,.wrf,.pv-figrow *){margin-inline:auto}.pv-figrow:has(.pv-fig[style*="--fq"]){--fq:7.11}.fgw{display:flow-root}
 .pv-fig:not(.sf,.wrf)>img,.pv-figrow img{vertical-align:top}
-.pv-paper .fp,:is(.zw[data-g="par"],p:has(>.ln:last-child>.zw[data-g="par"]:last-child))+.pv-figrow,:is(.zw[data-g="par"],p:has(>.ln:last-child>.zw[data-g="par"]:last-child))+.fgw>.pv-fig{--fe:3;--fx:3}
+.pv-paper .fp{--fe:3;--fx:3}
 .ct>:is(.pv-fig,.pv-figrow),.ct>.fgw>.pv-fig{--fe:5}
-.pv-paper .ct>.fp,.ct>:is(.zw[data-g="par"],p:has(>.ln:last-child>.zw[data-g="par"]:last-child))+.pv-figrow,.ct>:is(.zw[data-g="par"],p:has(>.ln:last-child>.zw[data-g="par"]:last-child))+.fgw>.pv-fig{--fe:8;--fx:3}
+.pv-paper .ct>.fp,.pv-paper .ct>.fgw>.fp{--fe:8;--fx:3}
 .pv-paper .ct>:is(.pv-fig,.pv-figrow):not(:has(~ :not(.zw,.aft,.pvs))),.pv-paper .ct>.fgw:not(:has(~ :not(.zw,.aft,.pvs)))>.pv-fig{--fb:10.1;--fx:0}
 .pv-paper :is(.pv-concept,.bd) :is(.pf,.pgv)>:is(.pv-fig,.pv-figrow):not(:not(.zw,.pvs,textarea,.aft)~*),.pv-paper :is(.pv-concept,.bd) :is(.pf,.pgv)>.fgw:not(:not(.zw,.pvs,textarea,.aft)~*)>.pv-fig{--fa:4.1;--fe:0;--fx:3}
 .pv-paper :is(.pv-concept,.bd) :is(.pf,.pgv)>:is(.pv-fig,.pv-figrow):not(:has(~ :not(.zw,.aft,.pvs))),.pv-paper :is(.pv-concept,.bd) :is(.pf,.pgv)>.fgw:not(:has(~ :not(.zw,.aft,.pvs)))>.pv-fig,.pv-paper :is(.pv-concept,.bd) :is(.pf,.pgv)>.pv-item:not(:has(~ :not(.zw,.aft,.pvs)))>.ct>:is(.pv-fig,.pv-figrow):not(:has(~ :not(.zw,.aft,.pvs))),.pv-paper :is(.pv-concept,.bd) :is(.pf,.pgv)>.pv-item:not(:has(~ :not(.zw,.aft,.pvs)))>.ct>.fgw:not(:has(~ :not(.zw,.aft,.pvs)))>.pv-fig{--fb:3.3;--fx:0}
@@ -511,7 +511,7 @@ html.bodyfont .pv-paper .pv-sf svg text[font-family="serif"]{font-family:'Noto S
 .pv-fig.wrf{position:absolute!important;margin:0!important;max-width:none;line-height:0;z-index:1}.pv-fig.wrf img{max-width:none!important;display:block}
 .wra{display:flow-root;height:0;margin:0!important;font-size:0;line-height:0}.wra.br+p{margin-top:0}p:has(+.wra.br){margin-bottom:0}
 .pv-wrap .pv-item.wi{display:block;position:relative;padding-left:var(--wl,0px)}
-.pv-wrap .pv-item.wi>.lab{position:absolute;left:var(--wl,0px);top:var(--lt,0px)}.pv-wrap .pv-item.wi>.ct{padding-left:var(--il,0px)}
+.pv-wrap .pv-item.wi>.lab{position:absolute;left:var(--wl,0px);top:var(--lt,0px)}.pv-wrap .pv-item.wi>.ct{padding-left:var(--il,0px);min-height:1.85em;min-height:1lh}
 .pv-wrap :is(.pv-note,.pv-fig:not(.wrf),.pv-center){display:flow-root}
 .pv-paper .pv-wrap mjx-container[display="true"]{overflow:visible;max-width:none}
 .pgfield{position:fixed;pointer-events:none;z-index:3998;border:1.5px dashed rgba(10,165,232,.75);border-radius:6px;background:rgba(10,165,232,.04)}
@@ -551,7 +551,7 @@ body.rt-raw .rtv{display:none}
 .pgv .rtm[data-raw^="$"]:hover mjx-container>svg{background:rgba(10,165,232,.08);box-shadow:0 0 0 3px rgba(10,165,232,.08),0 0 0 4px rgba(10,165,232,.35);border-radius:3px}
 .pgv .laychip:hover,.pgv .ptbl:hover{background:rgba(10,165,232,.1);box-shadow:0 0 0 1px rgba(10,165,232,.45)}
 .pgv .rtd{display:block}.pgv .vsp{display:block;border-radius:4px}.pgv .vsp:hover{background:rgba(10,165,232,.1)}
-.pv-item>.ct>p:first-of-type{margin-top:0}
+.pv-item>.ct>p:first-of-type{margin-top:0}.pgv p.hold{height:0;overflow:visible}
 .pgv .odd{display:inline-block;font:12px/1.7 var(--font-ui);color:#64748b;border:1px dashed #b6c2d6;border-radius:6px;padding:0 .5em}
 .pgv .aft{line-height:8px;height:8px;margin-top:-8px;position:relative}
 .pgv .aft.bef{position:absolute;margin-top:0!important;min-width:1px;height:auto;line-height:1.5;transform:translateY(calc(-100% + 6px));background:#fffd;border-radius:3px;z-index:2}.pgv .aft.bef.on::before{top:100%}
@@ -1452,9 +1452,9 @@ const findFig=id=>state.figs.find(f=>String(f.id)===String(id));
      f.mf.data  畫圖的條件，「再改這張圖」時交回給工具
      f.mf.full  教師版的 TikZ；和學生版相同時沒有這一欄
    沒有 f.mf 的圖（所有舊圖），存檔和輸出都和以前相同。
-   測試站一律用工具的測試版。正式站只能用工具的 stable：等 stable 上線、小恆同意後，把 MATHFIG_ON 改成 true 再發布；
+   測試站一律用工具的測試版。正式站只能用工具的 stable：從 v1.3.127 起正式站的 MATHFIG_ON 是 true；
    MATHFIG_URL 是空的時候不出現任何按鈕，已經畫好的圖照樣能看、能印。 */
-const MATHFIG_ON=false;
+const MATHFIG_ON=true;
 const MATHFIG_URL=/\/staging(\/|$)/.test(location.pathname)?'https://math-epi.github.io/math-figure/test/':MATHFIG_ON?'https://math-epi.github.io/math-figure/stable/':'';
 /* PDF 裡標籤的行距和分數間距：講義內文的行距比較寬，不還原的話分段函數、分數會比工具裡高，壓到旁邊的線 */
 const MATHFIG_TEX=String.raw`\providecommand{\mathfigset}{\linespread{1}\ifdefined\ifstixmath\ifstixmath\let\figfracold\frac
@@ -3505,7 +3505,7 @@ function mathSvg(svgText){
   svg.querySelectorAll('text[data-tex]').forEach(t=>{
     try{
       const fs=parseFloat(t.getAttribute('font-size'))||16;
-      const mk=()=>MathJax.tex2svg(t.getAttribute('data-tex'),{display:false}),node=(t.getAttribute('data-mid')==null?mk():mfLab(mk)).querySelector('svg');
+      const mk=()=>MathJax.tex2svg(t.getAttribute('data-tex'),{display:false}),node=(t.getAttribute('data-mid')==null?mk():mjOrg(()=>mfLab(mk))).querySelector('svg');
       const vb=node.getAttribute('viewBox').split(/\s+/).map(Number);
       const w=vb[2]/1000*fs,hh=vb[3]/1000*fs;
       const x=parseFloat(t.getAttribute('x'))||0,y=parseFloat(t.getAttribute('y'))||0,an=t.getAttribute('text-anchor')||'start';
@@ -7645,7 +7645,8 @@ function pgDraw(v,b,k,car){
     for(let m of x.match(re)||[]){
       const z=at+m.length,ws=/^[ \t\n]*$/.test(m);  // 全形空格是老師留的空格，不能縮成一格
       /* 剛打的空格留在游標前面 */
-      if(ws&&!eat&&car>at&&car<=z&&!m.slice(0,car-at).includes('\n')){put.txt(m.slice(0,car-at),true);m=m.slice(car-at);at=car;if(!m)continue;}let nl=(m.match(/\n/g)||[]).length;
+      /* \item 後面那一格是寫法的一部分，不是老師打的空格 */const sepSp=ws&&!inFmt&&car===at+1&&/\\item$/.test(v.slice(0,at))&&/^[^\s]/.test(v.slice(car,car+1));
+      if(ws&&!eat&&!sepSp&&car>at&&car<=z&&!m.slice(0,car-at).includes('\n')){put.txt(m.slice(0,car-at),true);m=m.slice(car-at);at=car;if(!m)continue;}let nl=(m.match(/\n/g)||[]).length;
       if(eat&&nl)nl--;if(ws&&!nl&&eat){eat=false;put.hid(m,'ws');at=z;continue;}eat=false;
       if(ws&&!inFmt&&nl<2&&car>=at&&car<=z&&put.bare()){const c=car-at;if(c)put.hid(m.slice(0,c),'ws');put.here();if(c<m.length)put.hid(m.slice(c),'ws');at=z;continue;}
       if(ws&&nl>1){
@@ -7719,10 +7720,27 @@ if(sk){const l=pvLen(VSKIP[sk[1]]+'pt');if((!LN||!seen)&&put.vs&&(!P||!P.querySe
   let pos=0,skipTo=-1,row=null;
   /* 游標停在還沒有內容的地方（剛按 Enter、空的小區塊）：給它一行 */
   const here=()=>{line();LN.append(T(ZW));},caretLn=to=>{if(!LN&&car>=0&&car===to&&!afterBlk)here();};
+  /* 空的項目只放圖：游標那一行不佔高度，游標進去出來圖都不動（顯示和 PDF 也沒有這一行） */
+  const holdLn=()=>{
+    const f=flow(),L=[];if(!f.matches||!f.matches('.ct'))return;
+    for(let q=f.lastChild;q;q=q.previousSibling){if(q.nodeType!==1)return;if(q.matches('.zw,.aft'))continue;if(q.nodeName!=='P'||q.textContent.replace(/[\u200b\s]/g,'')||q.querySelector('.rtm:not(.zw,.gl)'))return;L.push(q);}
+    L.forEach(q=>q.classList.add('hold'));
+  };
   const main={hid,here:()=>here(),bare:()=>!LN||!seen&&!LN._d&&!LN.textContent,sp:r=>{if(!LN||!seen||LN._d){hid(r,'ws');return;}LN.append(vis('span','gl',r,'gl',' '));},
     txt:(r,kp)=>{if(!LN||!seen){const m=!kp&&/^[ \t]+/.exec(r);if(m&&m[0].length<r.length){line();hid(m[0],'ws');r=r.slice(m[0].length);}}line().append(T(r));seen=true;LN._d=0;},
     par:r=>{hid(r,'par');endP();},el:e=>{line().append(e);if(!e.classList.contains('zw')){seen=true;LN._d=0;}},
     vs:e=>{line().append(e);LN._d=1;},solo:z=>z>=v.length?2:/^\\(?:end|item|begin)/.test(v.slice(z,z+7))?2:0};
+  /* 圖前面空一行，或在一段的最前面：和 texToHtml 的 fp 同一條規則 */
+  const figP=()=>{
+    for(let q=flow().lastChild;q;q=q.previousSibling){
+      if(q.nodeType!==1)return false;
+      if(q.classList.contains('zw')){if(q.dataset.g==='par')return true;continue;}if(q.matches('.aft'))continue;
+      if(q.matches('.fgw'))return !!q.querySelector(':scope>.fp');if(q.matches('.pv-figrow'))return q.classList.contains('fp');
+      if(q.nodeName!=='P')return false;if([...q.querySelectorAll('.zw')].pop()?.dataset.g==='par'&&!q.lastChild.lastChild?.data?.trim())return true;if(q.textContent.replace(/[\u200b\s]/g,'')||q.querySelector('.rtm:not(.zw)'))return false;
+    }
+    return true;
+  };
+  const figFp=e=>{if(!figP())return e;const f=e.matches('.pv-figrow')?e:e.querySelector(':scope>.pv-fig');if(f)f.classList.add('fp');return e;};
   const blk=e=>{endP();wantLn=false;
     /* 兩張圖中間、最前面就是圖的時候，也要有地方可以打字 */
     let q=flow().lastChild;while(q&&q.nodeType===1&&q.classList.contains('zw'))q=q.previousSibling;if(!q||q.nodeType===1&&(q.classList.contains('rtm')||q.classList.contains('pv-figrow')))flow().append(aft());
@@ -7754,13 +7772,13 @@ if(sk){const l=pvLen(VSKIP[sk[1]]+'pt');if((!LN||!seen)&&put.vs&&(!P||!P.querySe
       if(raw.startsWith('{{ref:')){line().append(vis('span','ref',raw,'m',escHtml(refText(raw.slice(6,-2)))));seen=true;continue;}
       if(a[1]){
         if(hideFig.has(s)||[...pairs.values()].some(p=>hideFig.has(p.s)&&s>=p.s&&s<p.e)){hid(raw,'fg');if(!LN||!seen)afterBlk=true;continue;}
-        if(wraps.has(s)){hid(raw,'fg');endP();if(wraps.get(s)){const e=deco('div','wra fg'+(wraps.get(s)>1?' br':''),'');e.dataset.id=a[1];flow().append(e);}afterBlk=true;continue;}
+        if(wraps.has(s)){hid(raw,'fg');holdLn();endP();if(wraps.get(s)){const e=deco('div','wra fg'+(wraps.get(s)>1?' br':''),'');e.dataset.id=a[1];flow().append(e);}afterBlk=true;continue;}
         const f=findFig(a[1]),pr=[...pairs.values()].find(p=>s>=p.s&&s<p.e);
         if(pr){
-          if(s===pr.s){endP();row=wrap('div','pv-figrow','gap:6px calc(var(--cm,34.4px)*'+(gapW(pr.figs[1],'gap',0)||1)+')');flow().append(row);}
+          if(s===pr.s){endP();row=wrap('div','pv-figrow','gap:6px calc(var(--cm,34.4px)*'+(gapW(pr.figs[1],'gap',0)||1)+')');figFp(row);flow().append(row);}
           row.append(vis('div','fgw',raw,'m',f?figHtml(f,{g:pr.figs}):''));afterBlk=true;continue;
         }
-        caretLn(s);blk(vis('div','fgw',raw,'m',f?figHtml(f,{}):'<span class="pv-missing">[找不到圖 '+a[1]+']</span>'));continue;
+        caretLn(s);holdLn();endP();blk(figFp(vis('div','fgw',raw,'m',f?figHtml(f,{}):'<span class="pv-missing">[找不到圖 '+a[1]+']</span>')));continue;
       }
       if(raw.includes('\\end{tabular}')){caretLn(s);blk(vis('div','ptbl',raw,'m',/\\centering/.test(v)?plain(raw).replace('pv-tbl lf','pv-tbl'):plain(raw)));continue;}
       if(a[2]){
@@ -8061,6 +8079,8 @@ function pgMath(m){
   const w=ta.value[st+1]==='$'?2:1;ta.setSelectionRange(st+w,st+w);
   if(window.MathEditor)(MathEditor.openFresh||MathEditor.open)(ta);else meMissing();
 }
+/* 空的項目打了第一個字：「\\item」後面的那個空白不印，馬上收起來，字才會和其他項目對齊 */
+const pgLead=n=>{const p=n&&n.nodeType===3&&n.parentNode;return !!p&&(p.matches('.hold>.ln')&&!!n.data.replace(ZWR,'').trim()||p.matches('.pv-item .ln')&&/^[ \t]+\S{1,4}$/.test(n.data.replace(ZWR,''))&&!zwSib(n,-1));};
 function pgListen(E){
   const {ta,rv,b,k}=E,R=ta._rich,tbl=e=>e.composedPath().some(n=>n.classList&&n.classList.contains('tbl'));
   const push=()=>{
@@ -8078,14 +8098,14 @@ function pgListen(E){
   rv.addEventListener('input',e=>{
     if(R.hold||R.comp)return;push();if(tbl(e))return;
     const s=getSelection(),n=s.anchorNode,l=n&&n.nodeType===3&&n.parentNode.closest('.aft,p.mt');
-    if(l&&l.textContent.replace(ZWR,'')){pgBuild();return;}
+    if(l&&l.textContent.replace(ZWR,'')||pgLead(n)){pgBuild();return;}
     if(e.data==='$'&&n.nodeType===3&&(n.data.match(/(?<!\\)\$/g)||[]).length>1)pgBuild();
   });
   rv.addEventListener('compositionstart',e=>{if(tbl(e))return;pgSync();const s=getSelection();R.comp=true;fmOff();E.cs=s.anchorNode===s.focusNode&&s.anchorNode.nodeType===3?null:{v:ta.value,a:ta.selectionStart,z:ta.selectionEnd};});
   rv.addEventListener('compositionend',e=>{
     if(tbl(e))return;R.comp=false;const c=E.cs;E.cs=null;
     if(c){ta.value=c.v;ta._ssr(c.a,c.z);R.hold=true;rv.replaceChildren(pgDraw(c.v,b,k,-1));R.hold=false;pgType(e.data||'');return;}
-    push();const n=getSelection().anchorNode,l=n&&n.nodeType===3&&n.parentNode.closest('.aft,p.mt');if(l)pgBuild();
+    push();const n=getSelection().anchorNode,l=n&&n.nodeType===3&&n.parentNode.closest('.aft,p.mt');if(l||pgLead(n))pgBuild();
   });
   rv.addEventListener('beforeinput',e=>{
     if(tbl(e)||R.comp||e.inputType==='insertCompositionText')return;
@@ -8334,7 +8354,7 @@ function fmHit(cx,cy,t){
     const row=(e,d)=>{let n=e.closest('.pgv .rtd')||e;do n=fmSib(n,d);while(n&&(n.nodeType===3?!n.data.replace(ZWR,'').trim():n.matches('.aft')));return !n||n.nodeName==='BR'||n.nodeType===1&&n.matches('mjx-container[display="true"],.rtd,.vsp,.ctv,.brs');};
     D.forEach((e,i)=>{const q=fmBox(e);for(const d of [-1,1])if(row(e,d))add('D',i,q,d);else if(d>0)add('B',i,q,1);});
     I.forEach((p,i)=>{const M=[...p.querySelectorAll('mjx-container')].map(fmBox),q={top:Math.min(...M.map(r=>r.top)),bottom:Math.max(...M.map(r=>r.bottom))};add('I',i,q,-1);add('I',i,q,1);});
-    if(!L.length)continue;const o=L.reduce((a,b)=>b.d<a.d-.5?b:a),e=o.kind==='I'?I[o.i]:D[o.i],c=(e.closest('.ct,.pv-note,.pv-center,.tx')||f).getBoundingClientRect(),lh=20,x=(Math.max(c.left,F.left)-P.left)/z,[id,k]=f.dataset.pe.split(':');
+    if(!L.length)continue;const o=L.reduce((a,b)=>b.d<a.d-.5?b:a),e=o.kind==='I'?I[o.i]:D[o.i],c=e.closest('.ct,.pv-note,.pv-center,.tx')||f,lh=20,x=(Math.max(c.matches('.ct')?ctLeft(c,z):c.getBoundingClientRect().left,F.left)-P.left)/z,[id,k]=f.dataset.pe.split(':');
     return {z:'L',id:+id,k,kind:o.kind,i:o.i,sd:o.sd,x,l:x,w:(c.right-P.left)/z-x,y:(o.y-P.top)/z-lh/2,lh,al:''};
   }
   return null;
@@ -8373,7 +8393,7 @@ function ctHit(cx,cy,t){
     const f=vs.closest('[data-pe]'),b=vs.getBoundingClientRect(),q=vs.parentElement.closest('.ct,.pv-note,.pf,.pgv')||f,w=q.getBoundingClientRect();if(!f||vs.closest('.tbl,table'))return null;
     const H=b.height/z,top=(b.top-p.top)/z,[id,k]=f.dataset.pe.split(':'),raw=!!vs.closest('.rw')&&!vs.closest('.ct,.pv-note');
     const L=[...f.querySelectorAll('.vsp,.ctv')],o=H<lh*1.5?0:Math.max(0,Math.min(H-lh,y-top-lh/2));
-    r={z:'V',id:+id,k,n:L.indexOf(vs),all:L.length,H:H/ppc,o:o/ppc,y:top+o,t:((f.closest('[data-pb]')||f).getBoundingClientRect().top-p.top)/z,l:(w.left-p.left)/z+(q.classList.contains('pv-note')?parseFloat(getComputedStyle(q).paddingLeft)||0:0),w:0,raw,item:!!vs.closest('.ct')};
+    r={z:'V',id:+id,k,n:L.indexOf(vs),all:L.length,H:H/ppc,o:o/ppc,y:top+o,t:((f.closest('[data-pb]')||f).getBoundingClientRect().top-p.top)/z,l:(w.left-p.left)/z+(q.matches('.pv-note,.ct')?parseFloat(getComputedStyle(q).paddingLeft)||0:0),w:0,raw,item:!!vs.closest('.ct')};
     r.w=(w.right-p.left)/z-r.l;
   }else{
     const foot=paper.querySelector(':scope>.pv-strip.foot');
@@ -8725,14 +8745,18 @@ function pgIns(a,b){
 const INX=/^inx\{(-?[\d.]+)\}\{(-?[\d.]+)\}\{(-?[\d.]+)\}/,EMCM=()=>.4233*bodyPt()/12;
 /* 游標所在那幾行的縮排（em）：a 整段、b 第一行再往右、c 右邊 */
 function lnInd(x){let a=0,b=0,c=0;x=LINE_PART.exec(x)[2];for(let k;(k=RX_LN.exec(x))&&rxBrace(x,k[0].length-1)===x.length-1;){const m=INX.exec(k[1]);if(m){a+=+m[1];b+=+m[2];c+=+m[3];}else if(k[1]==='ind')a+=2;else if(k[1]==='indf')b+=2;x=x.slice(k[0].length,-1);}return {a,b,c};}
+/* 項目裡文字開始的地方。圖旁邊的清單（.wi）用內距讓開編號，.ct 自己的左邊和編號同一個位置，不能直接拿來用 */
+const ctLeft=(c,z)=>c.getBoundingClientRect().left+(parseFloat(getComputedStyle(c).paddingLeft)||0)*(z||c.getBoundingClientRect().width/c.offsetWidth||1);
+/* 清單縮排從哪裡算起：上一層的文字；左邊有圖的項目另外往右讓的距離也扣掉 */
+const liBase=(q,z)=>{const p=q.parentNode,w=q.classList.contains('wi')?(parseFloat(getComputedStyle(q).paddingLeft)||0)*z:0;return (p.matches('.ct')?ctLeft(p,z):p.getBoundingClientRect().left)+w;};
 function pgCur(){
   if(!PE||PE.ta._rich.comp)return null;const s=getSelection();if(!s.rangeCount||!PE.rv.contains(s.anchorNode))return null;
   const n=s.anchorNode.nodeType===3?s.anchorNode.parentNode:s.anchorNode;if(n.closest('.oc,.pv-sec,.tbl,.aft'))return null;
   const ln=n.closest('.ln')||n.querySelector&&n.querySelector(':scope>.ln')||null,q=n.closest('.pv-item,.pv-note,.pv-center'),v=PE.ta.value,z=PE.rv.getBoundingClientRect().width/PE.rv.offsetWidth||1;
   if(q&&q.classList.contains('pv-item')){
-    const it=lsAt(v,PE.ta.selectionStart);if(!it)return null;const lab=q.querySelector(':scope>.lab').getBoundingClientRect(),ct=q.querySelector(':scope>.ct'),c=ct.getBoundingClientRect(),em=parseFloat(getComputedStyle(q).fontSize)*z,F=PE.rv.getBoundingClientRect(),base=q.parentNode.getBoundingClientRect().left;
+    const it=lsAt(v,PE.ta.selectionStart);if(!it)return null;const lab=q.querySelector(':scope>.lab').getBoundingClientRect(),ct=q.querySelector(':scope>.ct'),c=ct.getBoundingClientRect(),em=parseFloat(getComputedStyle(q).fontSize)*z,F=PE.rv.getBoundingClientRect(),base=liBase(q,z);
     const f=ln&&ct.contains(ln)?ln:ct,first=[...ct.querySelectorAll(':scope>p>.ln')],y=first.length?[first[0].getBoundingClientRect().top,first[first.length-1].getBoundingClientRect().bottom]:[c.top,Math.min(c.bottom,c.top+2*em)];
-    return {li:true,el:q,l:it.l,em,z,F,base,a:lab.left,b:c.left,t:y[0],bt:y[1],lh:parseFloat(getComputedStyle(f).lineHeight)*z||24};
+    return {li:true,el:q,l:it.l,em,z,F,base,a:lab.left,b:ctLeft(ct,z),t:y[0],bt:y[1],lh:parseFloat(getComputedStyle(f).lineHeight)*z||24};
   }
   if(!ln||q&&q.classList.contains('pv-center'))return null;
   const em=parseFloat(getComputedStyle(ln).fontSize)*z,p=ln.parentNode.getBoundingClientRect(),r=ln.getBoundingClientRect(),L=rxLines(v,PE.ta.selectionStart,PE.ta.selectionStart,true),x=L.list[0],g=lnInd(x);if(lineSkip(LINE_PART.exec(x)[2]))return null;
@@ -8758,7 +8782,7 @@ function indStops(o){
   for(const q of PE.rv.querySelectorAll('.pv-item')){
     const off=rxOff(PE.rv,q,0),it=lsAt(PE.ta.value,(pgLeaves(q).find(x=>x.k==='item')?off:off)),lab=q.querySelector(':scope>.lab'),ct=q.querySelector(':scope>.ct');
     if(o.li&&(q===o.el||o.el.contains(q)||q.parentNode===o.el.parentNode||it&&mine.has(it.l.s)))continue;
-    const up=q.contains(o.el),x=ct.getBoundingClientRect().left,y=lab.getBoundingClientRect().left;
+    const up=q.contains(o.el),x=ctLeft(ct),y=lab.getBoundingClientRect().left;
     for(const [p,n] of [[x,up?'對齊上一層的字':'對齊清單的字'],[y,up?'對齊上一層的編號':'對齊編號']]){const k=Math.round(p);if(!seen.has(k)){seen.add(k);S.push([p,n]);}}
   }
   return S;
@@ -12306,13 +12330,16 @@ document.addEventListener('DOMContentLoaded',()=>{HIST.reset();AUTO.start();});
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-30 23:58:16';
-const HANDOUT_REV='125';
-/* 使用手冊：HELP_ON 改成 true，上方就會出現「使用教學」；false 時完全不出現（手冊還沒放上網站） */
-const HELP_ON=false,HELP_PAGE='https://math-epi.github.io/handout/manual.html';
+const HANDOUT_BUILD='2026-12-31 09:51:30';
+const HANDOUT_REV='127';
+/* 使用手冊：HELP_ON 改成 true，上方就會出現「使用教學」；false 時完全不出現。正式站從 v1.3.127 起打開 */
+const HELP_ON=true,HELP_PAGE='https://math-epi.github.io/handout/manual.html';
 const HELP_URL=HELP_ON?HELP_PAGE:'';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '清單旁邊有「文字讓位」的圖時，縮排的兩個光點會各自對準編號和文字，拖曳時間距也不會再跑掉。',
+  '空的清單項目裡放圖時，點圖和沒點圖，圖的位置都一樣，不會再上下跳一行。',
+  ...(MATHFIG_URL?['「畫數學圖形」畫的圖，圖上的分數、根號在版面上的大小和間距改成和 PDF 一樣，靠近圖邊的分數不會再被切掉一點。']:[]),
   '在版面上點一下算式，就能用 ⌘C／⌘X（Windows 是 Ctrl）或右鍵選單複製、剪下，貼到版面或左邊欄位都還是可以點開修改的算式。',
   ...(HELP_URL?['上方新增「使用教學」，按了會在新分頁開啟使用手冊；收起左欄時在「⋯ 更多」選單的第一個。']:[]),
   '算式緊接著標點或文字時（例如「(40,30)，而船」），游標放在中間打注音，不會再只出得來第一個符號。',
