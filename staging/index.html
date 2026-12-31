@@ -6255,6 +6255,41 @@ function tbFix(c){
   put(r.bad.concat(/\\[([]/.test(c)?[]:r.up));
   return c;
 }
+/* 老師在格子裡打的字 → LaTeX。像「$5 和 $6」「$100元、$200元」的 $ 是錢，不當成算式；{1,2} 這種大括號照字面印。其他交給 tbFix */
+function tbIn(v){
+  let c=v.trim();
+  const D=[];for(let i=0;i<c.length;i++){if(c[i]==='\\')i++;else if(c[i]==='$')D.push(i);}
+  const lit=[];
+  for(let q=0;q<D.length;){
+    if(q+1<D.length){
+      const x=c.slice(D[q]+1,D[q+1]),cjk=/[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]/.test(x),dig=/\d/.test(c[D[q+1]+1]||'');
+      const money=/^\d[\d,.]*[^\\^_{}=+*<>|!()\[\]A-Za-z\d]/.test(x)&&!/[\\^_{}=+*<>|A-Za-z]/.test(x)&&(cjk?dig||/[\s，、；。：]$/.test(x)||(D.length-q)%2===1:dig&&/[\s,、~～\-–—/;:]$/.test(x));
+      if(!money){q+=2;continue;}
+    }
+    lit.push(D[q]);q++;
+  }
+  lit.reverse().forEach(i=>{c=c.slice(0,i)+'\\'+c.slice(i);});
+  const B=[];let mo=false;
+  for(let i=0;i<c.length;i++){
+    if(c[i]==='\\')i++;
+    else if(c[i]==='$')mo=!mo;
+    else if(!mo&&c[i]==='{'){
+      const e=rxBrace(c,i),b=c.slice(0,i);if(e<0)continue;
+      if(!/\\/.test(c.slice(i,e).replace(/\\[%&#$_{}]/g,''))&&!/\\[a-zA-Z]+\*?\s*$|\\['`^"~=.]$/.test(b)&&!(/(?:^|[^\\])[}\]]\s*$/.test(b)&&/\\[a-zA-Z]/.test(b)))B.push(i,e);
+      else i=e;
+    }
+  }
+  B.sort((a,b)=>b-a).forEach(i=>{c=c.slice(0,i)+'\\'+c.slice(i);});
+  return tbFix(c);
+}
+/* LaTeX → 格子裡看到的字（\% 顯示成 %）。只有再轉回去和原來一字不差時才換，所以進出幾次內容都不變。at(k)：LaTeX 第 k 個字在畫面上的位置 */
+function tbOut(raw){
+  const T=(raw.match(/\\textasciicircum\{\}|\\[\s\S]|[\s\S]/g)||[]).map(x=>({x,y:x==='\\textasciicircum{}'?'^':/^\\[%&#$_{}]$/.test(x)?x[1]:x,on:false}));
+  const txt=()=>T.map(t=>t.on?t.y:t.x).join(''),tryOn=L=>{if(!L.length)return true;L.forEach(t=>{t.on=true;});if(tbIn(txt())===raw)return true;L.forEach(t=>{t.on=false;});return false;};
+  const C=T.filter(t=>t.x!==t.y);
+  if(C.length&&!tryOn(C)){const $=C.filter(t=>t.y==='$'),o=C.filter(t=>t.y!=='$');tryOn($);o.forEach(t=>tryOn([t]));}
+  return {v:txt(),at:k=>{let a=0,b=0;for(const t of T){if(a>=k)break;a+=t.x.length;b+=(t.on?t.y:t.x).length;}return b;}};
+}
 function tbGen(t){
   const nc=t.rows[0].cells.length;
   while(t.letters.length<nc)t.letters.push(t.letters[t.letters.length-1]||'c');
@@ -6324,7 +6359,7 @@ function tbPaste(e,el,i,j){
   e.preventDefault();e.stopPropagation();
   const data=tx.split('\n').map(r=>r.split('\t'));
   tbOp(el,t=>{
-    data.forEach((r,di)=>{while(t.rows.length<=i+di)tbAddRow(t);while(t.rows[0].cells.length<j+r.length)tbAddCol(t);r.forEach((v,dj)=>{t.rows[i+di].cells[j+dj]=v;});});
+    data.forEach((r,di)=>{while(t.rows.length<=i+di)tbAddRow(t);while(t.rows[0].cells.length<j+r.length)tbAddCol(t);r.forEach((v,dj)=>{t.rows[i+di].cells[j+dj]=tbIn(v);});});
   },[i,j]);
 }
 /* 插入表格後：把新表格捲到畫面中間、游標放進第一格、短暫亮框，讓人一眼看到它在哪裡 */
@@ -6417,8 +6452,8 @@ function tbMount(el){
     const tr=h('tr',{},h('th',{},hb('▶',{type:'row',i},'選取第 '+(i+1)+' 列')));el._ins[i]=[];el._tds[i]=[];el._trs[i]=tr;
     r.cells.forEach((c,j)=>{
       const inp=h('input',{type:'text',spellcheck:'false',class:(r.hd?'hd ':'')+'al'+tbEff(t,i,j),'aria-label':'第 '+(i+1)+' 列第 '+(j+1)+' 欄'});
-      inp.value=c;
-      inp.addEventListener('input',()=>{r.cells[j]=inp.value;el.dataset.raw=tbGen(t);});
+      inp._o=tbOut(c);inp._raw=c;inp.value=inp._o.v;const c0=inp.value;
+      inp.addEventListener('input',()=>{r.cells[j]=inp.value===c0?c:tbIn(inp.value);el.dataset.raw=tbGen(t);});
       inp.addEventListener('keydown',e=>tbNav(e,el._ins,i,j,(a,b)=>tbOp(el,tbAddRow,[a,b])));
       inp.addEventListener('paste',e=>tbPaste(e,el,i,j));
       inp.addEventListener('focus',()=>{if(el._quiet)return;setSel({type:'cell',i,j});});
@@ -7223,7 +7258,7 @@ function wdCell(inp,tb,D){
   if(T&&tb._tb){
     const i=tb._ins.findIndex(r=>r.includes(inp)),j=i<0?0:tb._ins[i].indexOf(inp);if(i<0)return;
     tbOp(tb,t=>T.table.forEach((r,y)=>{while(t.rows.length<=i+y)tbAddRow(t);while(t.rows[0].cells.length<j+T.nc)tbAddCol(t);for(let x=0;x<T.nc;x++){const c=WD.tex(r[x]?r[x].B:[],{inl:1,bare:1});S.marks+=c.S.marks;t.rows[i+y].cells[j+x]=c.x;}}),[i,j]);
-  }else{const r=WD.tex(D.B,{inl:1,bare:1});S.marks=r.S.marks;inp.setRangeText(r.x,inp.selectionStart,inp.selectionEnd,'end');inp.dispatchEvent(new Event('input',{bubbles:true}));}
+  }else{const r=WD.tex(D.B,{inl:1,bare:1});S.marks=r.S.marks;inp.setRangeText(inp._o?tbOut(r.x).v:r.x,inp.selectionStart,inp.selectionEnd,'end');inp.dispatchEvent(new Event('input',{bubbles:true}));}
   if(S.marks){wdAt=null;wdBar();}
 }
 /* ---- 要請老師確認的地方：一個一個看，看完拿掉標記 ---- */
@@ -8322,14 +8357,15 @@ function pgCellAt(m,x,y){
 }
 /* 進到那一格。格子裡存的是原始寫法，字對得起來才放在點到的字，對不起來就放最後 */
 function pgCellIn(inp,at){
-  const v=inp.value;let k=at.n<0?v.length:0,c=0,ok=at.n>=0;
+  const v=inp._o?inp._raw:inp.value;let k=at.n<0?v.length:0,c=0,ok=at.n>=0;
   const skip=()=>{for(;;){const m=/^(?:\s+|\{|\}|\\(?:textbf|textit|underline|emph|kw|text|mbox)(?=\{))/.exec(v.slice(k));if(!m)return;k+=m[0].length;}};
   while(ok&&c<at.n){
-    skip();const m=/^\$[^$]*\$/.exec(v.slice(k)),t=m?m[0]:/^\\[%&#_{}$]/.test(v.slice(k))?v.slice(k,k+2):String.fromCodePoint(v.codePointAt(k)||0),w=m?'\0':t.length===2&&t[0]==='\\'?t[1]:t;
+    skip();const m=/^\$[^$]*\$/.exec(v.slice(k)),u=v.startsWith('\\textasciicircum{}',k),t=m?m[0]:u?'\\textasciicircum{}':/^\\[%&#_{}$]/.test(v.slice(k))?v.slice(k,k+2):String.fromCodePoint(v.codePointAt(k)||0),w=m?'\0':u?'^':t.length===2&&t[0]==='\\'?t[1]:t;
     if(k>=v.length||!at.s.startsWith(w,c)){ok=false;break;}
     k+=t.length;c+=w.length;
   }
   if(!ok||c!==at.n)k=v.length;else if(!c)skip();
+  if(inp._o)k=inp._o.at(k);
   inp.setSelectionRange(k,k);
   /* 改格子的樣子比較高：表格很長時，點到的那一格留在原來的高度，不會跑到畫面外 */
   const H=document.getElementById('pvHost'),d=inp.getBoundingClientRect().top-at.y;if(Math.abs(d)>40)H.scrollTop+=d;
@@ -12686,13 +12722,14 @@ document.addEventListener('DOMContentLoaded',()=>{HIST.reset();AUTO.start();setT
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-31 19:58:10';
-const HANDOUT_REV='136';
+const HANDOUT_BUILD='2026-12-31 20:04:36';
+const HANDOUT_REV='137';
 /* 使用手冊：HELP_ON 改成 true，上方就會出現「使用教學」；false 時完全不出現（手冊還沒放上網站） */
 const HELP_ON=false,HELP_PAGE='https://math-epi.github.io/handout/manual.html';
 const HELP_URL=HELP_ON?HELP_PAGE:'';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '再點進表格的格子時，看到的就是自己打的字，例如「50%」，不會變成「50\\%」；同一格打「$5 和 $6」也會當成錢，不會變成算式。',
   '表格的格子裡有「%」時，也能直接點格子改；單獨打「$」「{」「}」不會再讓後面的格子黏在一起，「_」「^」會照原樣印出來。',
   '在版面上點清單的某一項，它和上下項之間會出現小橫把手，上下拖就能調整這一份清單的項目間距，其他清單不變；連按兩下回到講義設定的值。',
   '在版面上選取表格後再點一下，游標會進到點的那一格、點到的字旁邊；點格子的空白處，游標放在那一格的最後。',
