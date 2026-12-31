@@ -604,7 +604,7 @@ body.rt-raw .rtv{display:none}
 .pgv .pv-opts.m .oc{white-space:nowrap}.pgv .rtf.pv-al{white-space:pre-wrap}
 body.noedit .layout{grid-template-columns:minmax(0,1fr)}body.noedit .col-edit,body.noedit .rzh{display:none}
 /* ---- LaTeX 開關 ---- */
-body:not(.texon) .texonly,body:not(.texon) #outTabs,body:not(.texon) .rtopt:has(#rtToggle),body:not(.texon) .mm-modes button[data-m=text]:not([aria-pressed=true]):not(.on),body:not(.texon) #mmLx{display:none!important}
+body:not(.texon) .texonly,body:not(.texon) #outTabs,body:not(.texon) .rtopt:has(#rtToggle){display:none!important}
 .cmdw{display:inline-block;font:12px/1.7 var(--font-ui);color:#64748b;border:1px dashed #b6c2d6;border-radius:6px;padding:0 .5em;text-indent:0}
 #printRoot .cmdw{display:none!important}
 .pgv .ltx:not(.laychip),.pgv .odd{cursor:pointer}
@@ -5920,7 +5920,7 @@ function texSet(on,quiet){
   texOn=!!on;try{localStorage.setItem('handout-tex',on?'1':'0');}catch(e){}pgClose();document.body.classList.toggle('texon',texOn);
   if(!texOn){if(!rtOn)rtToggle(true);const c=document.getElementById('rtToggle');if(c)c.checked=true;if(curTab!=='preview')curTab='preview';}
   renderTabs();initAddBar();renderBlocks();clearTimeout(outT);renderOutput();
-  if(!quiet)rxNote(texOn?'已打開 LaTeX：可以看到原始碼。改壞了按「上一步」就能復原。':'已關閉 LaTeX：畫面上不會再出現指令，講義內容沒有改變。');
+  if(!quiet)rxNote(texOn?'已打開 LaTeX：可以看到原始碼。改壞了按「上一步」就能復原。':'已關閉 LaTeX：版面上不會再出現指令，講義內容沒有改變。');
 }
 /* 改一整欄的原始碼。改壞了可以按「上一步」 */
 function texSrc(){
@@ -9465,7 +9465,7 @@ function palBody(){
       grp('編號和項目清單',row(...[['dot','•','項目符號'],['num','1.'],['paren','(1)'],['parenA','(A)'],['circ','①'],['zh','一、'],['step','步驟 1：']].map(([k,n,t])=>b('li:'+k,n,t||'從游標這一行開始編號')),b('li:none','取消清單')),row(b('pg:restart','從 1 重新編號','從游標這一項開始重新編號'),b('pg:reset','縮排恢復預設'))),
       h('p',{},'游標放在要編號的那一行再按。清單裡按 Tab 縮到下一層，Shift＋Tab 退回；平板用 ⇥、⇤。左右拖文字旁邊的光點，可以調縮排。')),
     sec('i','插入',row(b('pg:math','∑ 算式','開啟數學式編輯器（'+KEY_ALT+'+M）'),...(MATHFIG_URL?[b('pg:draw','畫數學圖形','選圖形、填條件就畫好，放在游標所在的地方')]:[]),b('pg:note','重點小區塊','框起來的提示，有選字時會把選到的字放進去'),b('pg:opts','選項 (A)～(D)'),b('pg:ans','Ans／提示'))),
-    sec('x','會用 LaTeX 的老師',(()=>{const c=h('input',{type:'checkbox',id:'texSw'});c.checked=texOn;c.addEventListener('change',()=>texSet(c.checked));return h('label',{class:'ck'},c,'顯示 LaTeX，讓我手動微調');})(),row(h('button',{type:'button',class:'texonly','data-src':'1'},'改這一欄的原始碼')),h('p',{},'平常不用打開，畫面上不會出現指令。打開後可以看 main.tex、改每一欄的原始碼；改壞了按「上一步」就能復原。')));
+    sec('x','會用 LaTeX 的老師',(()=>{const c=h('input',{type:'checkbox',id:'texSw'});c.checked=texOn;c.addEventListener('change',()=>texSet(c.checked));return h('label',{class:'ck'},c,'顯示 LaTeX，讓我手動微調');})(),row(h('button',{type:'button',class:'texonly','data-src':'1'},'改這一欄的原始碼')),h('p',{},'平常不用打開，版面上不會出現指令。打開後可以看 main.tex、改每一欄的原始碼；改壞了按「上一步」就能復原。')));
   if(palK)palOpen(palK,palPin);pgBarSync();
 }
 /* ====== 選取文字時，旁邊跳出常用的文字工具 © math.epi ======
@@ -12875,13 +12875,14 @@ document.addEventListener('DOMContentLoaded',()=>{HIST.reset();AUTO.start();setT
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-31 21:30:23';
-const HANDOUT_REV='141';
+const HANDOUT_BUILD='2026-12-31 22:10:47';
+const HANDOUT_REV='142';
 /* 使用手冊：HELP_ON 改成 true，上方就會出現「使用教學」；false 時完全不出現（手冊還沒放上網站） */
 const HELP_ON=false,HELP_PAGE='https://math-epi.github.io/handout/manual.html';
 const HELP_URL=HELP_ON?HELP_PAGE:'';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '數學式編輯器裡的「LaTeX」按鈕和公式下面那一行 LaTeX 一律顯示，和考卷排版工作台一樣；不用先打開「顯示 LaTeX」。講義其他地方照舊不顯示指令。',
   '第一次存檔、瀏覽器的存檔視窗跳出來之前，會先說明「這個網站可以看見你編輯的內容」是什麼意思；按過「知道了」就不再出現。',
   '點過或拖過清單的項目間距把手後，按 ↑↓ 就能一點一點微調；點回文字，↑↓ 就恢復成移動游標。',
   '表格的格子和題目內容一樣編輯：粗體、顏色、算式直接看得到；選取格子裡的字會跳出工具列，可以加粗、上色、插入算式。',
