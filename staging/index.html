@@ -3506,7 +3506,7 @@ function mathSvg(svgText){
   svg.querySelectorAll('text[data-tex]').forEach(t=>{
     try{
       const fs=parseFloat(t.getAttribute('font-size'))||16;
-      const mk=()=>MathJax.tex2svg(t.getAttribute('data-tex'),{display:false}),node=(t.getAttribute('data-mid')==null?mk():mfLab(mk)).querySelector('svg');
+      const mk=()=>MathJax.tex2svg(t.getAttribute('data-tex'),{display:false}),node=(t.getAttribute('data-mid')==null?mk():mjOrg(()=>mfLab(mk))).querySelector('svg');
       const vb=node.getAttribute('viewBox').split(/\s+/).map(Number);
       const w=vb[2]/1000*fs,hh=vb[3]/1000*fs;
       const x=parseFloat(t.getAttribute('x'))||0,y=parseFloat(t.getAttribute('y'))||0,an=t.getAttribute('text-anchor')||'start';
@@ -12307,13 +12307,14 @@ document.addEventListener('DOMContentLoaded',()=>{HIST.reset();AUTO.start();});
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-30 23:37:11';
-const HANDOUT_REV='125';
+const HANDOUT_BUILD='2026-12-31 08:45:55';
+const HANDOUT_REV='126';
 /* 使用手冊：HELP_ON 改成 true，上方就會出現「使用教學」；false 時完全不出現（手冊還沒放上網站） */
 const HELP_ON=false,HELP_PAGE='https://math-epi.github.io/handout/manual.html';
 const HELP_URL=HELP_ON?HELP_PAGE:'';
 (function(){
 const LOG=[{v:'1.3',items:[
+  ...(MATHFIG_URL?['「畫數學圖形」畫的圖，圖上的分數、根號在版面上的大小和間距改成和 PDF 一樣，靠近圖邊的分數不會再被切掉一點。']:[]),
   '在版面上點一下算式，就能用 ⌘C／⌘X（Windows 是 Ctrl）或右鍵選單複製、剪下，貼到版面或左邊欄位都還是可以點開修改的算式。',
   ...(HELP_URL?['上方新增「使用教學」，按了會在新分頁開啟使用手冊；收起左欄時在「⋯ 更多」選單的第一個。']:[]),
   '算式緊接著標點或文字時（例如「(40,30)，而船」），游標放在中間打注音，不會再只出得來第一個符號。',
