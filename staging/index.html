@@ -6189,7 +6189,7 @@ function tbParse(raw){
   const sp=tbSpec(m[3]);if(!sp)return null;
   const letters=sp.letters,widths=sp.widths;
   const b=m[4],n=b.length;
-  if(/\\(?:multicolumn(?!\{1\}\{)|multirow|cline|newline|tabularnewline|begin|end)|%/.test(b)||/\\\\\s*\[/.test(b))return null;
+  if(/\\(?:multicolumn(?!\{1\}\{)|multirow|cline|newline|tabularnewline|begin|end)/.test(b)||/%/.test(b.replace(/\\[\s\S]/g,''))||/\\\\\s*\[/.test(b))return null;  /* \% 是百分號，沒跳脫的 % 才是註解 */
   let i=0;const ws=()=>{while(i<n&&/\s/.test(b[i]))i++;};
   ws();let lead=false;
   if(b.startsWith('\\hline',i)){lead=true;i+=6;ws();}
@@ -6233,6 +6233,28 @@ function tbParse(raw){
   });
   return {rows,letters,widths,lead,bar:sp.bar,center:!!m[1],stretch:m[2]||''};
 }
+/* 格子裡的字變成 LaTeX：%、&、#、算式外的 _、^ 補上 \；單獨一個 $、{、} 也補，不然後面的格子會黏在一起。成對的照原樣 */
+function tbFix(c){
+  c=c.trim().replace(/(?<!\\)([&%#])/g,'\\$1');
+  const scan=()=>{
+    const D=[],bad=[],st=[],up=[];let mo=false;
+    for(let i=0;i<c.length;i++){
+      const x=c[i];
+      if(x==='\\')i++;
+      else if(x==='$'){mo=!mo;D.push(i);}
+      else if(mo)continue;
+      else if(x==='{')st.push(i);
+      else if(x==='}'){if(st.length)st.pop();else bad.push(i);}
+      else if((x==='_'||x==='^')&&!st.length)up.push(i);
+    }
+    return {mo,D,bad:bad.concat(st),up};
+  };
+  const put=ks=>{ks.sort((a,b)=>b-a).forEach(i=>{c=c.slice(0,i)+(c[i]==='^'?'\\textasciicircum{}':'\\'+c[i])+c.slice(i+1);});};
+  let r=scan();
+  if(r.mo){put([r.D[r.D.length-1]]);r=scan();}
+  put(r.bad.concat(/\\[([]/.test(c)?[]:r.up));
+  return c;
+}
 function tbGen(t){
   const nc=t.rows[0].cells.length;
   while(t.letters.length<nc)t.letters.push(t.letters[t.letters.length-1]||'c');
@@ -6241,7 +6263,7 @@ function tbGen(t){
   t.widths.length=nc;
   const cl=t.letters.map((a,j)=>tbCol(a,t.widths[j]));
   const sp=t.bar?'|'+cl.join('|')+'|':cl.join('');
-  const fx=c=>c.trim().replace(/(?<!\\)([&%#])/g,'\\$1');
+  const fx=tbFix;
   const lines=t.rows.map(r=>r.cells.map((c,j)=>{
     c=fx(c);if(r.hd&&c)c='\\textbf{'+c+'}';
     if(j===0&&r.h)c=tbStrut(r.h)+c;
@@ -12664,13 +12686,14 @@ document.addEventListener('DOMContentLoaded',()=>{HIST.reset();AUTO.start();setT
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-31 19:40:50';
-const HANDOUT_REV='135';
+const HANDOUT_BUILD='2026-12-31 19:58:10';
+const HANDOUT_REV='136';
 /* 使用手冊：HELP_ON 改成 true，上方就會出現「使用教學」；false 時完全不出現（手冊還沒放上網站） */
 const HELP_ON=false,HELP_PAGE='https://math-epi.github.io/handout/manual.html';
 const HELP_URL=HELP_ON?HELP_PAGE:'';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '表格的格子裡有「%」時，也能直接點格子改；單獨打「$」「{」「}」不會再讓後面的格子黏在一起，「_」「^」會照原樣印出來。',
   '在版面上點清單的某一項，它和上下項之間會出現小橫把手，上下拖就能調整這一份清單的項目間距，其他清單不變；連按兩下回到講義設定的值。',
   '在版面上選取表格後再點一下，游標會進到點的那一格、點到的字旁邊；點格子的空白處，游標放在那一格的最後。',
   '電腦用深色模式時，在版面上改表格不會再變成黑底黑字；版面上的編輯區和按鈕固定用淺色底、深色字。',
