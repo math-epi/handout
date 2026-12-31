@@ -5422,7 +5422,7 @@ function startSample(){
     {label:'取消',primary:true,fn:closeModal},
     {label:'存檔後載入範例',fn:async()=>{
       const say=t=>{$('#mMsg').className='status';$('#mMsg').textContent=t;};
-      try{const r=await pickSave(fileBase()+'.json',new Blob([projectText()],{type:'application/json'}));
+      try{const r=await pickSave(jsonBase()+'.json',new Blob([projectText()],{type:'application/json'}));
         if(r.ok)go();else if(r.why==='cancel')say('已取消存檔，目前的講義沒有變動。');else throw new Error('save');}
       catch(e){say('這裡不能直接存檔，目前的講義沒有變動。請按「取消」，再用「列印 / 存檔」存起來。');}
     }},
@@ -5437,7 +5437,7 @@ function startNew(){
     {label:'存檔後開新講義',primary:true,fn:async()=>{
       const kv=keepVal(),json=projectText();
       try{
-        const r=await pickSave(fileBase()+'.json',new Blob([json],{type:'application/json'}));
+        const r=await pickSave(jsonBase()+'.json',new Blob([json],{type:'application/json'}));
         if(r.ok)doNew(kv);else if(r.why==='cancel'){$('#mMsg').className='status';$('#mMsg').textContent='已取消存檔，目前的講義沒有變動。';}else throw new Error('save');
       }
       catch(e){
@@ -5470,6 +5470,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden
 const cleanName=n=>String(n||'').replace(/[\\/:*?"<>|]/g,'_').replace(/\.(json|zip|tex|pdf)$/i,'').trim().slice(0,80);
 const titleName=()=>{const t=String(state.cfg.hdrLeft||'');return cleanName(/[$\\]/.test(t)?plainTitle(t,80):t)||'講義';};
 const fileBase=()=>cleanName(state.fileName)||titleName();
+/* 講義檔（.json）預設用上方顯示的檔名，存檔時才不會多出一份別的名字；沒存過的和 PDF、zip、main.tex 一樣用 fileBase。
+   file.ask：開啟或存檔之後，老師又在「檔名」格子裡自己打的，先用它；下次存好就清掉 */
+const jsonBase=()=>{const f=state.file;return f&&cleanName(f.ask)||cleanName(f&&f.name||state.gd&&state.gd.name).replace(/_overleaf$/,'')||fileBase();};
 const SAVE_TYPES={json:['講義檔','application/json'],zip:['zip 壓縮檔','application/zip'],tex:['LaTeX 檔','application/x-tex'],pdf:['PDF','application/pdf']};
 const canPick=()=>!!window.showSaveFilePicker&&!window.claude;
 /* 能選位置的瀏覽器（電腦版 Chrome、Edge）跳出另存新檔；其他的直接下載 */
@@ -5703,8 +5706,8 @@ function openDrive(mode){
   const kids=[];
   if(isSave){
     const name=h('input',{type:'text',id:'gdName',style:'width:100%;box-sizing:border-box;margin-top:4px'});
-    name.value=(state.gd&&state.gd.name)||fileBase()+'.json';
-    const fname=()=>(cleanName(name.value)||fileBase())+'.json';
+    name.value=jsonBase()+'.json';
+    const fname=()=>(cleanName(name.value)||jsonBase())+'.json';
     const saveNew=async folder=>{say('上傳中…');const was=docHash(),f=await gdCreate(fname(),projectText(),folder&&folder.id);gdLink(f,was);AUTO.exported();name.value=f.name;say('已存到雲端硬碟'+(folder?'的「'+folder.name+'」資料夾':'（我的雲端硬碟）')+'：'+f.name);};
     kids.push(h('div',{class:'savewarn',role:'note'},h('b',{},'⚠ 講義檔含全部解答，'),'請不要放在和學生共用的資料夾。'));
     if(state.gd){
@@ -5773,9 +5776,10 @@ function openSave(){
   if(document.getElementById('saveDlg'))return;
   const msg=h('div',{class:'hint',role:'status',style:'flex:1;min-width:0;min-height:22px'});
   const say=(t,bad)=>{msg.textContent=t;msg.style.color=bad?'var(--danger,#b42318)':'';};
-  const name=h('input',{type:'text',id:'saveName',value:fileBase(),placeholder:titleName(),spellcheck:'false'});
-  name.addEventListener('input',()=>{const n=cleanName(name.value);if(n&&n!==titleName())state.fileName=n;else delete state.fileName;save();});
-  name.addEventListener('change',()=>{name.value=fileBase();});
+  const name=h('input',{type:'text',id:'saveName',value:jsonBase(),placeholder:titleName(),spellcheck:'false'});
+  const pdfName=h('div',{class:'hint'}),drawName=()=>{const a=jsonBase(),b=fileBase();pdfName.hidden=a===b;pdfName.textContent='這是講義檔的檔名；PDF、zip 和 main.tex 會用「'+b+'」。想全部用同一個名字，請在上面重新輸入。';};drawName();
+  name.addEventListener('input',()=>{const n=cleanName(name.value);if(n&&n!==titleName())state.fileName=n;else delete state.fileName;if(state.file){if(n)state.file.ask=n;else delete state.file.ask;}save();drawName();});
+  name.addEventListener('change',()=>{name.value=jsonBase();});
   const ver=h('select',{id:'saveVer'},...Object.entries(PSOL_TXT).map(([v,n])=>h('option',{value:v},n)));ver.value=state.cfg.psolMode;
   const keep=h('input',{type:'checkbox',id:'saveKeep'});keep.checked=state.cfg.keepUnit!==false;
   keep.addEventListener('change',()=>{state.cfg.keepUnit=keep.checked;syncKeep();headSync();changed();});
@@ -5789,7 +5793,7 @@ function openSave(){
   const close=()=>{ov.remove();document.removeEventListener('keydown',onKey);};
   const onKey=e=>{if(e.key==='Escape')close();};document.addEventListener('keydown',onKey);
   const put=async(ext,blob,after)=>{
-    const r=await pickSave(fileBase()+ext,blob);
+    const r=await pickSave((ext==='.json'?jsonBase():fileBase())+ext,blob);if(r.ok){name.value=jsonBase();drawName();}
     if(r.ok)say((r.picked?'已存檔：'+r.name:'已下載：'+r.name+'（在瀏覽器的下載資料夾）')+(after?'。'+after:'。'));
     else if(r.why==='cancel')say('已取消，沒有存檔。');else say('這個環境不允許下載檔案，請改用分頁上的「複製」。',true);
   };
@@ -5798,7 +5802,7 @@ function openSave(){
   const canCompile=typeof window.handoutCompile==='function';
   const body=h('div',{class:'savebody'},
     h('div',{class:'savename'},h('label',{for:'saveName'},h('b',{},'檔名')),name,
-      h('div',{class:'hint'},'預設用講義標題（頁首左側標題），副檔名會自動加上。'+(canPick()?'按下面的存檔按鈕後，可以選要存到哪個資料夾。':'這個瀏覽器不能選資料夾，檔案會存到「下載」資料夾；電腦版 Chrome、Edge 可以選。'))),
+      h('div',{class:'hint'},'預設用目前的檔名；還沒存過的用講義標題（頁首左側標題）。副檔名會自動加上。'+(canPick()?'按下面的存檔按鈕後，可以選要存到哪個資料夾。':'這個瀏覽器不能選資料夾，檔案會存到「下載」資料夾；電腦版 Chrome、Edge 可以選。')),pdfName),
     h('div',{class:'savewarn',role:'note'},h('b',{},'⚠ 講義檔（.json）和 zip 含全部解答，請勿傳給學生。'),'選學生版下載 zip 也一樣。要給學生請提供學生版的 PDF。'),
     canCompile?row(btn('編譯成 PDF（建議）',()=>{const ok=window.handoutCompile({mode:ver.value});say(ok?'已送到編譯分頁。第一次要下載約 110 MB（約 1 分鐘）；之後不要關掉那個分頁，再編會快很多。':'瀏覽器擋住了新分頁，請允許彈出視窗後再按一次。',!ok);},true,'saveCompile'),'用 XeLaTeX 直接在瀏覽器編譯成 PDF，不需要 Overleaf 帳號。版本照下面「輸出版本」的選擇。'):'',
     row(btn('列印 / 另存 PDF（備用）',()=>{const m=ver.value;close();printPreview(m);},false,'savePrint'),'用瀏覽器列印右邊的預覽。字型、分頁和 LaTeX 編譯結果不同，其他方式不能用時再使用。'),
@@ -12907,13 +12911,14 @@ document.addEventListener('DOMContentLoaded',()=>{HIST.reset();AUTO.start();file
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-31 22:22:13';
-const HANDOUT_REV='143';
+const HANDOUT_BUILD='2026-12-31 22:25:05';
+const HANDOUT_REV='144';
 /* 使用手冊：HELP_ON 改成 true，上方就會出現「使用教學」；false 時完全不出現（手冊還沒放上網站） */
 const HELP_ON=false,HELP_PAGE='https://math-epi.github.io/handout/manual.html';
 const HELP_URL=HELP_ON?HELP_PAGE:'';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '存成講義檔時，預設用目前的檔名（上方顯示的那個），不再換回講義標題；還沒存過的，和 PDF、zip、main.tex 一樣，照舊用講義標題。',
   '上方會顯示目前講義的檔名；太長會截短，滑鼠移上去看全名。還沒存過的顯示「未存檔」，存好的前面是 ✓，改過還沒存的是 ●；點一下看說明。',
   '數學式編輯器裡的「LaTeX」按鈕和公式下面那一行 LaTeX 一律顯示，和考卷排版工作台一樣；不用先打開「顯示 LaTeX」。講義其他地方照舊不顯示指令。',
   '第一次存檔、瀏覽器的存檔視窗跳出來之前，會先說明「這個網站可以看見你編輯的內容」是什麼意思；按過「知道了」就不再出現。',
@@ -13136,7 +13141,7 @@ async function check(force){
   try{
     const r=await fetch(location.pathname,{cache:'no-cache'});if(!r.ok)return;
     const t=await r.text();
-    const b=/\nconst HANDOUT_BUILD='2026-12-31 22:22:13';/.exec(t),v=/\nconst HANDOUT_VER='([\d.]+)';/.exec(t);
+    const b=/\nconst HANDOUT_BUILD='2026-12-31 22:25:05';/.exec(t),v=/\nconst HANDOUT_VER='([\d.]+)';/.exec(t);
     if(b&&v&&b[1]>HANDOUT_BUILD&&b[1]!==later)show(v[1],b[1]);
   }catch(e){}
 }
