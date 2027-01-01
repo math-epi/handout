@@ -5574,7 +5574,7 @@ async function docSave(as){
 async function docBack(){
   const f=state.file,fh=await FH.get(f.hid);if(!fh||state.file!==f)return null;
   try{
-    let p=await fh.queryPermission({mode:'readwrite'});if(p==='prompt')p=await fh.requestPermission({mode:'readwrite'});
+    let p=await fh.queryPermission({mode:'readwrite'});if(p==='prompt'){if(!await pickTell('back',fh.name||f.name))return {ok:false,why:'cancel'};p=await fh.requestPermission({mode:'readwrite'});}
     if(p!=='granted')return null;
   }catch(e){return null;}
   let now;
@@ -5642,19 +5642,21 @@ function fileShow(){
   e.title=name?'目前的講義：'+name+(edit?'\n● 改過的地方還沒存檔。':'')+'\n'+how:old?'這份講義存過檔，但那時還沒有記錄檔名。再存一次，或用「開啟舊檔」開啟，就會顯示檔名。':'這份講義還沒存成講義檔，只暫存在這個瀏覽器。'+how;
   e.setAttribute('aria-label','目前的講義檔名：'+t+(edit?'，改過的地方還沒存檔':''));
 }
-/* 第一次存檔前先說明：瀏覽器的存檔視窗會寫「這個網站可以看見你編輯的內容」，那句話網站改不了，怕老師誤會。
-   文字和考卷工作台一致。按「知道了」以後這個瀏覽器不再出現；存檔視窗要由按鈕打開，所以接在那一下按鈕後面。傳回 false 是取消 */
-const PICK_ASK=KEY+'-pickask';let pickTold=false;
-const pickSeen=()=>{if(pickTold)return true;try{return localStorage.getItem(PICK_ASK)==='1';}catch(e){return false;}};
-function pickTell(){
-  if(pickSeen())return true;
+/* 瀏覽器的安全詢問跳出來之前先說明，快速鍵和「列印 / 存檔」都一樣。兩種各出現一次：
+   pick＝選存檔位置時的「這個網站可以看見你編輯的內容」，back＝開舊檔後第一次直接寫回時，問要不要讓網站修改這個檔案。
+   文字和考卷工作台一致。詢問要由按鈕打開，所以接在說明的那一下按鈕後面，老師不用再按一次存檔。傳回 false 是取消 */
+const ASK_KEY={pick:KEY+'-pickask',back:KEY+'-backask'},askTold={};
+const askSeen=k=>{if(askTold[k])return true;try{return localStorage.getItem(ASK_KEY[k])==='1';}catch(e){return false;}};
+function pickTell(k='pick',file=''){
+  if(askSeen(k))return true;
   if(document.getElementById('pickAsk'))return false;
   const B=/Edg\//.test(navigator.userAgent)?'Edge':/OPR\/|Vivaldi/.test(navigator.userAgent)?'瀏覽器':'Chrome';
   return new Promise(res=>{
     let ok=false;
-    const go=h('button',{type:'button',class:'btn primary',onclick:e=>{if(e.detail>1)return;ok=pickTold=true;try{localStorage.setItem(PICK_ASK,'1');}catch(x){}d.close();}},'知道了，選擇存檔位置');
+    const go=h('button',{type:'button',class:'btn primary',onclick:e=>{if(e.detail>1)return;ok=askTold[k]=true;try{localStorage.setItem(ASK_KEY[k],'1');}catch(x){}d.close();}},k==='pick'?'知道了，選擇存檔位置':'知道了，繼續存檔');
     const d=h('dialog',{id:'pickAsk','aria-labelledby':'pickAskT'},h('h3',{id:'pickAskT'},'存檔前的說明'),
-      h('p',{},'接下來 '+B+' 會提醒「這個網站可以看見你編輯的內容」，意思是工作台可以讀寫你選的這個檔案，看不到其他檔案。'),
+      h('p',{},k==='pick'?'接下來 '+B+' 會提醒「這個網站可以看見你編輯的內容」，意思是工作台可以讀寫你選的這個檔案，看不到其他檔案。'
+        :'接下來 '+B+' 會問要不要讓這個網站修改「'+file+'」，請按「儲存變更」或「允許」，才能直接存回原檔。工作台只能讀寫這個檔案，看不到其他檔案。'),
       h('div',{class:'tools-row'},h('button',{type:'button',class:'btn',onclick:()=>d.close()},'取消'),go));
     d.addEventListener('keydown',e=>e.stopPropagation());
     d.addEventListener('close',()=>{d.remove();res(ok);});
@@ -13089,13 +13091,14 @@ document.addEventListener('DOMContentLoaded',()=>{HIST.reset();AUTO.start();file
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2027-01-01 10:26:01';
-const HANDOUT_REV='148';
+const HANDOUT_BUILD='2027-01-01 10:39:23';
+const HANDOUT_REV='149';
 /* 使用手冊：HELP_ON 改成 true，上方就會出現「使用教學」；false 時完全不出現（手冊還沒放上網站） */
 const HELP_ON=false,HELP_PAGE='https://math-epi.github.io/handout/manual.html';
 const HELP_URL=HELP_ON?HELP_PAGE:'';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '開舊檔後第一次直接存回原檔，瀏覽器問要不要讓網站修改檔案之前，也會先出現「存檔前的說明」；快速鍵和「列印 / 存檔」都一樣，按掉後直接接著存檔。',
   '存檔快速鍵：Mac 按 Command+S，Windows 按 Ctrl+S，存成講義檔，不會再跳出瀏覽器的「儲存網頁」。電腦版 Chrome、Edge 開過或存過的同一份講義，會直接寫回原檔，不再選位置、也不再問要不要覆蓋；要換檔名或位置，按「列印 / 存檔」裡的「另存新檔」。',
   '修好「有新版本」的通知：前幾版的測試站放了新版時不會提醒。',
   '版面上，中文和直接打的數字、英文之間（例如「5小時」）也會留一點空隙，折行更接近 PDF；只改顯示，原文不變。',
