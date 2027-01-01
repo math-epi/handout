@@ -4800,6 +4800,7 @@ function renderPreviewMain(){
   pvFit();
   try{tabFit(paper);}catch(e){console.error(e);}
   paper.querySelectorAll('.pv-wrap').forEach(C=>{if(!C._wr){C._wr=1;wrFlow(C);}});
+  ttFit(paper);
   try{mgDraw();}catch(e){}
   try{markPv();}catch(e){}
   try{pgMark();}catch(e){}
@@ -5115,7 +5116,7 @@ function pgnSoon(ms){if(PGN.t&&ms)return;clearTimeout(PGN.t);PGN.t=setTimeout(()
 function pgnAuto(){if(PGN.res&&pvParts.some(p=>p.todo))pgnSoon(150);else if(PGN.ms<14)pgnRun();else pgnSoon(180);}
 function pgnWatch(paper){
   if(!window.ResizeObserver||PGN.paper===paper)return;PGN.paper=paper;PGN.app=[];PGN.spec='';PGN.ys=null;
-  if(PGN.ro)PGN.ro.disconnect();PGN.ro=new ResizeObserver(()=>{if(PGN.on)pgnAuto();else nvSoon();});PGN.ro.observe(paper);
+  if(PGN.ro)PGN.ro.disconnect();PGN.ro=new ResizeObserver(()=>{ttFit(paper);if(PGN.on)pgnAuto();else nvSoon();});PGN.ro.observe(paper);
 }
 /* 角落的「第幾頁、還剩多少」：正在打字時看游標那一頁，否則看畫面中間那一頁 */
 function pgnNow(){
@@ -8581,6 +8582,7 @@ function pgListen(E){
   rv.addEventListener('focus',()=>{try{window.MathEditor&&MathEditor.setLastField&&MathEditor.setLastField(ta);}catch(e){}lastRich=ta;setTimeout(tbLeave,0);});
   rv.addEventListener('input',e=>{
     if(R.hold||R.comp)return;push();if(tbl(e))return;
+    requestAnimationFrame(()=>{if(!R.comp&&rv.isConnected)ttFit(rv);});
     const s=getSelection(),n=s.anchorNode,l=n&&n.nodeType===3&&n.parentNode.closest('.aft,p.mt');
     if(l&&l.textContent.replace(ZWR,'')||pgLead(n)){pgBuild();return;}
     if(e.data==='$'&&n.nodeType===3&&(n.data.match(/(?<!\\)\$/g)||[]).length>1)pgBuild();
@@ -9887,6 +9889,30 @@ function wrAll(root){
   if(!root||!root.querySelectorAll)return;
   const L=[...root.querySelectorAll('.pv-wrap')],c=root.closest('.pv-wrap');if(c)L.unshift(c);
   L.forEach(C=>{try{wrFlow(C);}catch(e){console.error(e);}});
+  ttFit(root);
+}
+/* 提醒、類題簡答的標題和「簡答：」浮在左邊，只會貼齊那一行的上緣；第一行有分數、根號時字會往下移，所以量出第一行字的基線，
+   把標題移到同一條基線上（和 PDF 相同）。只移標題的位置，不影響折行和高度 */
+const TT='.pv-note>.ttl,.pv-psol>.ttl,[data-fk="ans"]>b:first-child';
+function ttFit(root){
+  try{
+    const L=[...root.querySelectorAll(TT)],c=root.closest('.pv-note,.pv-psol,[data-fk="ans"]'),o=c&&[...c.children].find(x=>x.matches(TT));if(o&&!L.includes(o))L.push(o);
+    const A=[],mk=()=>{const x=document.createElement('span');x.className='deco';x.style.cssText='display:inline-block;width:0;height:0';return x;};
+    for(const t of L){
+      if(!t.offsetWidth||getComputedStyle(t).float!=='left'){t.style.top=t.style.position='';continue;}
+      const n=document.createTreeWalker(t.parentNode,5,{acceptNode:n=>n===t?2:n.nodeType===3?n.data.replace(ZWR,'').trim()?1:3:n.nodeName==='MJX-CONTAINER'?1:n.matches('textarea,.deco,.zw,.aft,.pvs,.gapz,.pv-ans,.wra,.wrb,.wrfs')?2:3}).nextNode();
+      if(!n||n.nodeType===1&&n.getAttribute('display')==='true'||n.parentNode.closest('.pv-item,.pv-fig,.pv-center,.pv-opts,.pv-side,table')&&!n.parentNode.closest('.pv-item,.pv-fig,.pv-center,.pv-opts,.pv-side,table').contains(t)){A.push({t});continue;}
+      A.push({t,n,a:mk(),b:mk()});
+    }
+    for(const x of A)if(x.n){x.n.parentNode.insertBefore(x.a,x.n);x.t.prepend(x.b);}
+    for(const x of A)if(x.n){
+      const a=x.a.getBoundingClientRect(),b=x.b.getBoundingClientRect(),T=x.t.getBoundingClientRect(),z=T.width/x.t.offsetWidth||1;
+      /* 內文的第一行排不下、掉到標題下面時不用對 */
+      if(a.left>=T.right-1)x.d=((parseFloat(x.t.style.top)||0)+(a.bottom-b.bottom)/z/(parseFloat(getComputedStyle(x.t).fontSize)||16));
+    }
+    for(const x of A)if(x.n){x.a.remove();x.b.remove();}
+    for(const x of A){const v=x.d&&Math.abs(x.d)>.01?x.d.toFixed(3)+'em':'';if(x.t.style.top!==v){x.t.style.top=v;x.t.style.position=v?'relative':'';}}
+  }catch(e){console.error(e);}
 }
 document.addEventListener('load',e=>{const c=e.target.closest&&e.target.closest('.pv-wrap');if(c)wrFlow(c);},true);
 /* ---- 拖曳：圖跟著滑鼠走，文字即時避開。拖的時候記號先放在欄位最前面，放開後接到最近的一段，以後那一段前面多打字，圖會跟著走 ---- */
@@ -12911,13 +12937,14 @@ document.addEventListener('DOMContentLoaded',()=>{HIST.reset();AUTO.start();file
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2026-12-31 22:25:05';
-const HANDOUT_REV='144';
+const HANDOUT_BUILD='2027-01-01 08:16:45';
+const HANDOUT_REV='145';
 /* 使用手冊：HELP_ON 改成 true，上方就會出現「使用教學」；false 時完全不出現（手冊還沒放上網站） */
 const HELP_ON=false,HELP_PAGE='https://math-epi.github.io/handout/manual.html';
 const HELP_URL=HELP_ON?HELP_PAGE:'';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '修正：提醒、類題簡答的標題和「簡答：」後面第一行有分數、根號時，標題會比內文高；現在版面上和 PDF 一樣對齊在同一條線上。',
   '存成講義檔時，預設用目前的檔名（上方顯示的那個），不再換回講義標題；還沒存過的，和 PDF、zip、main.tex 一樣，照舊用講義標題。',
   '上方會顯示目前講義的檔名；太長會截短，滑鼠移上去看全名。還沒存過的顯示「未存檔」，存好的前面是 ✓，改過還沒存的是 ●；點一下看說明。',
   '數學式編輯器裡的「LaTeX」按鈕和公式下面那一行 LaTeX 一律顯示，和考卷排版工作台一樣；不用先打開「顯示 LaTeX」。講義其他地方照舊不顯示指令。',
@@ -13141,7 +13168,7 @@ async function check(force){
   try{
     const r=await fetch(location.pathname,{cache:'no-cache'});if(!r.ok)return;
     const t=await r.text();
-    const b=/\nconst HANDOUT_BUILD='2026-12-31 22:25:05';/.exec(t),v=/\nconst HANDOUT_VER='([\d.]+)';/.exec(t);
+    const b=/\nconst HANDOUT_BUILD='2027-01-01 08:16:45';/.exec(t),v=/\nconst HANDOUT_VER='([\d.]+)';/.exec(t);
     if(b&&v&&b[1]>HANDOUT_BUILD&&b[1]!==later)show(v[1],b[1]);
   }catch(e){}
 }
