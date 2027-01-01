@@ -5607,8 +5607,8 @@ async function quickSave(){
   if(a&&a.matches('.ctx.fmn')){if(PE)PE.rv.focus({preventScroll:true});else a.blur();await new Promise(r=>setTimeout(r,30));}
   /* 離開格子才會生效的設定：先讓它生效 */
   else if(a&&a.matches('input[type=text],input[type=number],input:not([type])'))a.dispatchEvent(new Event('change',{bubbles:true}));
-  /* 雲端硬碟的講義：打開雲端的存檔視窗，按「更新」就寫回原檔 */
-  if(!canBack()&&GD_ON&&state.gd&&state.file&&state.file.name===state.gd.name&&!state.file.ask){openDrive('save');return;}
+  /* 雲端硬碟的講義：直接更新雲端上的原檔 */
+  if(!canBack()&&GD_ON&&state.gd&&state.file&&state.file.name===state.gd.name&&!state.file.ask){await gdSaveBack();return;}
   let r;try{r=await docSave();}catch(e){console.error(e);r={ok:false,why:'err'};}
   if(r.ok)rxNote(r.picked?'已存檔：'+r.name:'已下載：'+r.name+'（在「下載」資料夾）。這個瀏覽器不能直接寫回原檔，電腦版 Chrome、Edge 可以。');
   else if(r.why==='cancel')rxNote('已取消，沒有存檔。');
@@ -5830,7 +5830,31 @@ async function gdUpdate(id,data){
 
 function gdLink(f,h){state.gd={id:f.id,name:f.name,mt:f.modifiedTime||''};fileSet(f.name,h);save();}
 
-function openDrive(mode){
+const GD_GONE='雲端上的原檔已刪除、在垃圾桶，或目前登入的帳號打不開。請用下面的「另存新檔」。';
+const gdMoved=m=>'雲端上的這個檔在別處改過（'+new Date(m.modifiedTime).toLocaleString('zh-TW')+'）。確定要用目前畫面的內容蓋掉，請';
+/* 雲端上的原檔現在的資料；刪除了或打不開就是 null */
+async function gdAlive(id){let m;try{m=await gdMeta(id);}catch(e){if(e.message!=='gone')throw e;return null;}return m&&!m.trashed?m:null;}
+/* 按快速鍵：直接更新雲端上的原檔。別處改過、授權或上傳失敗，就打開雲端的存檔視窗，把原因寫在裡面 */
+async function gdSaveBack(){
+  if(docSaving)return;docSaving=true;
+  const link=state.gd,same=()=>state.gd===link,off=()=>{const n=document.getElementById('rxToast');if(n)n.classList.remove('on');};
+  const stop=(t,moved)=>{off();if(same())openDrive('save',t,moved);else rxNote('「'+link.name+'」沒有存到雲端硬碟。');};
+  try{
+    /* 這句留到有結果為止 */
+    rxNote('正在存到 Google 雲端硬碟…');clearTimeout(document.getElementById('rxToast')._t);
+    await gdLoad();await gdToken();
+    const m=await gdAlive(link.id);
+    if(!m){stop('沒有存檔。'+GD_GONE);return;}
+    if(link.mt&&m.modifiedTime!==link.mt){stop('沒有存檔。'+gdMoved(m)+'按「更新」。',m.modifiedTime);return;}
+    if(!same()){stop('');return;}
+    const was=docHash(),f=await gdUpdate(link.id,projectText());
+    if(same()){gdLink(f,was);AUTO.exported();}
+    rxNote('已存到 Google 雲端硬碟：'+f.name);
+  }catch(e){console.error(e);stop('沒有存檔。'+gdErrText(e));}
+  finally{docSaving=false;}
+}
+/* why：一打開就要寫出來的狀況；moved：已經提醒過的雲端修改時間，再按「更新」就直接蓋掉 */
+function openDrive(mode,why,moved){
   if(document.getElementById('gdDlg'))return;
   const isSave=mode==='save',title=isSave?'存到 Google 雲端硬碟':'從 Google 雲端硬碟開啟';
   const close=()=>{ov.remove();document.removeEventListener('keydown',onKey);};
@@ -5855,15 +5879,15 @@ function openDrive(mode){
     const saveNew=async folder=>{say('上傳中…');const was=docHash(),f=await gdCreate(fname(),projectText(),folder&&folder.id);gdLink(f,was);AUTO.exported();name.value=f.name;say('已存到雲端硬碟'+(folder?'的「'+folder.name+'」資料夾':'（我的雲端硬碟）')+'：'+f.name);};
     kids.push(h('div',{class:'savewarn',role:'note'},h('b',{},'⚠ 講義檔含全部解答，'),'請不要放在和學生共用的資料夾。'));
     if(state.gd){
-      let seen='';
+      let seen=moved||'';
       const link=state.gd;
       kids.push(h('div',{style:'margin-top:8px'},'這份講義連到雲端的「',h('b',{},link.name),'」。'),
         h('div',{style:'margin-top:6px'},act('gdUpdate','更新「'+link.name+'」',true,async()=>{
           say('檢查雲端上的檔案…');
-          let m;try{m=await gdMeta(link.id);}catch(e){if(e.message!=='gone')throw e;m=null;}
-          if(!m||m.trashed){say('雲端上的原檔已刪除、在垃圾桶，或目前登入的帳號打不開。請用下面的「另存新檔」。',true);return;}
+          const m=await gdAlive(link.id);
+          if(!m){say(GD_GONE,true);return;}
           const cur=(state.gd&&state.gd.id===link.id)?state.gd.mt:link.mt;
-          if(cur&&m.modifiedTime!==cur&&seen!==m.modifiedTime){seen=m.modifiedTime;say('雲端上的這個檔在別處改過（'+new Date(m.modifiedTime).toLocaleString('zh-TW')+'）。確定要用目前畫面的內容蓋掉，請再按一次「更新」。',true);return;}
+          if(cur&&m.modifiedTime!==cur&&seen!==m.modifiedTime){seen=m.modifiedTime;say(gdMoved(m)+'再按一次「更新」。',true);return;}
           say('上傳中…');const was=docHash(),f=await gdUpdate(link.id,projectText());gdLink(f,was);AUTO.exported();say('已更新雲端硬碟的「'+f.name+'」。');
         })),
         h('div',{style:'margin-top:14px;padding-top:10px;border-top:1px solid var(--line);font-weight:700'},'另存新檔'));
@@ -5892,8 +5916,9 @@ function openDrive(mode){
     h('div',{class:'savecard'},h('div',{class:'savehead'},h('b',{},title),h('button',{type:'button',class:'btn',id:'gdClose',onclick:close},'關閉 ✕')),
       h('div',{class:'savebody'},...kids,note,msg)));
   document.body.append(ov);document.addEventListener('keydown',onKey);
-  say('正在連接 Google…');
-  gdLoad().then(()=>{say('');busy(false);}).catch(()=>say(gdErrText(new Error('load')),true));
+  const tell=()=>say(why||'',!!why);
+  if(why)tell();else say('正在連接 Google…');
+  gdLoad().then(()=>{tell();busy(false);}).catch(()=>say(gdErrText(new Error('load')),true));
 }
 
 /* 開啟舊檔：本機或雲端硬碟；蓋掉目前內容前先詢問 */
@@ -13091,13 +13116,14 @@ document.addEventListener('DOMContentLoaded',()=>{HIST.reset();AUTO.start();file
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2027-01-01 10:39:23';
-const HANDOUT_REV='149';
+const HANDOUT_BUILD='2027-01-01 10:42:26';
+const HANDOUT_REV='150';
 /* 使用手冊：HELP_ON 改成 true，上方就會出現「使用教學」；false 時完全不出現（手冊還沒放上網站） */
 const HELP_ON=false,HELP_PAGE='https://math-epi.github.io/handout/manual.html';
 const HELP_URL=HELP_ON?HELP_PAGE:'';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '從 Google 雲端硬碟開啟或存過的講義，按 Command+S／Ctrl+S 會直接更新雲端上的原檔；雲端的檔在別處改過、授權過期或上傳失敗時，會說明原因，不會直接蓋掉。',
   '開舊檔後第一次直接存回原檔，瀏覽器問要不要讓網站修改檔案之前，也會先出現「存檔前的說明」；快速鍵和「列印 / 存檔」都一樣，按掉後直接接著存檔。',
   '存檔快速鍵：Mac 按 Command+S，Windows 按 Ctrl+S，存成講義檔，不會再跳出瀏覽器的「儲存網頁」。電腦版 Chrome、Edge 開過或存過的同一份講義，會直接寫回原檔，不再選位置、也不再問要不要覆蓋；要換檔名或位置，按「列印 / 存檔」裡的「另存新檔」。',
   '修好「有新版本」的通知：前幾版的測試站放了新版時不會提醒。',
