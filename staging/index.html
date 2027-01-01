@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<script>window.MathJax={loader:{load:['[tex]/enclose','[tex]/mathtools'],paths:{'mathjax-stix2':'https://cdn.jsdelivr.net/npm/@mathjax/mathjax-stix2-font@4.1.3','mathjax-tex':'https://cdn.jsdelivr.net/npm/@mathjax/mathjax-tex-font@4.1.3'}},tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']],processEnvironments:true,packages:{'[+]':['enclose','mathtools']},macros:{key:['\\boldsymbol{#1}',1],vv:['\\overset{\\mmlToken{mo}[stretchy="true"]{⇀}}{#1}',1],npar:'\\mathrel{\\mkern.5mu/\\mkern-7.68mu\\raise.052em{\\mmlToken{mi}[mathvariant="normal" mathsize="80%"]{⟍}}\\mkern-7.68mu/\\mkern.5mu}'}},output:{font:'mathjax-stix2',fontPath:'https://cdn.jsdelivr.net/npm/@mathjax/mathjax-stix2-font@4.1.3',linebreaks:{inline:false}},svg:{fontCache:'none'},options:{enableMenu:false,menuOptions:{settings:{enrich:false,speech:false,braille:false,collapsible:false,assistiveMml:false}},enableEnrichment:false,enableSpeech:false,enableBraille:false,enableExplorer:false,skipHtmlTags:['script','noscript','style','textarea','pre'],ignoreHtmlClass:'mathjax_ignore|rtv',processHtmlClass:'mathjax_process|rtm'},startup:{typeset:false}};</script>
+<script>window.MathJax={loader:{load:['[tex]/enclose','[tex]/mathtools'],paths:{'mathjax-stix2':'https://cdn.jsdelivr.net/npm/@mathjax/mathjax-stix2-font@4.1.3','mathjax-tex':'https://cdn.jsdelivr.net/npm/@mathjax/mathjax-tex-font@4.1.3'}},tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']],processEnvironments:true,packages:{'[+]':['enclose','mathtools']},macros:{key:['\\boldsymbol{#1}',1],hdmb:['\\boldsymbol{#1}',1],vv:['\\overset{\\mmlToken{mo}[stretchy="true"]{⇀}}{#1}',1],npar:'\\mathrel{\\mkern.5mu/\\mkern-7.68mu\\raise.052em{\\mmlToken{mi}[mathvariant="normal" mathsize="80%"]{⟍}}\\mkern-7.68mu/\\mkern.5mu}'}},output:{font:'mathjax-stix2',fontPath:'https://cdn.jsdelivr.net/npm/@mathjax/mathjax-stix2-font@4.1.3',linebreaks:{inline:false}},svg:{fontCache:'none'},options:{enableMenu:false,menuOptions:{settings:{enrich:false,speech:false,braille:false,collapsible:false,assistiveMml:false}},enableEnrichment:false,enableSpeech:false,enableBraille:false,enableExplorer:false,skipHtmlTags:['script','noscript','style','textarea','pre'],ignoreHtmlClass:'mathjax_ignore|rtv',processHtmlClass:'mathjax_process|rtm'},startup:{typeset:false}};</script>
 <script async src="https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-svg-nofont.js" onload="window.__mjReady&&window.__mjReady()"></script>
 <script>window.MathEditorConfig={hostName:'講義',docWord:'講義',fieldWord:'講義欄位',where:'講義裡',
 isField:el=>(el.tagName==='TEXTAREA'&&(/^i-\d+-/.test(el.id||'')||el.classList.contains('mm-target')))||(el.tagName==='INPUT'&&el.type==='text'&&(el.classList.contains('mm-target')||!!(el.closest&&el.closest('.tgrid')))),
@@ -276,11 +276,17 @@ body.slim:not(:has(#mgBar.open)) .hdl .mg-l:not(:hover):not(.drag) .mg-dot{opaci
 .pv-ming,.rte .rtf.fming{--pv-serif:HandoutLatin,'Noto Serif TC','Songti TC',serif;font-family:var(--pv-serif)}
 .pv-paper :is(.pv-kai,.pv-ming) svg text[font-family="serif"],html.bodyfont .pv-paper svg text[font-family="serif"]{font-family:var(--pv-serif)}
 html.bodyfont .pv-paper .pv-sf svg text[font-family="serif"]{font-family:'Noto Sans TC',var(--font-ui)}
-.pv-paper p{margin:0}.pv-paper p:has(>mjx-container.fs:first-child),.pgv p:has(>.ln:first-child>.rtd>mjx-container.fs){display:flow-root}.pv-paper p+p{margin-top:var(--ps,0)}.pv-item>.ct>*+p{margin-top:var(--ps,calc(var(--pt)*5))}
+.pv-paper p{margin:0}.pv-paper p:has(>:is(mjx-container.fs,.rfd:has(.fs)):first-child),.pgv p:has(>.ln:first-child>:is(.rtd,.rfd) mjx-container.fs){display:flow-root}.pv-paper p+p{margin-top:var(--ps,0)}.pv-item>.ct>*+p{margin-top:var(--ps,calc(var(--pt)*5))}
 .pv-paper mjx-container[display="true"]{margin:calc(calc(var(--fp)*7) + var(--dt,0px)) 0 var(--db,calc(var(--fp)*7))!important;text-indent:0;line-height:0;min-height:calc(var(--fp)*30.2);box-sizing:border-box;align-content:center}.pv-paper mjx-container[display="true"].sh{margin:calc(calc(var(--fp)*-3.6) + var(--dt,0px)) 0 var(--db,calc(var(--fp)*.1))!important}.pv-paper mjx-container[display="true"].fs{margin-top:calc(calc(var(--fp)*16.7) + var(--dt,0px))!important}.pv-paper mjx-container[display="true"].fs:not(.sh){margin-top:calc(calc(var(--fp)*27.3) + var(--dt,0px))!important}
 /* 不在框裡的段落，第一行和 PDF 一樣縮排 */
 .rw p{text-indent:calc(var(--fp)*17.6)}.rw p.nb,.rw :is(.pv-item,.pv-note,.pv-center,.pv-opts,.pv-side) p,.rw p>*{text-indent:0}.rw p>.ln:first-of-type{text-indent:inherit}.rw p>.ln:first-of-type>*{text-indent:0}
 .pv-paper mjx-container{max-width:100%;overflow-x:auto;overflow-y:hidden}
+/* 粗體、重點裡的數學式：字型不變，把筆畫描粗（和 PDF 的做法相同）；傳統字型有自己的粗體，不用描 */
+:is(.pv-mb,.rtf.mb) mjx-container:not([data-mb]) svg :is(path,rect:not(.hdul)){stroke-width:30px!important;stroke-linejoin:round}:is(.pv-mb,.rtf.mb) mjx-container svg text{font-weight:700}
+/* 框線、底線、底色裡的數學式（decoFit） */
+.pv-paper mjx-container.hdd,.pv-paper mjx-container.hdd>svg{overflow:visible}
+:is(.pv-fbox,.rtf.fb):has(mjx-container[display="true"]){border:0!important;padding:0!important}
+.rte .rtf.fb mjx-container[display="true"] svg{outline:1px solid currentColor;outline-offset:3px}.rte .rtf.fu mjx-container svg{border-bottom:1px solid currentColor}.rte .rtf.fb:has(mjx-container){display:inline-block;padding:3px .25em}
 /* 中文和直接打的數字、英文之間也留空隙，由瀏覽器自己留，不動文字和游標（約 1/8 字寬，PDF 是 1/4；瀏覽器不支援時和以前一樣） */
 .pv-paper{text-autospace:normal}
 /* 中文和行內算式之間的空隙（gapFit） */
@@ -346,7 +352,7 @@ html.bodyfont .pv-paper .pv-sf svg text[font-family="serif"]{font-family:'Noto S
 .pv-item:not(.iz):is(:has(>.ct>.pv-item.iz:last-child),:has(>.ct>.pv-item.iz+:is(.zw,.aft,.pvs):last-child),:has(>.ct>.pv-item.iz+:is(.zw,.aft,.pvs)+:is(.zw,.aft,.pvs):last-child),:has(>.ct>.pv-item.iz+:is(.zw,.aft,.pvs)+:is(.zw,.aft,.pvs)+:is(.zw,.aft,.pvs):last-child),:has(>.ct>.pv-item.iz+:is(.zw,.aft,.pvs)+:is(.zw,.aft,.pvs)+:is(.zw,.aft,.pvs)+:is(.zw,.aft,.pvs):last-child),:has(>.ct>.pv-item.iz+:is(.zw,.aft,.pvs)+:is(.zw,.aft,.pvs)+:is(.zw,.aft,.pvs)+:is(.zw,.aft,.pvs)+:is(.zw,.aft,.pvs):last-child)){--ib:max(var(--is),calc(var(--pt)*5.1))}.pv-item .pv-item:not(.iz):is(:has(>.ct>.pv-item.iz:last-child),:has(>.ct>.pv-item.iz+:is(.zw,.aft,.pvs):last-child),:has(>.ct>.pv-item.iz+:is(.zw,.aft,.pvs)+:is(.zw,.aft,.pvs):last-child),:has(>.ct>.pv-item.iz+:is(.zw,.aft,.pvs)+:is(.zw,.aft,.pvs)+:is(.zw,.aft,.pvs):last-child),:has(>.ct>.pv-item.iz+:is(.zw,.aft,.pvs)+:is(.zw,.aft,.pvs)+:is(.zw,.aft,.pvs)+:is(.zw,.aft,.pvs):last-child),:has(>.ct>.pv-item.iz+:is(.zw,.aft,.pvs)+:is(.zw,.aft,.pvs)+:is(.zw,.aft,.pvs)+:is(.zw,.aft,.pvs)+:is(.zw,.aft,.pvs):last-child)){--ib:max(var(--is),calc(var(--pt)*2.5))}
 .pv-item{display:flex;margin:calc(var(--it) + calc(var(--pt)*5)) 0 calc(var(--ib) + calc(var(--pt)*5))}.pv-item .pv-item{margin-block:calc(var(--it) + calc(var(--pt)*2.5)) calc(var(--ib) + calc(var(--pt)*2.5))}.pv-item .pv-item:where(.pv-item .pv-item .pv-item){margin-block:var(--it) var(--ib)}.pv-item:not(:has(~ :not(.zw,.aft,.pvs))){margin-bottom:0}.ct>:is(:not(.pv-item,.zw),.zw[data-g=begin],.zw[data-g=begin]+.zw[data-g=ws])+.pv-item{margin-top:calc(var(--it) + calc(var(--pt)*3.9))}.ct>:is(:not(.pv-item,.zw),.zw[data-g=begin],.zw[data-g=begin]+.zw[data-g=ws])+.pv-item.i1:where(.pv-item .pv-item .pv-item){margin-top:calc(var(--pt)*5.1)}
 /* 編號和第一行的字對齊同一條基線（放大的字、分數都一樣，和 PDF 相同）；項目開頭就是圖、表格、整行算式時編號留在上緣 */
-.pv-item{align-items:baseline}.pv-item:is(:has(>.ct>:is(.pv-fig,.pv-tbl,.pv-center,.pv-side,.pv-note,.pv-opts,.pv-item,.figrow):first-child),:has(>.ct>p:first-child>mjx-container[display="true"]:first-child),:has(>.ct>p:empty:first-child),:has(>.ct>.zw+.aft+.rtm),:has(>.ct>.zw:first-child+:is(.pv-item,.pv-center,.pv-note,.pv-opts))){align-items:flex-start}
+.pv-item{align-items:baseline}.pv-item:is(:has(>.ct>:is(.pv-fig,.pv-tbl,.pv-center,.pv-side,.pv-note,.pv-opts,.pv-item,.figrow):first-child),:has(>.ct>p:first-child>mjx-container[display="true"]:first-child),:has(>.ct>p:first-child>.rfd:first-child),:has(>.ct>p:empty:first-child),:has(>.ct>.zw+.aft+.rtm),:has(>.ct>.zw:first-child+:is(.pv-item,.pv-center,.pv-note,.pv-opts))){align-items:flex-start}
 :is(.pv-concept,.bd) :is(.pf,.pgv)>.pv-item:not(:not(.zw,.pvs,textarea)~.pv-item){margin-top:0}
 .pv-item>.lab{flex:none;min-width:1.6em}
 /* 沒調過縮排的清單：編號靠右、離文字半個字，和 PDF 相同 */
@@ -371,7 +377,7 @@ html.bodyfont .pv-paper .pv-sf svg text[font-family="serif"]{font-family:'Noto S
 .pv-paper .rw:has(+:is(.pv-concept,.pv-example,.pv-practice,.pv-note)) :is(.pf,.pgv)>:is(.pv-fig,.pv-figrow):not(:has(~ :not(.zw,.aft,.pvs))),.pv-paper .rw:has(+:is(.pv-concept,.pv-example,.pv-practice,.pv-note)) :is(.pf,.pgv)>.fgw:not(:has(~ :not(.zw,.aft,.pvs)))>.pv-fig{--fb:0}
 .pv-paper :is(.pv-concept,.pv-example,.pv-practice,.pv-note,.pv-solution,.pv-psol,.pv-gap)+.rw :is(.pf,.pgv)>:is(.pv-fig,.pv-figrow):not(:not(.zw,.pvs,textarea,.aft)~*),.pv-paper :is(.pv-concept,.pv-example,.pv-practice,.pv-note,.pv-solution,.pv-psol,.pv-gap)+.rw :is(.pf,.pgv)>.fgw:not(:not(.zw,.pvs,textarea,.aft)~*)>.pv-fig{--fa:2.6;--fe:3;--fx:3}
 /* 框裡一開頭就是整行算式：前面那個空行沒有高度 */
-:is(.pv-concept,.bd) :is(.pf>p:first-child>mjx-container[display="true"].fs:not(p ~ *),.pgv>p:not(:not(.zw)~*)>.ln:first-child>.rtd>mjx-container[display="true"].fs){margin-top:calc(var(--fp)*7.9)!important}
+:is(.pv-concept,.bd) :is(.pf>p:first-child>mjx-container[display="true"].fs:not(p ~ *),.pf>p:first-child>.rfd mjx-container[display="true"].fs,.pgv>p:not(:not(.zw)~*)>.ln:first-child>:is(.rtd,.rfd) mjx-container[display="true"].fs){margin-top:calc(var(--fp)*7.9)!important}
 .pv-concept+.pv-concept{margin-top:calc(calc(var(--pt)*-.5) + calc(var(--fp)*24.5))}.pv-note+.pv-concept{margin-top:calc(calc(var(--pt)*-1.3) + calc(var(--fp)*24.5))}
 :is(.pv-solution,.pv-psol,.pv-gap)+.pv-note{margin-top:calc(var(--pt)*24.2)}
 .pv-fig img{max-width:100%;height:auto}
@@ -599,7 +605,7 @@ body.rt-raw .rtv{display:none}
 .pgv .rtm[data-raw^="$"]:hover mjx-container>svg{background:rgba(10,165,232,.08);box-shadow:0 0 0 3px rgba(10,165,232,.08),0 0 0 4px rgba(10,165,232,.35);border-radius:3px}
 .pgv .ptbl.on ::selection{background:transparent;color:inherit}.pgv .ptbl.on{background:rgba(10,165,232,.12);box-shadow:0 0 0 2px rgba(10,165,232,.8)}
 .pgv .laychip:hover,.pgv .ptbl:hover:not(.on){background:rgba(10,165,232,.1);box-shadow:0 0 0 1px rgba(10,165,232,.45)}
-.pgv .rtd{display:block}.pgv .vsp{display:block;border-radius:4px}.pgv .vsp:hover{background:rgba(10,165,232,.1)}
+.pv-paper .rfd{display:block;background:none!important}.pgv .rtd{display:block}.pgv .vsp{display:block;border-radius:4px}.pgv .vsp:hover{background:rgba(10,165,232,.1)}
 .pv-item>.ct>p:first-of-type{margin-top:0}.pgv p.hold{height:0;overflow:visible}.pgv .nil0{height:0;margin:0!important;overflow:visible}.pgv .nil,.pgv .nil *{font-size:inherit!important;line-height:inherit!important;vertical-align:baseline!important}
 .pgv .odd{display:inline-block;font:12px/1.7 var(--font-ui);color:#64748b;border:1px dashed #b6c2d6;border-radius:6px;padding:0 .5em}
 .pgv .aft{line-height:8px;height:8px;margin-top:-8px;position:relative}
@@ -1818,7 +1824,44 @@ const OPTS_TEX=String.raw`\makeatletter
 \makeatother`;
 /* 預覽：排好數學式以後量寬度，決定幾欄。字和版面寬度的比例與 PDF 相同，欄數就會和 PDF 一樣 */
 /* 前一行字很短、碰不到算式時，整行算式上面不留空（sh）；一段的開頭就是整行算式時，上面會多一個空行（fs）。和 LaTeX 的規則相同 */
+/* 框線、底線、底色裡有數學式時，照 PDF 的畫法：框線在算式最高、最低的地方外面 3pt；底線畫在最低的地方下面，長的底線（會換行）只有分數那裡往下移 */
+const isUl='u,.rtf[data-cmd="underline"]',BGQ='[style*="background:#"],[style*="background: rgb"]';
+const ulDim=()=>state.cfg.mathFont==='cm'?[1.2,.4,1.6]:[2.4,.84,4.1]; /* 底線：離開多少、多粗、一共多佔多少（pt，照編譯引擎量的） */
+function decoFit(root){
+  root.querySelectorAll('svg>.hdul').forEach(e=>e.remove());
+  root.querySelectorAll('.hdd').forEach(e=>{e.classList.remove('hdd');const g=e.querySelector('svg');if(g&&e.matches('[display="true"]'))g.style.margin='';if(g)g.style.outline=g.style.outlineOffset=g.style.background=g.style.boxShadow='';});
+  root.querySelectorAll('[data-hdp]').forEach(e=>{e.style.paddingTop=e.style.paddingBottom=e.style.textUnderlineOffset=e.style.textDecorationThickness=e.style.textDecorationSkipInk=e.style.display='';delete e.dataset.hdp;});
+  const paper=root.closest('.pv-paper');if(!paper)return;
+  const box=e=>{const g=e.firstElementChild;if(!g||g.nodeName!=='svg')return null;const v=(g.getAttribute('viewBox')||'').split(/\s+/).map(Number);return v.length<4||/%/.test(g.getAttribute('width')||'')?null:{g,v,a:-v[1]/1000,d:(v[3]+v[1])/1000,fs:parseFloat(getComputedStyle(e).fontSize)||16};};
+  const pt=(parseFloat(getComputedStyle(paper).getPropertyValue('--cm'))||34.4)*.035146,J=[];
+  const [UG,UT,UX]=ulDim(),line=(m,e,y,t=UT)=>{const k=1000/m.fs,L=[...e.childNodes].length;const r=document.createElementNS('http://www.w3.org/2000/svg','rect');r.setAttribute('class','hdul');
+    const c=e.getBoundingClientRect(),b=m.g.getBoundingClientRect(),z=b.width/(m.v[2]/k)||1,x0=Math.max(0,(b.left-c.left)/z)*k,x1=Math.max(0,(c.right-b.right)/z)*k;
+    r.setAttribute('x',(m.v[0]-(e.matches('[display="true"]')?0:x0)).toFixed(0));r.setAttribute('width',(m.v[2]+(e.matches('[display="true"]')?0:x0+x1)).toFixed(0));r.setAttribute('y',(y*1000).toFixed(0));r.setAttribute('height',(Math.max(1,t*pt)*k).toFixed(0));r.setAttribute('fill','currentColor');r.setAttribute('stroke','none');m.g.append(r);e.classList.add('hdd');};
+  for(const e of root.querySelectorAll('mjx-container[display="true"]')){
+    const f=e.closest('.pv-fbox'),u=e.closest(isUl),b=e.closest(BGQ);if(!f&&!u&&!b||e.closest('.deco'))continue;const m=box(e);if(!m)continue;
+    e.classList.add('hdd');if(f){m.g.style.outline=(.4*pt).toFixed(2)+'px solid currentColor';m.g.style.outlineOffset=(3*pt).toFixed(2)+'px';}
+    if(b){m.g.style.background=b.style.backgroundColor;m.g.style.boxShadow='0 0 0 '+(3*pt).toFixed(2)+'px '+b.style.backgroundColor;}
+    m.g.style.margin=f||b?((f?3.4:3)*pt).toFixed(2)+'px 0':'0 0 '+(UX*pt).toFixed(2)+'px';
+    if(u)line(m,e,m.d+UG*pt/m.fs);
+  }
+  const I='mjx-container:not([display="true"])',of=q=>[...new Set([...root.querySelectorAll(q),...(root.closest(q)?[root.closest(q)]:[])])].filter(x=>!x.closest('.deco')&&x.querySelector(I));
+  for(const f of of('.pv-fbox')){
+    if(f.querySelector('mjx-container[display="true"]'))continue;
+    const r=document.createElement('canvas').getContext('2d'),c=getComputedStyle(f);r.font=c.fontWeight+' '+c.fontSize+' '+c.fontFamily;const t=r.measureText('國'),fs=parseFloat(c.fontSize);let A=.839*fs,D=.078*fs;
+    for(const e of f.querySelectorAll(I)){const m=box(e);if(m){A=Math.max(A,m.a*m.fs);D=Math.max(D,m.d*m.fs);}}
+    f.dataset.hdp='1';if(f.closest('td,th')){f.style.display='inline-block';f.style.paddingTop=f.style.paddingBottom=(3*pt).toFixed(2)+'px';continue;}
+    f.style.paddingTop=Math.max(0,A+3*pt-t.fontBoundingBoxAscent).toFixed(2)+'px';f.style.paddingBottom=Math.max(0,D+3*pt-t.fontBoundingBoxDescent).toFixed(2)+'px';
+  }
+  for(const u of of(isUl)){
+    const fs=parseFloat(getComputedStyle(u).fontSize),M=[...u.querySelectorAll(I)].map(e=>({e,m:box(e)})).filter(x=>x.m),wide=[...u.textContent.replace(/\\[a-zA-Z]+|[{}$\u200b]/g,'')].reduce((n,c)=>n+(c>'\u2E80'?1:.55),0)+M.reduce((n,x)=>n+x.m.v[2]/1000,0)>14;
+    const D=wide?.2*fs:Math.max(.078*fs,...(/[()[\]{},;gjpqy]/.test(u.textContent)?[.175*fs]:[]),...M.map(x=>x.m.d*x.m.fs)),off=D+(wide?1.2:UG)*pt;
+    u.dataset.hdp='1';u.style.textUnderlineOffset=off.toFixed(2)+'px';u.style.textDecorationThickness=((wide?.4:UT)*pt).toFixed(2)+'px';u.style.textDecorationSkipInk='none';
+    for(const {e,m} of M){const q=wide&&m.d>.4;line(m,e,(q?m.d*m.fs+UG*pt:off)/m.fs,wide&&!q?.4:UT);}
+  }
+}
 function dispFit(root){
+  /* 格式裡只有一個整行算式：格式自成一塊，間距才和沒有格式的整行算式一樣 */
+  for(const e of root.querySelectorAll('mjx-container[display="true"]'))for(let n=e.closest('.rtd')||e,p;(p=n.parentElement)&&/^(?:SPAN|B|U|I|S)$/.test(p.nodeName)&&!p.matches('.pv-al,.rfd,[data-w]')&&p.closest('.pf,.pgv')&&![...p.childNodes].some(x=>x!==n&&(x.nodeType===1?!x.matches('.zw'):x.data.replace(/[\u200b\s]/g,'')));n=p)p.classList.add('rfd');
   const L=[...root.querySelectorAll('mjx-container[display="true"]')].filter(e=>e.offsetWidth&&e.closest('.pv-paper')).map(e=>{
     const m=(e.querySelector('mjx-math')||e.firstElementChild||e).getBoundingClientRect(),p=e.closest('p,.ct,.pf,.bd');if(!p)return [e];
     const w=e.closest('[data-raw]'),al=/^D?\s*\\begin\{(?:align|gather)\*?\}/.test(w?w.dataset.raw:e.dataset.tx||'');
@@ -1831,7 +1874,7 @@ function dispFit(root){
     e.classList.toggle('sh',!!y);e.classList.toggle('fs',!!f);
     const [t,b]=dispGap(e,al,y,f),S=(k,v)=>{const x=v===null?'':'calc(var(--fp)*'+v.toFixed(2)+')';if(e.style.getPropertyValue(k)!==x)x?e.style.setProperty(k,x):e.style.removeProperty(k);};S('--dt',t);S('--db',b);
     /* 打字時算式後面有一格放游標的地方（.aft），負的邊距要算在它上面 */
-    const w=e.closest('.pgv .rtd');let a=w&&w.nextElementSibling;while(a&&a.matches('.zw,.pvs'))a=a.nextElementSibling;
+    let w=e.closest('.pgv .rtd');while(w&&w.parentElement.matches('.rfd'))w=w.parentElement;let a=w&&w.nextElementSibling;while(a&&a.matches('.zw,.pvs'))a=a.nextElementSibling;
     if(a&&a.matches('.aft')){const x=b!==null&&b<0?'calc(var(--fp)*'+b.toFixed(2)+' - 8px)':'';if(x)a.style.marginTop=x;else if(a.style.marginTop)a.style.marginTop='';}
   }
 }
@@ -1861,16 +1904,16 @@ function lnFit(root){
     const g=e.firstElementChild,h=e.closest('.ln')||e.closest('p');if(!g||g.nodeName!=='svg'||!h||e.closest('table,.deco,.pv-opts')||!e.offsetWidth&&!g.getClientRects().length)continue;
     const v=(g.getAttribute('viewBox')||'').split(/\s+/).map(Number);if(v.length<4)continue;
     const dr=(v[3]+v[1])/1000,mb=x=>{g.style.marginBottom=x.toFixed(4)+'em';g.style.verticalAlign=(-dr-x).toFixed(4)+'em';};g.style.marginTop='';mb(0);
-    const a=-v[1]/1000,d=(v[3]+v[1])/1000-(stix&&v[3]>1500&&/\\dfrac|displaystyle/.test(e.dataset.tx||'')&&!/\\begin/.test(e.dataset.tx)?.03:0);if(a>.95||d>.4)tall=true;
-    if(!H.has(h))H.set(h,[]);H.get(h).push({e,g,a,d,dr,mb});
+    const a=-v[1]/1000,d=(v[3]+v[1])/1000-(stix&&v[3]>1500&&/\\dfrac|displaystyle/.test(e.dataset.tx||'')&&!/\\begin/.test(e.dataset.tx)?.03:0),bx=e.closest('.pv-fbox')?3.4:0,ul=bx||(e.closest(isUl)?ulDim()[2]:0);if(a+bx/12>.95||d+ul/12>.4)tall=true;
+    if(!H.has(h))H.set(h,[]);H.get(h).push({e,g,a,d,dr,mb,bx,ul});
   }
   if(!tall)return;
   const pcm=parseFloat(getComputedStyle(paper).getPropertyValue('--cm'))||34.4,pt=pcm*.035146,z=paper.getBoundingClientRect().width/paper.offsetWidth||1,wide=state.cfg.fracGap==='wide',LIM=(wide?4:2)*pt,GAP=(wide?7:4)*pt;
   const all=[];
   for(const [h,L] of H){
     const c=getComputedStyle(h),f=parseFloat(c.fontSize),lh=parseFloat(c.lineHeight)||f*1.69;
-    for(const m of L){m.fs=parseFloat(getComputedStyle(m.e).fontSize)||f;m.h=m.a*m.fs;m.dp=m.d*m.fs;m.A=lh/2+.3375*f;m.D=lh/2-.3375*f;m.h0=.839*f;m.d0=.078*f;m.lh=lh;m.f=f;
-      m.g.style.marginTop=Math.min(0,(m.A-m.h)/m.fs).toFixed(4)+'em';m.mb(Math.min(0,m.D/m.fs-m.dr));}
+    for(const m of L){m.fs=parseFloat(getComputedStyle(m.e).fontSize)||f;m.h=m.a*m.fs+m.bx*pt;m.dp=m.d*m.fs+m.ul*pt;m.A=lh/2+.3375*f;m.D=lh/2-.3375*f;m.h0=.839*f;m.d0=.078*f;m.lh=lh;m.f=f;
+      m.g.style.marginTop=(Math.min(m.bx*pt,m.A-m.h+m.bx*pt)/m.fs).toFixed(4)+'em';m.mb(Math.min(0,m.D/m.fs-m.dr));}
     all.push([h,L]);
   }
   /* 前後的東西是不是文字行：是就傳回那一段，不是（框的邊、整行算式、圖、表格）就傳回 null */
@@ -1917,7 +1960,7 @@ function lnFit(root){
   }
   for(const r of rows){
     const q=r.q,dn=r.done?0:r.dh?Math.max(0,need(r.d,r.dh,q)-need(q.d0,r.dh,q)):r.next?need(r.d,q.h0,q):Math.max(0,r.d-q.d0),t=r.m.reduce((a,b)=>b.h>a.h?b:a),u=r.m.reduce((a,b)=>b.dp>a.dp?b:a);
-    if(r.xa>.2)t.g.style.marginTop=((t.A+r.xa-t.h)/t.fs).toFixed(4)+'em';
+    if(r.xa>.2)t.g.style.marginTop=((t.A+r.xa-t.h+t.bx*pt)/t.fs).toFixed(4)+'em';
     if(dn>.2)u.mb((u.D+dn)/u.fs-u.dr);
   }
 }
@@ -2025,6 +2068,7 @@ function optFit(root){
   gapFit(root);
   dispFit(root);
   try{lnFit(root);}catch(e){console.error(e);}
+  try{decoFit(root);}catch(e){console.error(e);}
   try{tabFit(root);}catch(e){console.error(e);}
   try{ngFit(root);}catch(e){console.error(e);}
   wrAll(root);try{labFig(root);}catch(e){console.error(e);}
@@ -2334,6 +2378,9 @@ const ULEM_TEX=String.raw`% 底色 \bgc{色碼}{文字}、刪除線 \sout、會�
 \makeatother
 `;
 const TXT_DEFS=[
+  ['textbm','% \\textbm、\\keym：粗體、重點，裡面的數學式一起加粗（字型不變）\n\\providecommand{\\textbm}[1]{\\textbf{\\boldmath #1}}'],
+  ['keym','\\providecommand{\\keym}[1]{\\key{\\boldmath #1}}'],
+  ['mathcolor','% 數學式裡面的顏色；舊版 xcolor 沒有 \\mathcolor 時才用這一行\n\\providecommand{\\mathcolor}[3][named]{{\\color[#1]{#2}#3}}'],
   ['figfont','\\providecommand{\\figfont}{}'],
   ['fsz','\\providecommand{\\fsz}[2]{{\\fontsize{#1pt}{\\dimexpr#1pt*12/10\\relax}\\selectfont #2}}'],
   ['kaitext','\\providecommand{\\kaitext}[1]{#1}'],['mingtext','\\providecommand{\\mingtext}[1]{#1}'],
@@ -2354,8 +2401,66 @@ function tidyLines(t){
   for(const e of [...new Set(ends)].sort((a,b)=>b-a))t=t.slice(0,e)+t.slice(e).replace(/^((?:\u0014\d+\u0015)?)[ \t]*\\\\(?:\[[^\]\n]*\])?/,'$1');
   return t;
 }
+/* 加框、底線、底色包到整行算式（$$…$$）時 LaTeX 編不過，顏色、重點包在外面時算式下面會多一行空白，都改成加在算式裡面；前後的文字另外包 */
+const isDisp=g=>g.t==='math'&&g.w>1,hasDisp=l=>l.some(g=>isDisp(g)||g.t==='fmt'&&hasDisp(g.kids));
+function cellCol(x,w){
+  let o='',d=0,at=0;const put=(e,sep)=>{const m=/^(\s*(?:\[[^\]]*\])?\s*)([\s\S]*?)(\s*)$/.exec(x.slice(at,e));o+=m[1]+(m[2]?w(m[2]):'')+m[3]+sep;at=e+sep.length;};
+  for(let i=0;i<x.length;i++){
+    const c=x[i];if(c==='{')d++;else if(c==='}')d--;else if(c==='&'&&!d)put(i,'&');
+    else if(c==='\\'){if(x[i+1]==='\\'&&!d){put(i,'\\\\');i++;}else{const m=/^\\(begin|end)\{/.exec(x.slice(i,i+7));if(m){d+=m[1]==='begin'?1:-1;i=x.indexOf('}',i);}else i++;}}
+  }
+  put(x.length,'');return o;
+}
+function dispIn(raw,g,cmd){
+  const col=/^textcolor(?:\[([a-zA-Z]+)\])?\{([^{}]*)\}/.exec(cmd),cw=x=>'\\mathcolor'+(col[1]?'['+col[1]+']{'+col[2]:/^#/.test(col[2])?'[HTML]{'+col[2].slice(1).toUpperCase():'{'+col[2])+'}{'+x+'}';
+  if(/^(?:textcolor|key)/.test(cmd)&&(raw.match(/\\\\/g)||[]).length>7){const al=col&&/^\$\$\s*\\begin\{(aligned|gathered)\}([\s\S]*)\\end\{\1\}\s*\$\$$/.exec(raw);return al?'$$\\begin{'+al[1]+'}'+cellCol(al[2],cw)+'\\end{'+al[1]+'}$$':'\\'+cmd+'{'+raw+'}';} // 很長的直式要能跨頁，每一格各自上色，換頁後顏色才不會掉
+  const w=x=>col?cw(x):/^key/.test(cmd)?'\\key{'+x+'}':cmd==='fbox'?'\\boxed{'+x+'}':cmd==='underline'?'\\underline{'+x+'}':'\\colorbox[HTML]{'+cmd.slice(4,10)+'}{$\\displaystyle '+x+'$}';
+  let a='$$',z='$$',x=raw.slice(2,-2);
+  if(g.w===3){
+    const m=/^\\begin\{(align|gather|equation)(\*?)\}([\s\S]*)\\end\{/.exec(raw);if(!m||!m[2]&&m[1]!=='equation')return /^(?:textcolor|key)/.test(cmd)?'\\'+cmd+'{'+raw+'}':raw;
+    x=m[1]==='equation'?m[3]:'\\begin{'+m[1]+'ed}'+m[3].trim()+'\\end{'+m[1]+'ed}';if(!m[2]){a='\\begin{equation}';z='\\end{equation}';}
+  }
+  const t=/\\tag\*?\{[^{}]*\}|\\label\{[^{}]*\}/g,tg=(x.match(t)||[]).join('');
+  return a+w(x.replace(t,'').trim())+tg+z;
+}
+function dispDown(t){
+  const done=new Set();
+  for(let n=0;n<200;n++){
+    const g=rxGroups(t).reverse().find(g=>/^(?:fbox$|underline$|bgc|textcolor|keym?$)/.test(g.cmd)&&hasDisp(g.kids)&&!done.has(t.slice(g.o,g.c+1)));if(!g)break;
+    const go=(l,a,z)=>{let o='',at=a;const put=e=>{const x=t.slice(at,e);o+=x.trim()?'\\'+g.cmd+'{'+x.trim()+'}':x;};
+      for(const k of l){const ks=k.s??k.o,ke=k.e??k.c+1;if(!(isDisp(k)||k.t==='fmt'&&hasDisp(k.kids)))continue;put(ks);o+=k.t==='fmt'?t.slice(k.o,k.cs)+go(k.kids,k.cs,k.c)+'}':dispIn(t.slice(ks,ke),k,g.cmd);at=ke;}
+      put(z);return o;};
+    const was=t.slice(g.o,g.c+1),x=go(g.kids,g.cs,g.c);if(x.includes('\\'+g.cmd+'{$$')||x===was)done.add(was).add(x);else t=t.slice(0,g.o)+x+t.slice(g.c+1);
+  }
+  return t;
+}
+/* 數學式裡的顏色在講義裡記成 \textcolor{#C00000}{…}（數學式編輯器也是這樣寫），LaTeX 要寫成 \mathcolor[HTML]{C00000}{…} */
+function mathColTex(t){
+  if(!t.includes('\\textcolor{#'))return t;
+  let o='',m=0;const st=[];
+  for(let i=0;i<t.length;){
+    const c=t[i];
+    if(c==='%'){const k=t.indexOf('\n',i),e=k<0?t.length:k;o+=t.slice(i,e);i=e;continue;}
+    if(c==='\\'){
+      let x=/^\\textcolor\{#([0-9A-Fa-f]{6})\}[ ]*\{/.exec(t.slice(i,i+40));
+      if(x){o+=(m?'\\mathcolor':'\\textcolor')+'[HTML]{'+x[1].toUpperCase()+'}{';st.push(m);i+=x[0].length;continue;}
+      x=/^\\(?:text[a-z]*|mbox|hbox|fbox)[ ]*\{/.exec(t.slice(i,i+24));
+      if(x&&!x[0].startsWith('\\textcolor')&&!x[0].startsWith('\\textstyle')){o+=x[0];st.push(m);m=0;i+=x[0].length;continue;}
+      x=/^\\(begin|end)\{(?:align|gather|equation)\*?\}/.exec(t.slice(i,i+24));
+      if(x){m=x[1]==='begin'?1:0;o+=x[0];i+=x[0].length;continue;}
+      const d=t[i+1];if(d==='['||d==='(')m=1;else if(d===']'||d===')')m=0;
+      o+=t.slice(i,i+2);i+=2;continue;
+    }
+    if(c==='$'){const w=t[i+1]==='$'&&(m!==1)?2:1;m=m?0:w;o+=t.slice(i,i+w);i+=w;continue;}
+    if(c==='{')st.push(m);else if(c==='}'&&st.length)m=st.pop();
+    o+=c;i++;
+  }
+  return o;
+}
 /* 底色、刪除線、底線碰到裡面還有別的格式會斷掉，所以拆開放到最裡層；底線太長時改用會換行的 */
+const ulTall=x=>/\\(?:[dtc]?frac|dbinom|binom|begin|sum|prod|int|lim|substack|underbrace)(?![a-zA-Z])/.test(x);
 function pushDown(t){
+  if(/\\(?:fbox|underline|bgc|textcolor|keym?)(?![a-zA-Z])/.test(t)&&/\$\$|\\begin\{(?:align|gather|equation)/.test(t))t=dispDown(t);
   if(!/\\(?:bgc|sout|underline)(?![a-zA-Z])/.test(t))return t;
   const wide=x=>[...x.replace(/\\[a-zA-Z]+|[{}$]/g,'')].reduce((n,c)=>n+(c>'\u2E80'?1:.55),0)>14;
   const go=(l,w)=>l.map(g=>{
@@ -2366,7 +2471,8 @@ function pushDown(t){
     }
     if(!w.length||(g.t==='atom'&&!raw.startsWith('{{ref:'))||(g.t==='math'&&g.w>1))return raw;
     if(g.t==='text'&&!raw.trim())return raw;
-    return w.map(c=>'\\'+c+'{').join('')+raw+'}'.repeat(w.length);
+    const hi=g.t==='math'&&ulTall(raw);
+    return w.map(c=>'\\'+(hi&&c==='uline'?'underline':c)+'{').join('')+raw+'}'.repeat(w.length);
   }).join('');
   return go(rxParse(t,0,t.length),[]);
 }
@@ -2434,7 +2540,7 @@ const blankH=b=>numStr(b.blankH,0,25);
 const capOf=()=>{const n=numStr(state.cfg.blankMax,0,25);return Number(n)>0?n:'';};
 /* 簡答整欄只寫「見詳解」「略」這類字：留白版不印 */
 const ansIsRef=t=>{
-  const s=t.replace(/\\textbf\{\s*(?:Ans|簡答|答案?)\s*[：:]?\s*\}/g,'').replace(/^\s*(?:Ans|簡答|答案?)\s*[：:]/i,'').replace(/\\(?:textbf|textit|text|mbox|quad|qquad|par)(?![a-zA-Z])/g,'').replace(/[\s{}$\\()（）。．.，,、；;：:〔〕【】\[\]~]/g,'');
+  const s=t.replace(/\\textbf\{\s*(?:Ans|簡答|答案?)\s*[：:]?\s*\}/g,'').replace(/^\s*(?:Ans|簡答|答案?)\s*[：:]/i,'').replace(/\\(?:textbf|textbm|textit|text|mbox|quad|qquad|par)(?![a-zA-Z])/g,'').replace(/[\s{}$\\()（）。．.，,、；;：:〔〕【】\[\]~]/g,'');
   return /^(?:(?:請|詳|請詳)?(?:參見|參考|參閱|見|看|如)(?:上述|上面|下面|下方|以下|後面|後方)?的?(?:詳細)?(?:詳解|解析|解答|說明|證明|過程)|(?:證明|詳解|過程|解析|答案)?(?:從略|略))$/.test(s)||s==='見'+L('solution');
 };
 /* 「顯示簡答」印在作答空白右上角的內容。類題簡答欄同時有答案和提示，只取答案；拿掉提示後括號或環境不成對時，整欄照印 */
@@ -2461,7 +2567,7 @@ const isHeadLine=t=>!!headLine(t);
 function titleLike(t){
   const x=String(t||'').replace(/(^|[^\\])%.*$/gm,'$1').trim(),u=x.replace(/\\(?:begin|end)\{center\}/g,'');
   if(!x||isHeadLine(x)||/\{\{fig:|\$\$|\\\[|\\(?:begin|end|newpage|clearpage|pagebreak|vfill|input|include|includegraphics|def|let|new\w*|renew\w*|set\w*|figside|item)(?![a-zA-Z])/.test(u))return false;
-  if(!/\\(?:(?:sub){0,2}section|textbf|bfseries|large|Large|LARGE|huge|Huge|hlarge|hLarge|fsz|colorbox|fbox)(?![a-zA-Z])/.test(u))return false;
+  if(!/\\(?:(?:sub){0,2}section|textbf|textbm|bfseries|large|Large|LARGE|huge|Huge|hlarge|hLarge|fsz|colorbox|fbox)(?![a-zA-Z])/.test(u))return false;
   const n=u.replace(/\\(?:vspace|hspace)\*?\{[^{}]*\}|\\(?:textcolor|colorbox|color|fsz|bgc|label|inx\{[^{}]*\}\{[^{}]*\})(?:\[[^\]]*\])?\{[^{}]*\}|\\[a-zA-Z]+\*?|\\.|[{}$\s~]/g,'').length;
   return n>0&&n<=(/section/.test(u)?80:36);
 }
@@ -2670,7 +2776,7 @@ function blocksTex(){
   hasFig=usedFigs.some(f=>f.kind!=='image');
   const imgs=usedFigs.filter(f=>f.kind==='image');
   imgs.forEach(f=>warns.push('請把圖片檔 '+f.file+' 上傳到 Overleaf 專案（與 main.tex 同一層），檔名要完全一致；可在圖庫按「下載圖檔」取得'));
-  let tex=out.filter(Boolean).join('\n\n');
+  let tex=mathColTex(out.filter(Boolean).join('\n\n'));
   const is=numStr(state.cfg.is,0,40);if(is)tex=tex.replace(/(\\begin\{enumerate\}\[[^\n]*?itemsep=)6pt(?=[,\]])/g,(m,a)=>a+is+'pt').replace(/(\\begin\{itemize\}\[[^\n]*?itemsep=)6pt(?=[,\]])/g,(m,a)=>a+is+'pt');
   const defs=[['hlarge','large'],['hLarge','Large'],['hsmall','small']].filter(([n])=>tex.includes('\\'+n+'{')).map(([n,z])=>'\\providecommand{\\'+n+'}[1]{{\\'+z+' #1}}');
   if(tex.includes('\\zhnum*'))defs.push('\\makeatletter\n\\providecommand{\\zhnumber}[1]{\\ifcase#1\\or 一\\or 二\\or 三\\or 四\\or 五\\or 六\\or 七\\or 八\\or 九\\or 十\\or 十一\\or 十二\\fi}\n\\providecommand{\\zhnum}[1]{\\expandafter\\zhnumber\\csname c@#1\\endcsname}\n\\AddEnumerateCounter{\\zhnum}{\\zhnumber}{十二}\n\\makeatother');
@@ -4489,7 +4595,9 @@ function retypeset(){
 }
 const mjOk=()=>window.MathJax&&MathJax.startup&&MathJax.typesetPromise;
 /* 排一組節點，排完就請 MathJax 忘掉它們（不影響畫面），免得換掉的舊預覽一直佔記憶體。排到一半失敗時（例如字型檔沒下載到）把沒排完的清掉，才不會連累後面的算式 */
-const mjRun=els=>MathJax.startup.promise.then(mjFont).then(()=>els.reduce((p,e)=>p.then(()=>hydrateFigs(e)),Promise.resolve())).then(()=>MathJax.typesetPromise(els)).then(()=>{try{for(const m of MathJax.startup.document.math)if(m.typesetRoot&&m.typesetRoot.dataset){m.typesetRoot.dataset.tx=(m.display?'D':'I')+m.math;mjEm(m.typesetRoot);}}catch(e){}els.forEach(optFit);MathJax.typesetClear();}).catch(e=>{try{MathJax.typesetClear();}catch(x){}throw e;});
+const mbWrap=els=>{if(MJF.now!=='cm')return;for(const r of els){if(!r||!r.querySelectorAll)continue;const w=document.createTreeWalker(r,4),L=[];while(w.nextNode()){const n=w.currentNode;if(/\\\(|\\\[/.test(n.data)&&n.parentElement.closest('.pv-mb,.rtf.mb'))L.push(n);}
+  for(const n of L)n.data=n.data.replace(/\\\(([\s\S]*?)\\\)|\\\[([\s\S]*?)\\\]/g,(m,a,b)=>/^\\hdmb\{/.test(a??b)?m:a!==undefined?'\\(\\hdmb{'+a+'}\\)':'\\[\\hdmb{'+b+'}\\]');}};
+const mjRun=els=>MathJax.startup.promise.then(mjFont).then(()=>els.reduce((p,e)=>p.then(()=>hydrateFigs(e)),Promise.resolve())).then(()=>mbWrap(els)).then(()=>MathJax.typesetPromise(els)).then(()=>{try{for(const m of MathJax.startup.document.math)if(m.typesetRoot&&m.typesetRoot.dataset){const B=/^\\hdmb\{([\s\S]*)\}$/.exec(m.math);m.typesetRoot.dataset.tx=(m.display?'D':'I')+(B?B[1]:m.math);if(B)m.typesetRoot.dataset.mb='1';mjEm(m.typesetRoot);}}catch(e){}els.forEach(optFit);MathJax.typesetClear();}).catch(e=>{try{MathJax.typesetClear();}catch(x){}throw e;});
 function typeset(el){
   const rv=el.classList&&el.classList.contains('rtv');
   mjQ=mjQ.then(()=>{
@@ -4579,7 +4687,7 @@ function argHtml(s){
   }
   return s;
 }
-const PV_INL=[['textbf',x=>'<b>'+x+'</b>'],['textit',x=>'<i>'+x+'</i>'],['key',x=>'<span class="pv-key">'+x+'</span>'],['emph',x=>'<i>'+x+'</i>'],['underline',x=>'<u>'+x+'</u>'],['textrm',x=>'<span class="pv-rm">'+x+'</span>'],['textsf',x=>'<span class="pv-sf">'+x+'</span>'],['kaitext',x=>{kaiNeed();return '<span class="pv-kai">'+x+'</span>';}],['mingtext',x=>'<span class="pv-ming">'+x+'</span>'],['fbox',x=>'<span class="pv-fbox">'+x+'</span>'],['hlarge',x=>'<span class="pv-s1">'+x+'</span>'],['hLarge',x=>'<span class="pv-s2">'+x+'</span>'],['hsmall',x=>'<span class="pv-s0">'+x+'</span>'],['mbox',x=>x],
+const PV_INL=[['textbf',x=>'<b>'+x+'</b>'],['textbm',x=>'<b class="pv-mb">'+x+'</b>'],['keym',x=>'<span class="pv-key pv-mb">'+x+'</span>'],['textit',x=>'<i>'+x+'</i>'],['key',x=>'<span class="pv-key">'+x+'</span>'],['emph',x=>'<i>'+x+'</i>'],['underline',x=>'<u>'+x+'</u>'],['textrm',x=>'<span class="pv-rm">'+x+'</span>'],['textsf',x=>'<span class="pv-sf">'+x+'</span>'],['kaitext',x=>{kaiNeed();return '<span class="pv-kai">'+x+'</span>';}],['mingtext',x=>'<span class="pv-ming">'+x+'</span>'],['fbox',x=>'<span class="pv-fbox">'+x+'</span>'],['hlarge',x=>'<span class="pv-s1">'+x+'</span>'],['hLarge',x=>'<span class="pv-s2">'+x+'</span>'],['hsmall',x=>'<span class="pv-s0">'+x+'</span>'],['mbox',x=>x],
     ['sout',x=>'<s>'+x+'</s>'],['textsuperscript',x=>'<sup>'+x+'</sup>'],['textsubscript',x=>'<sub>'+x+'</sub>'],['acen',x=>'<span class="pv-al c">'+x+'</span>'],['aright',x=>'<span class="pv-al r">'+x+'</span>'],['ind',x=>'<span class="pv-al i">'+x+'</span>'],['indf',x=>'<span class="pv-al f">'+x+'</span>'],
     ...['section','subsection','subsubsection'].flatMap((n,i)=>[n+'*',n].map(k=>[k,x=>'<div class="pv-sec h'+(i+1)+(/\\centering/.test(x)?' c':'')+'">'+x+'</div>']))];
 /* 放大的文字、段落前後的間距 */
@@ -4630,7 +4738,7 @@ function inl(s){
 }
 /* nb：接在清單、表格、小區塊後面，中間沒有空一行 */
 /* 只剩格式、沒有字的內容（例如刪掉標題文字後的 \\acen{\\textbf{}}）：回傳 1＝PDF 會多一個空行，0＝不佔位置，-1＝有內容 */
-const NIL_LINE=/\\(?:textbf|textit|underline|fbox|key|mingtext|textcolor|textsuperscript|textsubscript|indf|inx)(?![a-zA-Z])/;
+const NIL_LINE=/\\(?:textbf|textbm|textit|underline|fbox|keym?|mingtext|textcolor|textsuperscript|textsubscript|indf|inx)(?![a-zA-Z])/;
 const nilOf=x=>/^\s*\\/.test(x)&&!rxEmpty(x.replace(/\{\s+\}/g,'{}')).trim()?(NIL_LINE.test(x)?1:0):-1;
 /* 夾在別的字中間的置中、靠右、縮排行也一樣處理 */
 function nilFix(x){
@@ -6279,16 +6387,18 @@ function texSrc(){
 let rtOn=true;try{rtOn=localStorage.getItem('handout-rt')!=='off'||!texOn;}catch(e){}
 /* 預覽跳轉仍需要的舊函式 */
 function rtSegs(v){return rxParse(v,0,v.length);}
-const RX_CLS={textbf:'tb',textit:'ti',underline:'fu',fbox:'fb',hlarge:'s1',hLarge:'s2',hsmall:'s0',key:'kw',textsf:'fsf',textrm:'frm',kaitext:'fkai',mingtext:'fming',sout:'fso',textsuperscript:'fsup',textsubscript:'fsub',acen:'ln lc',aright:'ln lr',ind:'ln li',indf:'ln lf'};
+const RX_CLS={textbf:'tb',textbm:'tb mb',keym:'kw mb',textit:'ti',underline:'fu',fbox:'fb',hlarge:'s1',hLarge:'s2',hsmall:'s0',key:'kw',textsf:'fsf',textrm:'frm',kaitext:'fkai',mingtext:'fming',sout:'fso',textsuperscript:'fsup',textsubscript:'fsub',acen:'ln lc',aright:'ln lr',ind:'ln li',indf:'ln lf'};
 const RX_SIZES=['hlarge','hLarge','hsmall'];
 /* \textcolor{顏色} 整段當成一個格式指令，裡面的文字照顏色顯示 */
-const RX_CMD='textbf|textit|underline|fbox|hlarge|hLarge|hsmall|key|textsf|textrm|kaitext|mingtext|sout|textsuperscript|textsubscript|acen|aright|ind|indf|inx(?:\\{-?[\\d.]+\\}){3}|bgc\\{[0-9A-Fa-f]{6}\\}|fsz\\{[\\d.]+\\}|textcolor(?:\\[[a-zA-Z]+\\])?\\{[^{}\\n]+\\}[ ]*';
+const RX_CMD='textbf|textbm|textit|underline|fbox|hlarge|hLarge|hsmall|key|keym|textsf|textrm|kaitext|mingtext|sout|textsuperscript|textsubscript|acen|aright|ind|indf|inx(?:\\{-?[\\d.]+\\}){3}|bgc\\{[0-9A-Fa-f]{6}\\}|fsz\\{[\\d.]+\\}|textcolor(?:\\[[a-zA-Z]+\\])?\\{[^{}\\n]+\\}[ ]*';
 const RX_FMT=new RegExp('\\\\('+RX_CMD+')\\{','y'),RX_NIL=new RegExp('\\\\(?:'+RX_CMD+')\\{\\}','g');
 const rxCls=cmd=>cmd==='kaitext'?(kaiNeed(),'fkai'):cmd.startsWith('textcolor')?'tcx':cmd.startsWith('bgc')?'fbg':cmd.startsWith('fsz')?'fsz':cmd.startsWith('inx')?'ln lx':RX_CLS[cmd];
 const inxCss=cmd=>{const m=/^inx\{(-?[\d.]+)\}\{(-?[\d.]+)\}\{(-?[\d.]+)\}/.exec(cmd);return m?'margin-left:'+m[1]+'em;text-indent:'+m[2]+'em;margin-right:'+m[3]+'em':'';};
 const rxStyle=cmd=>{if(cmd.startsWith('inx'))return inxCss(cmd);const c=rxColor(cmd),m=/^(bgc|fsz)\{([^}]*)\}/.exec(cmd);return c?'--tcx:'+c:!m?null:m[1]==='bgc'?'--bg:#'+m[2]:'font-size:'+(parseFloat(m[2])*15/12).toFixed(1)+'px';};
 /* 同一類的格式只留一種：換顏色是換掉舊的，不是疊上去 */
-const rxFam=c=>/^textcolor/.test(c)?'col':/^bgc/.test(c)?'bg':/^fsz/.test(c)||RX_SIZES.includes(c)?'size':/^(?:text(?:sf|rm)|kaitext|mingtext)$/.test(c)?'font':/^textsu[pb]/.test(c)?'sup':c;
+/* \textbm、\keym 就是粗體、重點，只是數學式也一起加粗 */
+const rxBase=c=>c==='textbm'?'textbf':c==='keym'?'key':c,rxHasM=x=>/\$|\\begin\{(?:align|gather|equation)/.test(x.replace(/\\\\|\\\$/g,''));
+const rxFam=c=>c==='textbm'||c==='keym'?rxBase(c):/^textcolor/.test(c)?'col':/^bgc/.test(c)?'bg':/^fsz/.test(c)||RX_SIZES.includes(c)?'size':/^(?:text(?:sf|rm)|kaitext|mingtext)$/.test(c)?'font':/^textsu[pb]/.test(c)?'sup':c;
 const rxColor=cmd=>{const m=/^textcolor(?:\[([a-zA-Z]+)\])?\{([^{}]+)\}/.exec(cmd);return m?xcHex(m[1],m[2]):'';};
 const RX_ATOM=/\\begin\{center\}\s*(?:\\renewcommand\{\\arraystretch\}\{[\d.]+\}\s*)?\\begin\{tabular\}[\s\S]*?\\end\{tabular\}\s*\\end\{center\}|\\begin\{tabular\}[\s\S]*?\\end\{tabular\}|\{\{fig:(\d+)\}\}|\{\{ref:\d+\}\}|\\begin\{(note|enumerate|itemize|center)\}(\[[^\]\n]*\])?|\\end\{(note|enumerate|itemize|center)\}|\\item(?![a-zA-Z])|\\\\(\[[^\]\n]*\])?/y;
 /* \begin{enumerate} 後面的 [選項]：大括號裡的 ] 不算結尾，選項也可以分成好幾行。回傳結尾 ] 的位置，沒有選項或沒寫完就是 -1 */
@@ -7184,7 +7294,9 @@ function rxList(ta,k){
 /* 套用格式：粗體、斜體、底線、加框、字級、顏色、清除。cmd 前面加 - 表示拿掉那一類 */
 function rxApply(ta,cmd){
   const v=ta.value;let s=ta.selectionStart,e=ta.selectionEnd;
-  const groups=rxGroups(v);
+  const groups=rxGroups(v);cmd=rxBase(cmd);
+  /* 選到的範圍有數學式時，粗體和重點改用連數學式一起加粗的指令，數學式的字型不變 */
+  const pick=x=>(cmd==='textbf'||cmd==='key')&&rxHasM(x)?{textbf:'textbm',key:'keym'}[cmd]:cmd,weak=(g,x)=>(g.cmd==='textbf'||g.cmd==='key')&&rxHasM(x);
   /* 選取端點落在格式指令中間時，拉到邊界 */
   for(let n=0;n<10;n++)for(const g of groups){
     if(s>g.o&&s<g.cs)s=g.cs;if(e>g.o&&e<g.cs)e=g.o;
@@ -7201,6 +7313,7 @@ function rxApply(ta,cmd){
     const G=groups.filter(g=>g.cs<=s&&e<=g.c)[0];const a=G?G.o:s,b=G?G.c+1:e,out=strip(v.slice(a,b),()=>true);done(out,a,b,a,a+out.length);return;
   }
   if(inMath){
+    if(rxHasM(sel)){rxNote('選取範圍只包含到公式的一半，請重新選取。');return;}
     const m={textbf:'\\mathbf',underline:'\\underline',fbox:'\\boxed'}[cmd];
     if(off)return;if(m)done(m+'{'+sel+'}',s,e,s+m.length+1,s+m.length+1+sel.length);else rxNote('數學式裡面不能用這個格式，請選取整段文字再套用。');
     return;
@@ -7208,9 +7321,10 @@ function rxApply(ta,cmd){
   if((sel.replace(/\\\\|\\\$/g,'').match(/\$/g)||[]).length%2){rxNote('選取範圍只包含到公式的一半，請重新選取。');return;}
   const G=groups.filter(g=>g.cs<=s&&e<=g.c&&same(g.cmd)).pop();
   const part=G&&sel&&(s>G.cs||e<G.c);
-  if(G&&(off||G.cmd===cmd||!part)){
+  const up=G&&!off&&rxBase(G.cmd)===cmd&&weak(G,sel);
+  if(G&&!(up&&part)&&(off||rxBase(G.cmd)===cmd||!part)){
     const inner=v.slice(G.cs,G.c);
-    if(!off&&G.cmd!==cmd){done('\\'+cmd+'{'+inner+'}',G.o,G.c+1,G.o+cmd.length+2,G.o+cmd.length+2+inner.length);return;}
+    if(!off&&(rxBase(G.cmd)!==cmd||up)){const c=pick(inner);done('\\'+c+'{'+inner+'}',G.o,G.c+1,G.o+c.length+2,G.o+c.length+2+inner.length);return;}
     /* 只選了一部分：把那一部分拿出來，前後保留原來的格式 */
     if(part&&!groups.some(g=>g.o>=G.cs&&g.cs<=s&&e<=g.c)){
       const w=x=>x?'\\'+G.cmd+'{'+x+'}':'',a=w(v.slice(G.cs,s));done(a+sel+w(v.slice(e,G.c)),G.o,G.c+1,G.o+a.length,G.o+a.length+sel.length);return;
@@ -7221,14 +7335,31 @@ function rxApply(ta,cmd){
   if(off){if(sel){const x=strip(sel,same);done(x,s,e,s,s+x.length);}return;}
   const open='\\'+cmd+'{';
   if(!sel){done(open+'}',s,e,s+open.length,s+open.length);return;}
-  /* 分行套用：格式指令不能跨段落，也不能包住清單標記 */
-  const body=strip(sel,same);
+  /* 選到的每一行都已經有這種格式：再按一次就全部取消 */
+  const all=rxGroups(sel).filter(g=>rxBase(g.cmd)===cmd);
+  if(all.length&&!all.some(g=>weak(g,sel.slice(g.cs,g.c)))){
+    let x='',at=0;for(const g of all)if(g.o>=at){x+=sel.slice(at,g.o);at=g.c+1;}x+=sel.slice(at);
+    if(!x.replace(/\\item(?![a-zA-Z])|\\(?:begin|end)\{\w+\*?\}(?:\[[^\n]*\])?|\\\\(?:\[[^\]\n]*\])?|\\(?:acen|aright|indf?|inx(?:\{-?[\d.]+\}){3})\{|[}\s\u200b]/g,'')){const y=strip(sel,same);done(y,s,e,s,s+y.length);return;}
+  }
+  /* 分行套用：格式指令不能跨段落，也不能包住清單標記。數學式裡面的換行不算；框線、底線、底色碰到整行算式時分開包 */
+  let body=strip(sel,same),skip=0;
+  for(const g of mathOf(rxParse(body,0,body.length)))body=body.slice(0,g.s)+body.slice(g.s,g.e).replace(/\n/g,'\u0017')+body.slice(g.e);
+  const box=/^(?:fbox$|underline$|bgc)/.test(cmd),wrap=x=>x.trim()?'\\'+pick(x)+'{'+x+'}':x;
+  const one=x=>{
+    if(!box)return wrap(x);
+    const D=rxParse(x,0,x.length).filter(isDisp);if(!D.length)return wrap(x);
+    let o='',at=0;const put=(a,b)=>{const m=/^(\s*)([\s\S]*?)(\s*)$/.exec(x.slice(a,b));o+=m[1]+wrap(m[2])+m[3];};
+    for(const g of D){put(at,g.s);const r=x.slice(g.s,g.e);if(/^\\begin\{(?:align|gather)\}/.test(r)){skip++;o+=r;}else o+=wrap(r);at=g.e;}
+    put(at,x.length);return o;
+  };
   const out=body.split('\n').map(line=>{
     const m=line.match(/^(\s*(?:\\item(?![a-zA-Z])\s*)?)([\s\S]*?)(\s*(?:\\\\)?\s*)$/);
-    return !m[2]||/^\\(begin|end)\{/.test(m[2])?line:m[1]+inLine(m[2],x=>open+x+'}')+m[3];
-  }).join('\n');
+    return !m[2]||/^\\(begin|end)\{(?!align|gather|equation)/.test(m[2])?line:m[1]+inLine(m[2],one)+m[3];
+  }).join('\n').replace(/\u0017/g,'\n');
   done(out,s,e,s,s+out.length);
+  if(skip)rxNote('每行都有編號的整行算式不能加框線、底線或底色，其他的已經套用。');
 }
+const mathOf=l=>l.flatMap(g=>g.t==='math'?[g]:g.t==='fmt'?mathOf(g.kids):[]);
 function rxNote(t){let n=document.getElementById('rxToast');if(!n){n=h('div',{id:'rxToast',role:'status'});document.body.append(n);}n.textContent=t;n.classList.add('on');clearTimeout(n._t);n._t=setTimeout(()=>n.classList.remove('on'),3200);}
 /* 工具列：常用的放外面，其餘按一下才打開。每個欄位都有一排，所以用同一份範本複製，按鈕的動作統一處理 */
 const RX_COL=['C00000','FF0000','E36C0A','B8860B','00803C','0070C0','002060','7030A0','595959'],RX_BGC=['FFF2A8','FFDFB8','FAD4E4','D9F2D0','CDE8FA','E2DAF6','E3E3E3'];
@@ -8196,8 +8327,8 @@ function initHoverLink(){
    .rtm＝一段原始內容（data-raw），.zw＝印不出來的記號，data-w＝只是版面外框，.deco＝編號、標題這類裝飾，不算內容 */
 let PE=null,pgPool=null,pgSkip=0;
 let pgOn=true;try{pgOn=localStorage.getItem('handout-pgtype')!=='off';}catch(e){}
-const PG_ST={textbf:'font-weight:700',textit:'font-style:italic',underline:'text-decoration:underline',sout:'text-decoration:line-through',textsuperscript:'vertical-align:super;font-size:smaller',textsubscript:'vertical-align:sub;font-size:smaller'};
-const PG_CL={key:'pv-key',textrm:'pv-rm',textsf:'pv-sf',kaitext:'pv-kai',mingtext:'pv-ming',fbox:'pv-fbox',hlarge:'pv-s1',hLarge:'pv-s2',hsmall:'pv-s0',acen:'pv-al c',aright:'pv-al r',ind:'pv-al i',indf:'pv-al f'};
+const PG_ST={textbf:'font-weight:700',textbm:'font-weight:700',textit:'font-style:italic',underline:'text-decoration:underline',sout:'text-decoration:line-through',textsuperscript:'vertical-align:super;font-size:smaller',textsubscript:'vertical-align:sub;font-size:smaller'};
+const PG_CL={key:'pv-key',keym:'pv-key pv-mb',textbm:'pv-mb',textrm:'pv-rm',textsf:'pv-sf',kaitext:'pv-kai',mingtext:'pv-ming',fbox:'pv-fbox',hlarge:'pv-s1',hLarge:'pv-s2',hsmall:'pv-s0',acen:'pv-al c',aright:'pv-al r',ind:'pv-al i',indf:'pv-al f'};
 const PG_SP={quad:'\u2003',qquad:'\u2003\u2003',ldots:'…',dots:'…',cdots:'⋯'};
 /* 不認得的指令、大括號：從 j 開始整段算一塊，傳回 {k,e} */
 function pgOdd(v,j,to){
@@ -8273,15 +8404,17 @@ function pgDraw(v,b,k,car){
   };
   const isT=n=>n&&n.nodeType===3&&n.data!=='';
   /* 游標要有地方停：格式、算式的前後補上看不見的字 */
+  const only=n=>{if(n.nodeType!==1||!n.classList.contains('rtf'))return false;const c=[...n.childNodes].filter(x=>!(x.nodeType===1&&x.classList.contains('zw')));return c.length===1&&c[0].nodeType===1&&(c[0].classList.contains('rtd')||only(c[0]));};
   const pads=el=>{
+    if(only(el)){el.classList.add('rfd');return;}
     const L=[...el.childNodes].filter(n=>!(n.nodeType===1&&n.classList.contains('zw')));
     if(!L.length){el.append(T(ZW));return;}
     L.forEach((n,i)=>{
-      if(n.nodeType!==1)return;const rtd=n.classList.contains('rtd'),blk=rtd||n.classList.contains('vsp')||n.classList.contains('skp')||n.classList.contains('pv-al');
+      if(n.nodeType!==1)return;const rtd=n.classList.contains('rtd')||n.classList.contains('rfd'),blk=rtd||n.classList.contains('vsp')||n.classList.contains('skp')||n.classList.contains('pv-al');
       if(n.dataset.w)return;
       if(blk){
         /* 整行算式的前面也要能放游標：前面是行內的東西就接在它後面，不然自成一行 */
-        const q=L[i-1];if(rtd&&!isT(q)){if(q&&!q.matches('.rtd,.vsp,.skp,.pv-al'))n.before(T(ZW));else{const s=aft();s.classList.add('bef');n.before(s);}}
+        const q=L[i-1];if(rtd&&!isT(q)){if(q&&!q.matches('.rtd,.rfd,.vsp,.skp,.pv-al'))n.before(T(ZW));else{const s=aft();s.classList.add('bef');n.before(s);}}
         if(i===L.length-1)n.after(aft());return;
       }
       if(!isT(L[i-1])&&(!i||L[i-1].nodeType===1))n.before(T(ZW));
@@ -8513,12 +8646,12 @@ function pgBuild(){
 /* 已經排好的算式留著重用，畫面才不會閃 */
 function pgTake(root,pool){
   const m=pool||new Map();
-  root.querySelectorAll('.rtm[data-g="m"]>mjx-container').forEach(c=>{const g=rxParse(c.parentNode.dataset.raw,0,c.parentNode.dataset.raw.length)[0];if(g&&g.t==='math')m.set((g.w>1?'D':'I')+g.body,c);});
-  root.querySelectorAll('mjx-container[data-tx]').forEach(c=>{if(!m.has(c.dataset.tx))m.set(c.dataset.tx,c);});
+  root.querySelectorAll('.rtm[data-g="m"]>mjx-container:not([data-mb])').forEach(c=>{const g=rxParse(c.parentNode.dataset.raw,0,c.parentNode.dataset.raw.length)[0];if(g&&g.t==='math')m.set((g.w>1?'D':'I')+g.body,c);});
+  root.querySelectorAll('mjx-container[data-tx]:not([data-mb])').forEach(c=>{if(!m.has(c.dataset.tx))m.set(c.dataset.tx,c);});
   return m;
 }
 function pgFill(root,pool){
-  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),L=[];while(w.nextNode())if(/\\\(|\\\[|\\begin\{/.test(w.currentNode.data))L.push(w.currentNode);
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),L=[];while(w.nextNode())if(/\\\(|\\\[|\\begin\{/.test(w.currentNode.data)&&!(MJF.now==='cm'&&w.currentNode.parentElement&&w.currentNode.parentElement.closest('.pv-mb')))L.push(w.currentNode);
   for(const n of L){
     const re=/\\\(([\s\S]*?)\\\)|\\\[([\s\S]*?)\\\]|\\begin\{(align\*?|equation\*?|gather\*?)\}[\s\S]*?\\end\{\3\}/g,s=n.data,out=[];let at=0;
     for(let m;(m=re.exec(s));){const c=pool.get(m[1]!==undefined?'I'+m[1]:'D'+(m[2]!==undefined?m[2]:m[0]));if(!c)continue;const x=c.cloneNode(true);out.push(s.slice(at,m.index),x);at=m.index+m[0].length;}
@@ -9820,7 +9953,7 @@ function palShut(){clearTimeout(palT);if(!palK)return;palK='';palPin=false;docum
 function fmtOn(){
   const on=new Set();if(!PE)return on;
   const T=tbFor(PE.ta),v=T.value,G=rxGroups(v);let a=T.selectionStart,z=T.selectionEnd;for(let g;a<z&&(g=G.find(g=>g.o===a&&g.c+1===z));){a=g.cs;z=g.c;}
-  for(const g of G)if(g.cs<=a&&a<=g.c&&z<=g.c)on.add('f:'+g.cmd.trim());
+  const mh=rxHasM(v.slice(a,z));for(const g of G)if(g.cs<=a&&a<=g.c&&z<=g.c&&!(mh&&/^(?:textbf|key)$/.test(g.cmd)))on.add('f:'+rxBase(g.cmd.trim()));
   if(T._cell){const el=T._cell.el,p=tbAt(el);if(p)on.add('l:'+{l:'left',c:'acen',r:'aright'}[tbEff(el._tb,...p)]);return on;}
   const it=lsAt(v,a);if(it)on.add('li:'+lsKind(it.l));else on.add('l:'+(lnAl(rxLines(v,a,a,true).list[0])||'left'));
   return on;
@@ -9870,7 +10003,7 @@ function selShow(){
   if(!SB){
     const b=(act,html,title)=>'<button type="button" class="fbtn" data-act="'+act+'" title="'+title+'">'+html+'</button>',m=(k,html,title)=>'<button type="button" class="fbtn" data-menu="'+k+'" aria-haspopup="true" aria-expanded="false" title="'+title+'">'+html+' ▾</button>';
     SB=h('div',{id:'selBar',class:'fbar',role:'toolbar','aria-label':'選取文字的工具',hidden:true});
-    SB.innerHTML=b('f:key','<span class="kwb">重點</span>','重點：粗體加重點色')+b('f:textbf','<b>粗</b>','粗體（Ctrl/⌘＋B）')+b('f:underline','<u>底線</u>','底線（Ctrl/⌘＋U）')+m('col','<span class="fcol">A</span>','文字顏色')+m('bg','<span class="fbgs">A</span>','底色（螢光筆）')
+    SB.innerHTML=b('f:key','<span class="kwb">重點</span>','重點：粗體加重點色')+b('f:textbf','<b>粗</b>','粗體（Ctrl/⌘＋B）')+b('f:underline','<u>底線</u>','底線（Ctrl/⌘＋U）')+b('f:fbox','<span style="border:1px solid;padding:0 3px;line-height:1.3">框</span>','加框')+m('col','<span class="fcol">A</span>','文字顏色')+m('bg','<span class="fbgs">A</span>','底色（螢光筆）')
       +m('font','字型','明體、楷體、黑體')+m('size','字級','字的大小')+m('list','清單','編號和項目符號：從選到的第一行開始')+'<span class="fsep"></span>'+b('pg:mathend','∑ 算式','在選到的字後面插入算式')+b('f:clear','清除格式','清除選取文字的格式');
     SB.addEventListener('mousedown',e=>e.preventDefault());document.body.append(SB);
   }
@@ -12256,7 +12389,7 @@ function boxCss(){
     const c=getColors(state.cfg.theme),d=BG_KINDS[k],bg=now.m==='white'?'FFFFFF':now.m==='mix'?tint(c[d[1]],now.mix):now.color,bad=[];
     if(ratio('000000',bg)<10)bad.push('內文');
     if((k==='solution'||k==='note'||k==='psol'||boxSet(k).title==='plain')&&ratio(c[d[1]],bg)<4.5)bad.push('標題');
-    if(state.blocks.some(b=>/\\key\{/.test([b.body,b.sol,b.psol,b.ans].join(' ')))&&ratio(keyHex(),bg)<4.5)bad.push('「重點」文字');
+    if(state.blocks.some(b=>/\\keym?\{/.test([b.body,b.sol,b.psol,b.ans].join(' ')))&&ratio(keyHex(),bg)<4.5)bad.push('「重點」文字');
     return bad.length?'⚠ '+bad.join('、')+'和底色太接近，印出來可能不好讀。請把底色調淡，或換深一點的字色。':'';
   };
   function drawBg(){
@@ -13339,13 +13472,15 @@ document.addEventListener('DOMContentLoaded',()=>{HIST.reset();AUTO.start();file
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2027-01-01 17:44:36';
-const HANDOUT_REV='154';
+const HANDOUT_BUILD='2027-01-02 07:13:51';
+const HANDOUT_REV='155';
 /* 使用手冊：HELP_ON 改成 true，上方就會出現「使用教學」；false 時完全不出現（手冊還沒放上網站） */
 const HELP_ON=false,HELP_PAGE='https://math-epi.github.io/handout/manual.html';
 const HELP_URL=HELP_ON?HELP_PAGE:'';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '選取數學式，或數學式和文字一起選，粗體、重點、顏色、框線、底線、底色都會套用到數學式，整行算式也可以；數學式維持數學字型，PDF 也一樣。再按一次就取消。',
+  '數學式裡面只有一部分上色時，PDF 也照樣上色。',
   '「文字讓位」的圖可以拖過小區塊和區塊的框線，左右可以拖到紙邊，文字照樣避開，PDF 也一樣。圖整張拖過小區塊的上、下框線，才會離開小區塊。',
   '拖圖時的深色提示移到寬度標示的下面，不再蓋住。',
   '在版面上把段落右側的縮排拉到底、旁邊又有圖時，會提示右邊是圖的位置，以及怎麼調整圖讓文字變寬。',
