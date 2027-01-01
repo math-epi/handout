@@ -601,6 +601,7 @@ body.rt-raw .rtv{display:none}
 .pgv .aft{line-height:8px;height:8px;margin-top:-8px;position:relative}
 /* 兩塊之間放游標的那一格不佔位置，前後兩塊的間距才會和顯示時一樣併在一起 */
 .pgv :is(.pv-item,.fgw,.ptbl,.pv-figrow,.zw)+.aft:not(.bef,.ln>*):has(~ :not(.zw,.aft,.pvs)){position:absolute;min-width:14em}
+.pgv .pv-item:has(~ .pv-item)>.ct>:is(.pv-note+.aft,.pv-note+.zw+.aft,.pv-note+.zw+.zw+.aft):last-child{position:absolute;min-width:14em;margin-top:0}
 .pgv .aft.bef{position:absolute;margin-top:0!important;min-width:1px;height:auto;line-height:1.5;transform:translateY(calc(-100% + 6px));background:#fffd;border-radius:3px;z-index:2}.pgv .aft.bef.on::before{top:100%}
 .pgv .aft.on::before{content:'';position:absolute;left:0;top:50%;width:100%;min-width:9em;border-top:1.5px dashed #7CCBF0;pointer-events:none}
 .pgv p:has(>.ln:last-child>.aft:last-child){margin-bottom:0}
@@ -1964,12 +1965,63 @@ function gapFit(root){
     for(const [e,x] of X)if(x<2)e.classList.remove('gpx');
   }catch(e){console.error(e);}
 }
+/* 小區塊的上一個（d=-1）或下一個（d=1）東西；item：要走出所在的清單項目。def 是 PDF 預設的間距（點） */
+const NG_SKIP='.zw,.aft,.lab,.ttl,.deco,.wra,.wrb,.wrfs,textarea',NG_MAX=80;
+function ngNb(el,d){
+  let q=el,it=null,wr=null;
+  for(;;){
+    let n=q;do n=d<0?n.previousElementSibling:n.nextElementSibling;while(n&&(n.matches(NG_SKIP)||!n.offsetHeight&&!n.matches('.pv-item')));
+    if(n){q=n;break;}
+    const p=q.parentElement;if(d<0&&!wr&&p&&p.matches('.pv-wrap')){q=wr=p;continue;}if(d<0||!p||!p.matches('.ct')||!p.parentElement.matches('.pv-item'))return null;q=it=p.parentElement;
+  }
+  return {q,it,wr};
+}
+/* [PDF 預設的間距, 版面預設時比 PDF 多幾點]，都是實際編譯量出來的 */
+function ngDef(el,d,nb){
+  const q=nb.q;if(nb.wr){const D=ngDef(el,d,{q});return [4,D[0]+D[1]-4];}/* 文字讓位的圖從這個小區塊開始：PDF 照一般行距接著排 */
+  if(q.matches('.pv-note'))return [10,.6];
+  if(d<0){
+    if(q.matches('.pv-sec'))return [8,1.9];
+    if(q.matches('.pv-item'))return [13,1.7];
+    if(q.matches('.pv-center,.ptbl')||q.querySelector(':scope>.pv-center'))return q.querySelector('table')||q.matches('.ptbl')?[13,-4.1]:[13,-1.8];
+    if(q.matches('.pv-fig,.fgw,.pv-figrow'))return [10,11.8];
+    if(q.matches('.pv-opts,.pv-side'))return [10,0];
+    const m=[...q.querySelectorAll('mjx-container[display="true"]')].pop();
+    if(m){const r=document.createRange();r.setStartAfter(m);r.setEndAfter(q);if(!r.toString().replace(ZWR,'').trim())return /\\begin\{(?:align|gather)/.test((m.closest('[data-raw]')||{dataset:{}}).dataset.raw||m.dataset.tx||'')?[12,-1.2]:[6.5,2.9];}
+    return [10,.8];
+  }
+  if(q.matches('.pv-sec'))return [q.matches('.h1')?22:q.matches('.h2')?17.5:15,9];
+  if(q.matches('.pv-item')){if(nb.it&&q.parentElement===nb.it.parentElement&&!q.classList.contains('i1')){const x=/--is:calc\(var\(--pt\)\*([\d.]+)\)/.exec(q.getAttribute('style')||'');return [Math.max(10,(x?+x[1]:lsIs0())+5),.8];}return [13,-.4];}
+  if(nb.it)return [13,8.2];
+  if(q.matches('.pv-center,.ptbl')||q.querySelector(':scope>.pv-center'))return q.querySelector('table')||q.matches('.ptbl')?[13,-.4]:[13,.9];
+  if(q.matches('.pv-fig,.fgw,.pv-figrow'))return [13,-1];
+  return [10,q.closest('.ct')?1.4:.2];
+}
+/* 調過間距的小區塊：在版面原本的距離上加減，和 PDF 一樣。前一個小區塊設了「下」，這一個的「上」就不算 */
+function ngFit(root){
+  for(const e of root.querySelectorAll('[data-ngm]')){e.style.marginTop=e.style.marginBottom='';delete e.dataset.ngm;}
+  const L=[...root.querySelectorAll('.pv-note[data-na],.pv-note[data-nb]')].filter(e=>!e.closest('.deco'));if(!L.length)return;
+  const paper=root.closest('.pv-paper'),cm=parseFloat(getComputedStyle(paper||root).getPropertyValue('--cm'))||34.4,pt=cm*.035146,J=[];
+  for(const e of L)for(const d of [-1,1]){
+    const v=d<0?e.dataset.na:e.dataset.nb;if(v===undefined)continue;const nb=ngNb(e,d);if(!nb)continue;
+    if(d<0&&nb.q.matches('.pv-note')&&nb.q.dataset.nb!==undefined)continue;
+    const [u,w]=d<0?[nb.q,nb.wr||e]:[nb.it||e,nb.q],a=parseFloat(getComputedStyle(u).marginBottom)||0,b=parseFloat(getComputedStyle(w).marginTop)||0;
+    const D=ngDef(e,d,nb);J.push([u,w,Math.max(a,b,0)+Math.min(a,b,0),(+v-D[0]-D[1])*pt,(nb.wr?e:w).getBoundingClientRect().top-u.getBoundingClientRect().bottom,!nb.wr&&!!w.closest('.pv-wrap'),nb.wr?e:w]);
+  }
+  const z=paper?paper.getBoundingClientRect().width/paper.offsetWidth||1:1;
+  for(const [u,w,m,x,g,wr,y] of J){
+    u.style.marginBottom='0px';w.style.marginTop=(m+x).toFixed(2)+'px';u.dataset.ngm=w.dataset.ngm='';
+    /* 裡面的邊距會一起算進來，所以照實際的位置再修一次 */
+    for(let i=0,t=m+x;i<4&&!wr;i++){const k=x-(y.getBoundingClientRect().top-u.getBoundingClientRect().bottom-g)/z;if(Math.abs(k)<.2)break;t+=k;w.style.marginTop=t.toFixed(2)+'px';}
+  }
+}
 function optFit(root){
   if(!root.querySelectorAll)return;
   gapFit(root);
   dispFit(root);
   try{lnFit(root);}catch(e){console.error(e);}
   try{tabFit(root);}catch(e){console.error(e);}
+  try{ngFit(root);}catch(e){console.error(e);}
   wrAll(root);try{labFig(root);}catch(e){console.error(e);}
   for(const el of [...(root.matches('.pv-opts')?[root]:[]),...root.querySelectorAll('.pv-opts')]){
     const m=el.dataset.m,O=[...el.children],W=el.clientWidth;if(!W||!O.length)continue;
@@ -2484,6 +2536,30 @@ function tallTex(t){
   }
   return t.replace(/\\begin\{note\}(\[(?:[^\[\]{}]|\{[^{}]*\})*\])?([\s\S]*?)\\end\{note\}/g,(m,o,x)=>noteLong(x)&&tallBal(x)?'\\hdtallnote{'+(o||'')+'}{'+(o?o.slice(1,-1):'\\labNote{}')+'}{'+x+'}':m);
 }
+/* 小區塊自己的上下間距（點）：記在標題後面 \begin{note}[標題\ngap{上}{下}]，沒調過的那一邊留空。輸出時換成小區塊前後的 \ngap{間距} */
+const ngOf=o=>{const m=/\\ngap\{([\d.]*)\}\{([\d.]*)\}\s*$/.exec(o);return m?{t:o.slice(0,m.index),a:m[1],b:m[2],on:true}:{t:o,a:'',b:''};};
+const ngTitle=o=>{const g=ngOf(o);return g.on&&!g.t.trim()?L('note'):g.t;};
+const ngAttr=o=>{const g=ngOf(o);return (g.a!==''?' data-na="'+g.a+'"':'')+(g.b!==''?' data-nb="'+g.b+'"':'');};
+const NGAP_TEX=String.raw`\makeatletter
+\providecommand{\ngap}[1]{\par\ifdim\lastskip=1000pt\else\ifdim\lastskip=\z@\else\vskip-\lastskip\fi
+  \vskip\dimexpr#1pt-\parskip-1000pt\relax\vskip1000pt\relax\fi}% 最後的 1000pt 讓後面的 \addvspace 不再另外加
+\providecommand{\ngapw}[1]{\par\vskip\dimexpr#1pt-\parskip-\lineskip\relax}% 文字讓位的圖從這個小區塊開始時用
+\makeatother`;
+/* 前面或後面沒有東西的那一邊不用加 */
+function ngTex(t){
+  for(let m;m=/\u0016([\d.]*),([\d.]*)\u0016/.exec(t);){
+    const s=m.index,x=s+m[0].length;let e=x;
+    if(t.startsWith('\\hdtallnote{',x)){e=x+11;for(let i=0;i<3&&e>0;i++)e=rxBrace(t,e)+1;}
+    else{let d=0;const re=/\\(begin|end)\{note\}/g;re.lastIndex=x;for(let q;q=re.exec(t);){d+=q[1]==='begin'?1:-1;if(!d){e=re.lastIndex;break;}}}
+    if(e<=x)e=t.length;
+    const p=t.slice(0,s).replace(/(?:\s|\\wfat\{\d+\})+$/,''),q=t.slice(e).replace(/^(?:\s|\\end\{\w+\*?\})+/,'');
+    const A=p=>p&&!/(?:\{%?|\\item(?:\[[^\]\n]*\])?|\\begin\{\w+\}(?:\[[^\n]*\])?)$/.test(p),a=m[1]!==''&&A(p),b=m[2]!==''&&q&&q[0]!=='}';
+    /* 文字讓位的圖剛好從這個小區塊開始：距離加在 \\figwrap 前面 */
+    if(m[1]!==''&&!a&&/\}\{%?$/.test(p)){const f=p.lastIndexOf('\\figwrap{'),g=f<0?-1:rxBrace(p,f+8);if(g>0&&/^\}\{%?$/.test(p.slice(g))&&A(p.slice(0,f).trimEnd())){t=t.slice(0,f)+'\\ngapw{'+m[1]+'}'+t.slice(f,s)+t.slice(x,e)+(b?'\\ngap{'+m[2]+'}':'')+t.slice(e);continue;}}
+    t=t.slice(0,s)+(a?'\\ngap{'+m[1]+'}':'')+t.slice(x,e)+(b?'\\ngap{'+m[2]+'}':'')+t.slice(e);
+  }
+  return t;
+}
 /* 小區塊可能超過一頁：字很多、行數很多，或有圖而且內容不短 */
 const noteLong=x=>x.length>700||tallRows(x)+(x.match(/\n[ \t]*\n|\\item(?![a-zA-Z])/g)||[]).length*2+(x.match(/\\includegraphics|\\begin\{tikzpicture\}/g)||[]).length*8>=tallN*2;
 /* 送去編譯時在每個區塊前面加一行註解「% [區塊 12]」，編譯頁靠它記下位置；其他輸出不加 */
@@ -2507,8 +2583,8 @@ function blocksTex(){
   };
   for(const b of B){
     /* 掛載題庫來的題目：太寬的表格自動縮到版面寬度 */
-    const nt=t=>t.replace(/(\\begin\{note\}\[)([^\]\n]*)\]/g,(m,a,x)=>a+escLine(x)+']'),fit=t0=>{const t=nt(t0);return b.bank?t.replace(/\\begin\{tabular\}[\s\S]*?\\end\{tabular\}/g,m=>'\\fitwidth{'+m+'}'):t;};
-    const X=(t,k)=>wrapFmt(b,k,hdTex(tallTex(fit(expandFigs(tidyLines(pushDown(layFigs(b,k,layOpts(b,k,t)))),b,used,warns))),used));
+    const nt=t=>t.replace(/(\\begin\{note\}\[)([^\]\n]*)\]/g,(m,a,x)=>{const g=ngOf(x);return (g.a!==''||g.b!==''?'\u0016'+g.a+','+g.b+'\u0016':'')+(g.on&&!g.t.trim()?a.slice(0,-1):a+escLine(g.t)+']');}),fit=t0=>{const t=nt(t0);return b.bank?t.replace(/\\begin\{tabular\}[\s\S]*?\\end\{tabular\}/g,m=>'\\fitwidth{'+m+'}'):t;};
+    const X=(t,k)=>wrapFmt(b,k,ngTex(hdTex(tallTex(fit(expandFigs(tidyLines(pushDown(layFigs(b,k,layOpts(b,k,t)))),b,used,warns))),used)));
     const below=ansBelow(b);
     const nb=t=>Number(blankH(b))>0&&FILL&&FILL.adj.has(b.id)?'\\setlength{\\blankset}{'+blankH(b)+'cm}\\filladjtrue\n'+nb1(t)+'\n\\filladjfalse\\setlength{\\blankset}{0cm}':Number(blankH(b))>0?'\\setlength{\\blankset}{'+blankH(b)+'cm}\n'+nb1(t)+'\n\\setlength{\\blankset}{0cm}':nb1(t);
     const nb1=t=>noBlank(b)?'\\noblanktrue\n'+t+'\n\\noblankfalse':below?'\\ansbelowtrue\n'+t+'\n\\ansbelowfalse':t;
@@ -2562,6 +2638,7 @@ function blocksTex(){
   if(tex.includes('\\choices{'))defs.push('% 選擇題的選項：\\choices{排法}{\\choice{(A)}{…}…}，排法 a 自動、1 一行、2 兩欄、v 一項一行\n'+OPTS_TEX);
   if(tex.includes('\\figwrap{'))defs.push('% \\figwrap{\\wffig{離左邊}{往下}{文字走哪邊}{圖}…}{文字}：圖放在指定的位置，文字避開\n'+WRAP_TEX);
   if(/\\hdtall(?:tab|note)?\{/.test(tex))defs.push('% 比一頁還長的算式、表格、小區塊從行與行之間換頁；放得進一頁的照原來的方式排\n'+TALL_TEX);
+  if(/\\ngap\{[\d.]+\}/.test(tex))defs.push('% \\ngap{點數}：小區塊和上面、下面內容的距離\n'+NGAP_TEX);
   if(tex.includes('\\headroom{'))defs.push('% 標題不單獨留在頁尾\n'+HEADROOM_TEX);
   if(tex.includes('\\begin{pgkeep}'))defs.push('% 和下一個區塊放在同一頁\n'+PGKEEP_TEX);
   if(tex.includes('\\holdhead{'))defs.push('\\providecommand{\\holdhead}[1]{#1}');
@@ -4386,7 +4463,7 @@ const pvIO=('IntersectionObserver' in window)?new IntersectionObserver(es=>{es.f
 const pvEl=n=>n.nodeType===1;
 function pvPart(html){
   const t=document.createElement('template');t.innerHTML=html;if(pgPool)pgFill(t.content,pgPool);
-  const nodes=[...t.content.childNodes],p={html,nodes,near:new Set(),bad:0,todo:/\\\(|\\\[|\\begin\{|data-fig=|pv-opts/.test(html)};
+  const nodes=[...t.content.childNodes],p={html,nodes,near:new Set(),bad:0,todo:/\\\(|\\\[|\\begin\{|data-fig=|data-n[ab]=|pv-opts/.test(html)};
   nodes.filter(pvEl).forEach(n=>{n._part=p;});
   return p;
 }
@@ -4624,9 +4701,9 @@ function envHtml(name,inner){
   }
   if(name==='tabular')return tabHtml(inner);
   if(name==='note'){
-    let title=L('note');const m=optHead(inner);
-    if(m){title=m[1];inner=inner.slice(m[0].length);}
-    return '<div class="pv-note"><b class="ttl">★ '+inl(title)+'：</b>'+renderBody(inner)+'</div>';
+    let title=L('note'),at='';const m=optHead(inner);
+    if(m){title=ngTitle(m[1]);at=ngAttr(m[1]);inner=inner.slice(m[0].length);}
+    return '<div class="pv-note"'+at+'><b class="ttl">★ '+inl(title)+'：</b>'+renderBody(inner)+'</div>';
   }
   if(name==='center')return '<div class="pv-center">'+renderBody(inner)+'</div>';
   let spec=null;const mo=optHead(inner);
@@ -6857,7 +6934,7 @@ function rxAtom(g){
   if(raw.includes('\\end{tabular}')&&/^\\begin\{(?:center|tabular)\}/.test(raw)){const el=mk('tbl');tbMount(el);return el;}
   if(raw.startsWith('{{ref:'))return mk('figc refc','↪ '+refText(raw.slice(6,-2)));
   if(a[1]){const f=findFig(a[1]);const src=f&&(f.kind==='image'?(/^data:image/.test(f.data)?figSrc(f):''):(mfView(f).svg?svgUrl(mfView(f).svg):''));return mk('figc',src?h('img',{src,alt:''}):'▣ ',' 圖 '+a[1]+(!f?'（找不到）':f.pair?'・並排':f.side==='l'?'・文字左邊':f.side?'・文字右邊':''));}
-  if(a[2]){const t=(a[3]||'').slice(1,-1);return mk('blockish '+(a[2]==='note'?'nb':''),a[2]==='note'?'┌ ★ 小區塊：'+(t?/[$\\]/.test(t)?plainTitle(t,40):t:L('note')):a[2]==='center'?'┌ 置中':a[2]==='enumerate'?'┌ 步驟／編號清單':'┌ 項目清單');}
+  if(a[2]){const t=a[2]==='note'?ngOf((a[3]||'').slice(1,-1)).t:(a[3]||'').slice(1,-1);return mk('blockish '+(a[2]==='note'?'nb':''),a[2]==='note'?'┌ ★ 小區塊：'+(t?/[$\\]/.test(t)?plainTitle(t,40):t:L('note')):a[2]==='center'?'┌ 置中':a[2]==='enumerate'?'┌ 步驟／編號清單':'┌ 項目清單');}
   if(a[4])return mk('blockish '+(a[4]==='note'?'nb':''),a[4]==='note'?'└ 小區塊結束':'└ 結束');
   if(raw==='\\item')return mk('item','●');
   return mk('br','↵');
@@ -8317,7 +8394,7 @@ if(sk){const l=pvLen(VSKIP[sk[1]]+'pt');if((!LN||!seen)&&put.vs&&(!P||!P.querySe
       if(raw.includes('\\end{tabular}')){caretLn(s);blk(vis('div','ptbl',raw,'m',/\\centering/.test(v)?plain(raw).replace('pv-tbl lf','pv-tbl'):plain(raw)));continue;}
       if(a[2]){
         caretLn(s);endP();hid(raw,'begin');const n=a[2],In=v.slice(e,findEnd(v,n,e));
-        if(n==='note'){const d=wrap('div','pv-note'),o=a[3]?a[3].slice(1,-1):L('note');d.append(deco('b','ttl','★ '+lineHtml(o)+'：'));flow().append(d);push({flow:d,n});}
+        if(n==='note'){const d=wrap('div','pv-note'),o0=a[3]?a[3].slice(1,-1):L('note'),o=ngTitle(o0),g=ngOf(o0);if(g.a!=='')d.dataset.na=g.a;if(g.b!=='')d.dataset.nb=g.b;d.append(deco('b','ttl','★ '+lineHtml(o)+'：'));flow().append(d);push({flow:d,n});}
         else if(n==='center'){const d=wrap('div','pv-center');flow().append(d);push({flow:d,n});}
         else push({flow:flow(),n,labs:listLabs(n,a[3]?optLabel(a[3].slice(1,-1)):'',splitItems(In).length,a[3]?a[3].slice(1,-1):''),i:0});
         afterBlk=false;continue;
@@ -9500,7 +9577,7 @@ const indHide=()=>{if(IND&&indKey!=='-'){IND.replaceChildren();indKey='-';}};
 function indDraw(){
   if(!IND||indBusy)return;const H=pgHR(),o=!PL2&&document.activeElement===(PE&&PE.rv)?pgCur():IND.contains(document.activeElement)?pgCur():null;
   if(!o||o.bt<H.top||o.t>H.bottom){indHide();return;}
-  const gp=o.li?[lsGap(o,0),lsGap(o,1)].filter(Boolean):[],key=[o.a,o.b,o.c,o.t,o.bt,o.li,H.top,H.bottom,H.left,gapOn(),...gp.flatMap(g=>[g.t,g.b])].map(v=>typeof v==='number'?v.toFixed(1):v).join();if(key===indKey)return;indKey=key;
+  const gp=o.li?[lsGap(o,0),lsGap(o,1)].filter(Boolean):[],np=[gapAt('n0'),gapAt('n1')].filter(Boolean),key=[o.a,o.b,o.c,o.t,o.bt,o.li,H.top,H.bottom,H.left,gapOn(),...[...gp,...np].flatMap(g=>[g.k,g.t,g.b])].map(v=>typeof v==='number'?v.toFixed(1):v).join();if(key===indKey)return;indKey=key;
   const big=matchMedia('(pointer:coarse)').matches,gut=big?34:22,out=big?22:8,N=indName(o),L=[],top=Math.max(o.t,H.top),bt=Math.min(o.bt,H.bottom),lh=Math.min(o.lh,o.bt-o.t),one=o.bt-o.t<lh*1.6,mid=o.t+lh/2,vis=y=>y>H.top+4&&y<H.bottom-4;
   const sg=(x,y0,y1)=>{y0=Math.max(y0,H.top);y1=Math.min(y1,H.bottom);if(y1>y0)L.push(h('div',{class:'sgm',style:`left:${x}px;top:${y0}px;height:${y1-y0}px`}));};
   const hd=(k,x,y,l,t,r,b)=>{if(!vis(y))return;const e=h('button',{type:'button',class:'ih '+k+(o.li?' sm':''),'data-k':k,title:N[k]+'：左右拖曳，連按兩下恢復預設','aria-label':N[k]+'縮排，按左右鍵移動',style:`left:${l}px;top:${t}px;width:${r-l}px;height:${b-t}px;--x:${x-l}px;--y:${y-t}px`},h('i',{}),h('span',{},'↔ '+N[k]));L.push(e);};
@@ -9509,6 +9586,8 @@ function indDraw(){
     for(const g of gp){const y=(g.t+g.b)/2,x=(A+B)/2,w=big?22:12,r=Math.max((g.b-g.t)/2,big?14:5),n=lsIs(o.l.o);if(!vis(y))continue;
       L.push(h('button',{type:'button',class:'ih g'+(g.k===gapOn()?' on':''),'data-k':g.k,title:'項目間距：上下拖曳，只改這一份清單；點一下後可按 ↑↓ 微調，連按兩下照講義設定','aria-label':'這一份清單的項目間距，按上下鍵調整',style:`left:${x-w}px;top:${y-r}px;width:${2*w}px;height:${2*r}px;--x:${w}px;--y:${r}px`},h('i',{}),h('span',{},'↕ 項目間距 '+isTip(n))));}}
   else{const cut=one?mid:o.t+lh,C=o.c+5,cy=(top+bt)/2,ch=Math.max((bt-top)/2,16);sg(A,o.t,cut-1.5);sg(B,cut+1.5,o.bt);sg(C,o.t,o.bt);hd('a',A,o.t,A-gut,o.t-out,A+5,mid);hd('b',B,o.bt,B-gut,Math.max(mid,o.bt-lh),B+5,o.bt+out);hd('c',C,cy,C-5,cy-ch,C+gut,cy+ch);}
+  for(const g of np){const y=(g.t+g.b)/2,w=big?22:12,r=Math.max((g.b-g.t)/2,big?14:5);if(!vis(y))continue;
+    L.push(h('button',{type:'button',class:'ih g'+(g.k===gapOn()?' on':''),'data-k':g.k,title:g.name+'：上下拖曳，只改這一個小區塊；點一下後可按 ↑↓ 微調，連按兩下恢復預設','aria-label':'這一個小區塊的'+g.name+'，按上下鍵調整',style:`left:${g.x-w}px;top:${y-r}px;width:${2*w}px;height:${2*r}px;--x:${w}px;--y:${r}px`},h('i',{}),h('span',{},'↕ '+g.name+' '+g.tip(g.n))));}
   IND.classList.toggle('new',indNew);IND.replaceChildren(...L);
 }
 /* ---------- 清單的項目間距：拖兩項之間的橫把手，只改這一份清單 ---------- */
@@ -9520,30 +9599,59 @@ function lsGap(o,d){
   return i<0?null:{k:'g'+d,i:d?i:i-1,t:u.getBoundingClientRect().bottom,b:w.getBoundingClientRect().top};
 }
 function gapPut(o,S,n){const v=lsIsPut(S.v,o.l,n),d=v.length-S.v.length;return {v,a:S.a+(S.a>o.l.s?d:0),z:S.z+(S.z>o.l.s?d:0)};}
+/* 小區塊的上下間距：游標在哪一個小區塊裡 */
+function ngList(v){const L=[],re=/\\begin\{note\}/g;for(let m;m=re.exec(v);){const s=re.lastIndex,e=v[s]==='['?optEnd(v,s):-1;L.push(e<0?{s,e:s,o:'',no:true}:{s,e:e+1,o:v.slice(s+1,e)});}return L;}
+function ngCur(){
+  if(!PE||PE.ta._rich.comp)return null;const s=getSelection();if(!s.rangeCount||!PE.rv.contains(s.anchorNode))return null;
+  const n=s.anchorNode.nodeType===3?s.anchorNode.parentNode:s.anchorNode,el=n.closest('.pv-note');if(!el||!PE.rv.contains(el))return null;
+  const A=[...PE.rv.querySelectorAll('.pv-note')];return ngList(PE.ta.value).length===A.length?{el,i:A.indexOf(el),A}:null;
+}
+/* 上面緊接著另一個小區塊時，中間只有一個間距，記在上面那一個 */
+function ngPut(S,i,d,n,up){
+  let {v,a,z}=S;const set=(i,k,x)=>{
+    const q=ngList(v)[i],g=ngOf(q.o);g[k]=x===null?'':em2(x);const t=g.a===''&&g.b===''?(q.no||g.on&&!g.t?'':'['+g.t+']'):'['+g.t+'\\ngap{'+g.a+'}{'+g.b+'}]',D=t.length-(q.e-q.s);
+    v=v.slice(0,q.s)+t+v.slice(q.e);if(a>=q.e)a+=D;if(z>=q.e)z+=D;
+  };
+  if(d<0&&up>=0){set(i,'a',null);set(up,'b',n);}else set(i,d<0?'a':'b',n);
+  return {v,a,z};
+}
+/* 一個間距把手現在的位置、數值，和怎麼改。k：g0、g1 清單的項目間距；n0、n1 小區塊的上、下 */
+function gapAt(k){
+  const z=rvBox(PE.rv).width/PE.rv.offsetWidth||1;
+  if(k[0]==='g'){
+    const o=pgCur(),g=o&&o.li&&lsGap(o,+k[1]);if(!g)return null;const px=o.em/bodyPt();
+    return Object.assign(g,{x:(o.a+o.b)/2-4,n:lsIs(o.l.o),def:lsIs0(),snap:true,max:40,px:px*(g.i+1),name:'項目間距',tip:isTip,put:(S,n)=>gapPut(o,S,n),ok:'這一份清單的項目間距已照講義設定。'});
+  }
+  const c=ngCur();if(!c)return null;const d=k==='n0'?-1:1,nb=ngNb(c.el,d);if(!nb)return null;
+  const cm=parseFloat(getComputedStyle(c.el).getPropertyValue('--cm'))||34.4,up=d<0&&nb.q.matches('.pv-note')?c.A.indexOf(nb.q):-1,D=ngDef(c.el,d,nb),def=Math.round(Math.abs(D[1])>2?D[0]+D[1]:D[0]),snap=Math.abs(D[1])<=2;/* 版面的預設位置和 PDF 差比較多的幾種：從版面看到的位置開始拉 */
+  const x=up>=0&&nb.q.dataset.nb!==undefined?nb.q.dataset.nb:d<0?c.el.dataset.na:c.el.dataset.nb,r=c.el.getBoundingClientRect(),q=nb.q.getBoundingClientRect(),i=c.i;
+  return {k,t:d<0?Math.min(q.bottom,r.top):r.bottom,b:d<0?r.top:Math.max(r.bottom,q.top),x:(r.left+r.right)/2,n:x===undefined?null:+x,def,snap,max:NG_MAX,px:cm*.035146*z,name:d<0?'上方間距':'下方間距',
+    tip:n=>em2(n===null?def:n)+' 點'+(n===null?'（預設）':''),put:(S,n)=>ngPut(S,i,d,n,up),ok:'這一個小區塊的'+(d<0?'上方':'下方')+'間距已恢復預設。'};
+}
 function gapTip(k,n){
-  const o=pgCur(),g=o&&o.li&&lsGap(o,+k[1]);if(!g)return;const x=(o.a+o.b)/2-4,y=(g.t+g.b)/2;
-  BEAM.replaceChildren(h('div',{class:'vg',style:`left:${x}px;top:${g.t}px;height:${Math.max(1,g.b-g.t)}px`}),h('div',{class:'tip',style:`left:${x+16}px;top:${y}px`},'項目間距 '+isTip(n)));
+  const g=gapAt(k);if(!g)return;const x=g.x,y=(g.t+g.b)/2;
+  BEAM.replaceChildren(h('div',{class:'vg',style:`left:${x}px;top:${g.t}px;height:${Math.max(1,g.b-g.t)}px`}),h('div',{class:'tip',style:`left:${x+16}px;top:${y}px`},g.name+' '+g.tip(n)));
   BEAM.classList.remove('out','hit');clearTimeout(beamDraw.t);
 }
 function gapDrag(e,k){
-  const o=pgCur(),g=o&&o.li&&lsGap(o,+k[1]);if(!g||e.button)return;e.preventDefault();e.stopPropagation();
-  /* 上面每一個間距都一起變，所以除以個數，下一項才會跟著滑鼠走 */
-  const E=PE,S=indSnap(),n0=lsIs(o.l.o)===null?lsIs0():lsIs(o.l.o),px=o.em/bodyPt()*(g.i+1),t=e.target.closest('.ih');let on=false,last=null,raf=0,cy=e.clientY,n=null;try{t.setPointerCapture(e.pointerId);}catch(_){}
-  const go=()=>{raf=0;if(PE!==E)return;n=Math.max(0,Math.min(40,Math.round(n0+(cy-e.clientY)/px)));if(n===lsIs0())n=null;last=gapPut(o,S,n);E.ta.value=last.v;E.ta._ssr(last.a,last.z);pgBuild();gapTip(k,n);};
+  const g=gapAt(k);if(!g||e.button)return;e.preventDefault();e.stopPropagation();
+  /* 清單：上面每一個間距都一起變，px 已經乘上個數，下一項才會跟著滑鼠走 */
+  const E=PE,S=indSnap(),n0=g.n===null?g.def:g.n,t=e.target.closest('.ih');let on=false,last=null,raf=0,cy=e.clientY,n=null;try{t.setPointerCapture(e.pointerId);}catch(_){}
+  const go=()=>{raf=0;if(PE!==E)return;n=Math.max(0,Math.min(g.max,Math.round(n0+(cy-e.clientY)/g.px)));if(g.snap&&n===g.def)n=null;last=g.put(S,n);E.ta.value=last.v;E.ta._ssr(last.a,last.z);pgBuild();gapTip(k,n);};
   const mv=v=>{if(v.pointerId!==e.pointerId)return;if(!on&&Math.abs(v.clientY-e.clientY)<3)return;if(!on){on=true;indBusy=true;document.body.classList.add('draggap');}cy=v.clientY;if(!raf)raf=requestAnimationFrame(go);};
   const up=v=>{
     if(v.pointerId!==e.pointerId)return;removeEventListener('pointermove',mv,true);removeEventListener('pointerup',up,true);removeEventListener('pointercancel',up,true);if(raf){cancelAnimationFrame(raf);go();}
     document.body.classList.remove('draggap');indBusy=false;indKey='';beamOff();if(PE!==E)return;
     if(on&&last&&v.type==='pointerup'){E.ta.value=S.v;E.ta._ssr(S.a,S.z);pgPut(last.v,last.a,last.z);}
     else if(on){E.ta.value=S.v;E.ta._ssr(S.a,S.z);pgBuild();}
-    else{const w=Date.now();if(w-indTap.t<450&&indTap.k===k){indTap.t=0;const r=gapPut(o,S,null);pgPut(r.v,r.a,r.z);rxNote('這一份清單的項目間距已照講義設定。');}else indTap={t:w,k};}
+    else{const w=Date.now();if(w-indTap.t<450&&indTap.k===k){indTap.t=0;const r=g.put(S,null);pgPut(r.v,r.a,r.z);rxNote(g.ok);}else indTap={t:w,k};}
     E.rv.focus({preventScroll:true});pgSel(E.ta.selectionStart,E.ta.selectionEnd);gapArmSet(k);
   };
   addEventListener('pointermove',mv,true);addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true);
 }
 function gapKey(k,d){
   const keep=IND.contains(document.activeElement);
-  const o=pgCur();if(!o||!o.li)return;const c=lsIs(o.l.o);let n=Math.max(0,Math.min(40,(c===null?lsIs0():c)+d));if(n===lsIs0())n=null;const r=gapPut(o,indSnap(),n);pgPut(r.v,r.a,r.z);
+  const g=gapAt(k);if(!g)return;let n=Math.max(0,Math.min(g.max,(g.n===null?g.def:g.n)+d));if(g.snap&&n===g.def)n=null;const r=g.put(indSnap(),n);pgPut(r.v,r.a,r.z);
   PE.rv.focus({preventScroll:true});pgSel(r.a,r.z);gapTip(k,n);beamOff(700);indKey='';indDraw();const b=keep&&IND.querySelector('[data-k="'+k+'"]');if(b)b.focus({preventScroll:true});
 }
 const indSoon=()=>{if(!indT)indT=requestAnimationFrame(()=>{indT=0;indDraw();});};
@@ -9766,14 +9874,14 @@ function initPgBar(){
   S.addEventListener('pointermove',e=>{if(!PL2||PL2.drag||e.pointerType!=='mouse')return;const s=slotAt(e.clientY);if(s!==PL2.cur){PL2.cur=s;slotDraw();}});
   S.addEventListener('click',e=>{if(!PL2)return;const k=PL2.k,s=slotAt(e.clientY);placeEnd();placeAt(k,s);});
   document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(PL2){e.stopPropagation();placeEnd();}else if(palK&&!PE)palShut();},true);
-  IND.addEventListener('pointerdown',e=>{const t=e.target.closest('.ih');if(t)(t.dataset.k[0]==='g'?gapDrag:indDrag)(e,t.dataset.k);});IND.addEventListener('mousedown',e=>e.preventDefault());
+  IND.addEventListener('pointerdown',e=>{const t=e.target.closest('.ih');if(t)(/^[gn]/.test(t.dataset.k)?gapDrag:indDrag)(e,t.dataset.k);});IND.addEventListener('mousedown',e=>e.preventDefault());
   document.addEventListener('pointerdown',e=>{if(gapArm&&!(e.target.closest&&e.target.closest('.ih.g')))gapArmSet('');},true);
   document.addEventListener('keydown',e=>{
     const k=gapOn(),d={ArrowUp:-1,ArrowDown:1}[e.key];if(!k||/^(?:Shift|Control|Alt|Meta|CapsLock)$/.test(e.key))return;
     if(d&&!e.isComposing&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&document.activeElement===PE.rv&&IND.querySelector('.ih.on')){e.preventDefault();e.stopImmediatePropagation();gapKey(k,d*(e.shiftKey?5:1));}
     else gapArmSet('');
   },true);
-  IND.addEventListener('keydown',e=>{const t=e.target.closest('.ih'),gk=t&&t.dataset.k[0]==='g',gd=gk&&{ArrowUp:-1,ArrowDown:1}[e.key],d=!gk&&{ArrowLeft:-1,ArrowRight:1}[e.key];if(gd){e.preventDefault();e.stopPropagation();gapKey(t.dataset.k,gd*(e.shiftKey?5:1));}else if(t&&d){e.preventDefault();e.stopPropagation();indKeyMove(t.dataset.k,d*(e.shiftKey?.5:.1));}else if(e.key==='Escape'&&PE){e.preventDefault();PE.rv.focus({preventScroll:true});}});
+  IND.addEventListener('keydown',e=>{const t=e.target.closest('.ih'),gk=t&&/^[gn]/.test(t.dataset.k),gd=gk&&{ArrowUp:-1,ArrowDown:1}[e.key],d=!gk&&{ArrowLeft:-1,ArrowRight:1}[e.key];if(gd){e.preventDefault();e.stopPropagation();gapKey(t.dataset.k,gd*(e.shiftKey?5:1));}else if(t&&d){e.preventDefault();e.stopPropagation();indKeyMove(t.dataset.k,d*(e.shiftKey?.5:.1));}else if(e.key==='Escape'&&PE){e.preventDefault();PE.rv.focus({preventScroll:true});}});
   const host=document.getElementById('pvHost'),mv=()=>{indSoon();if(PL2)slotDraw();if(palK)palFly();if(slimOn){clearTimeout(mv.t);mv.t=setTimeout(updateFloat,80);}};
   /* 滾輪在加區塊時照樣捲動版面 */
   S.addEventListener('wheel',e=>{host.scrollTop+=e.deltaY;},{passive:true});
@@ -13116,13 +13224,14 @@ document.addEventListener('DOMContentLoaded',()=>{HIST.reset();AUTO.start();file
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2027-01-01 10:45:05';
-const HANDOUT_REV='151';
+const HANDOUT_BUILD='2027-01-01 14:09:15';
+const HANDOUT_REV='152';
 /* 使用手冊：HELP_ON 改成 true，上方就會出現「使用教學」；false 時完全不出現（手冊還沒放上網站） */
 const HELP_ON=false,HELP_PAGE='https://math-epi.github.io/handout/manual.html';
 const HELP_URL=HELP_ON?HELP_PAGE:'';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '在版面上點大區塊裡的小區塊（例如重點提醒），它的上面和下面會出現小橫把手，上下拖就能調整和前後內容的距離，只改這一個小區塊；連按兩下恢復預設。',
   '從 Google 雲端硬碟開啟或存過的講義，按 Command+S／Ctrl+S 會直接更新雲端上的原檔；雲端的檔在別處改過、授權過期或上傳失敗時，會說明原因，不會直接蓋掉。',
   '開舊檔後第一次直接存回原檔，瀏覽器問要不要讓網站修改檔案之前，也會先出現「存檔前的說明」；快速鍵和「列印 / 存檔」都一樣，按掉後直接接著存檔。',
   '存檔快速鍵：Mac 按 Command+S，Windows 按 Ctrl+S，存成講義檔，不會再跳出瀏覽器的「儲存網頁」。電腦版 Chrome、Edge 開過或存過的同一份講義，會直接寫回原檔，不再選位置、也不再問要不要覆蓋；要換檔名或位置，按「列印 / 存檔」裡的「另存新檔」。',
