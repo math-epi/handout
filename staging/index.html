@@ -281,6 +281,8 @@ html.bodyfont .pv-paper .pv-sf svg text[font-family="serif"]{font-family:'Noto S
 /* 不在框裡的段落，第一行和 PDF 一樣縮排 */
 .rw p{text-indent:calc(var(--fp)*17.6)}.rw p.nb,.rw :is(.pv-item,.pv-note,.pv-center,.pv-opts,.pv-side) p,.rw p>*{text-indent:0}.rw p>.ln:first-of-type{text-indent:inherit}.rw p>.ln:first-of-type>*{text-indent:0}
 .pv-paper mjx-container{max-width:100%;overflow-x:auto;overflow-y:hidden}
+/* 中文和行內算式之間的空隙（gapFit） */
+.pv-paper .gpl::before,.pv-paper .gpr::after{content:' ';white-space:normal}.pv-paper .gpx{margin-left:-.25em!important}.pv-paper .rtm.gpl>mjx-container::before,.pv-paper .rtm.gpr>mjx-container::after{content:none}
 .pv-strip{display:flex;justify-content:space-between;gap:8px;font:calc(var(--fp)*10.95)/1.4 var(--font-ui);color:#666;border-bottom:1px solid #ccc;padding-bottom:4px;margin-bottom:calc(var(--pt)*21 + var(--hg,0px))}
 .pv-strip.foot{border-bottom:0;border-top:1px solid #ccc;padding:4px 0 0;margin:14px 0 0}
 .pv-title{text-align:center;font:700 calc(var(--fp)*17.28)/1.78 var(--font-ui);margin:calc(calc(var(--pt)*32) + calc(var(--fp)*35)) 0 calc(calc(var(--pt)*8) + calc(var(--fp)*25))}
@@ -1928,8 +1930,41 @@ function labFig(root){
   }
 }
 document.addEventListener('load',e=>{const q=e.target.closest&&e.target.closest('.pv-item.fl');if(q)labFig(q.parentElement);},true);
+/* 中文和行內算式之間留空隙，和 PDF（xeCJK）一樣：中文緊接算式時補一個空白的寬度；已經打空格的不再加；
+   標點和算式之間不加，前面是標點又打了空格的，PDF 不留，版面也收掉。只在畫面上畫，不動原文 */
+const GP_CJ=/[\u203b\u2160-\u2179\u2190-\u2199\u2234\u2235\u2605\u2606\u2460-\u24ff\u25a0-\u25ef\u3005-\u3007\u3040-\u30ff\u3105-\u312f\u3400-\u9fff\uf900-\ufaff\uff10-\uff19\uff21-\uff3a\uff41-\uff5a\ud840-\ud8bf\udc00-\udfff]/,GP_PU=/[，。、；：？！「」『』（）《》〈〉【】〔〕]/;
+function gapFit(root){
+  try{
+    const L=[];
+    /* 算式旁邊的那個字；sp＝中間有空格。碰到換行、圖、另一個算式就停 */
+    const near=(m,d)=>{
+      let n=m,sp=false;const nx=d<0?'previousSibling':'nextSibling',en=d<0?'lastChild':'firstChild';
+      for(let g=0;g<60;g++){
+        while(!n[nx]){n=n.parentNode;if(!n||n===root||n.nodeType!==1||!/^(?:SPAN|B|STRONG|I|EM|U|S|A)$/.test(n.nodeName)||n.matches('.ln,.lab,.ttl,.hd,.pv-tab'))return ['',sp];if(n.matches('.pv-key,[data-cmd="\\\\key"]'))return ['',sp];}
+        n=n[nx];
+        for(;;){
+          if(n.nodeType===3){const t=n.data.replace(ZWR,'');if(!t)break;const x=d<0?t.trimEnd():t.trimStart();if(x!==t)sp=true;if(x)return [d<0?x[x.length-1]:x[0],sp];break;}
+          if(n.nodeType!==1||n.matches('textarea,.aft,.pvs,.zw:not(.hsp)'))break;
+          if(n.matches('.rtm,mjx-container,br,img,svg,.hsp,.vsm,.deco,.pv-key,[data-cmd="\\\\key"]')||!/^(?:SPAN|B|STRONG|I|EM|U|S|A)$/.test(n.nodeName))return ['',sp];
+          if(!n[en])break;n=n[en];
+        }
+      }
+      return ['',sp];
+    };
+    for(const c of root.querySelectorAll('mjx-container:not([display="true"])')){
+      if(c.parentElement.closest('mjx-container,svg,.pv-fig'))continue;
+      const e=c.closest('.rtm')||c;if(e!==c)c.classList.remove('gpl','gpr','gpx');const a=near(e,-1),b=near(e,1);
+      L.push([e,!a[1]&&GP_CJ.test(a[0]),!b[1]&&GP_CJ.test(b[0]),a[1]&&GP_PU.test(a[0])]);
+    }
+    for(const [e,l,r,x] of L){e.classList.toggle('gpl',l);e.classList.toggle('gpr',r);e.classList.toggle('gpx',x);}
+    /* 剛好排在一行開頭的，前面的空格已經不見，不用收 */
+    const X=L.filter(q=>q[3]&&q[0].offsetWidth).map(q=>{const e=q[0],h=e.closest('.ln,p,.ct,td,.o')||e.parentNode;return [e,(e.querySelector('svg')||e).getBoundingClientRect().left-h.getBoundingClientRect().left];});
+    for(const [e,x] of X)if(x<2)e.classList.remove('gpx');
+  }catch(e){console.error(e);}
+}
 function optFit(root){
   if(!root.querySelectorAll)return;
+  gapFit(root);
   dispFit(root);
   try{lnFit(root);}catch(e){console.error(e);}
   try{tabFit(root);}catch(e){console.error(e);}
@@ -8582,7 +8617,7 @@ function pgListen(E){
   rv.addEventListener('focus',()=>{try{window.MathEditor&&MathEditor.setLastField&&MathEditor.setLastField(ta);}catch(e){}lastRich=ta;setTimeout(tbLeave,0);});
   rv.addEventListener('input',e=>{
     if(R.hold||R.comp)return;push();if(tbl(e))return;
-    requestAnimationFrame(()=>{if(!R.comp&&rv.isConnected)ttFit(rv);});
+    requestAnimationFrame(()=>{if(!R.comp&&rv.isConnected){gapFit(rv);ttFit(rv);}});
     const s=getSelection(),n=s.anchorNode,l=n&&n.nodeType===3&&n.parentNode.closest('.aft,p.mt');
     if(l&&l.textContent.replace(ZWR,'')||pgLead(n)){pgBuild();return;}
     if(e.data==='$'&&n.nodeType===3&&(n.data.match(/(?<!\\)\$/g)||[]).length>1)pgBuild();
@@ -12937,13 +12972,14 @@ document.addEventListener('DOMContentLoaded',()=>{HIST.reset();AUTO.start();file
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2027-01-01 08:16:45';
-const HANDOUT_REV='145';
+const HANDOUT_BUILD='2027-01-01 08:52:16';
+const HANDOUT_REV='146';
 /* 使用手冊：HELP_ON 改成 true，上方就會出現「使用教學」；false 時完全不出現（手冊還沒放上網站） */
 const HELP_ON=false,HELP_PAGE='https://math-epi.github.io/handout/manual.html';
 const HELP_URL=HELP_ON?HELP_PAGE:'';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '版面上，中文和算式之間會自動留一點空隙，和 PDF 一樣；已經打空格的不會變成兩倍，標點旁邊不留。只改顯示，原文不變；有些行的折行位置會跟著變，和 PDF 更接近。',
   '修正：提醒、類題簡答的標題和「簡答：」後面第一行有分數、根號時，標題會比內文高；現在版面上和 PDF 一樣對齊在同一條線上。',
   '存成講義檔時，預設用目前的檔名（上方顯示的那個），不再換回講義標題；還沒存過的，和 PDF、zip、main.tex 一樣，照舊用講義標題。',
   '上方會顯示目前講義的檔名；太長會截短，滑鼠移上去看全名。還沒存過的顯示「未存檔」，存好的前面是 ✓，改過還沒存的是 ●；點一下看說明。',
@@ -13168,7 +13204,7 @@ async function check(force){
   try{
     const r=await fetch(location.pathname,{cache:'no-cache'});if(!r.ok)return;
     const t=await r.text();
-    const b=/\nconst HANDOUT_BUILD='2027-01-01 08:16:45';/.exec(t),v=/\nconst HANDOUT_VER='([\d.]+)';/.exec(t);
+    const b=/\nconst HANDOUT_BUILD='2027-01-01 08:52:16';/.exec(t),v=/\nconst HANDOUT_VER='([\d.]+)';/.exec(t);
     if(b&&v&&b[1]>HANDOUT_BUILD&&b[1]!==later)show(v[1],b[1]);
   }catch(e){}
 }
