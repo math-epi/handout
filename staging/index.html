@@ -5028,6 +5028,7 @@ function figHtml(f,o){
 }
 function texToHtml(src,blk){
   const maths=[];let t=tidyLines(String(src||''));
+  t=t.replace(/(^|\n)([ \t]*[\u3000\u00a0][\u3000\u00a0 \t]*)(?=\n|$)/g,(m,a,x)=>a+x.replace(/[\u3000\u00a0]/g,'~'));
   t=t.replace(/(^|[^\\])%.*$/gm,'$1');
   const stash=m=>{maths.push(m);return ''+(maths.length-1)+'';};
   if(!texOn)t=t.replace(/\\begin\{(tikzpicture|verbatim)\}[\s\S]*?\\end\{\1\}/g,m=>'\\'+(m[7]==='t'?'tikzpic':'verbatimtext')+' ');
@@ -8836,7 +8837,7 @@ function pgSync(){
 /* ---- 段落之間的空行 ----
    看起來是一行空白，內容可能是 Enter 留下的 \vspace、只剩對齊格式的空段落、多的 \\、只有空白的一段…。
    游標在空行上、下一段最前面（倒退鍵）、上一段最後面（Delete）：按一次就刪掉最近的一個空行，兩段的格式都不動 */
-const BK_TOK=new RegExp('(\\n[ \\t]*\\n\\s*)|(\\\\\\\\(?:\\[[^\\]\\n]*\\])?[ \\t]*\\n?)|(\\\\(?:add)?vspace\\*?\\{[^{}]*\\}|\\\\(?:small|med|big)skip(?![a-zA-Z]))|(\\\\par(?![a-zA-Z])[ \\t]*)|([ \\t\\n\\u200b\\u2060]+|\\\\noindent(?![a-zA-Z]))|([\\u3000\\u00a0~]|\\\\(?:mbox|text)\\{\\s*\\}|\\\\q?quad(?![a-zA-Z])|\\\\[ ,;:]|\\$\\s*\\$(?!\\$)|\\\\hspace\\*?\\{[^{}]*\\}|\\{\\s*\\})|(\\\\(?:'+RX_CMD+')\\{)|(\\})|(\\{\\{fig:(\\d+)\\}\\})','y'),BK_K=['par','br','skip','par','ws','wide','open','close','fig'];
+const BK_TOK=new RegExp('(\\n[ \\t]*\\n[ \\t\\n]*)|(\\\\\\\\(?:\\[[^\\]\\n]*\\])?[ \\t]*\\n?)|(\\\\(?:add)?vspace\\*?\\{[^{}]*\\}|\\\\(?:small|med|big)skip(?![a-zA-Z]))|(\\\\par(?![a-zA-Z])[ \\t]*)|([ \\t\\n\\u200b\\u2060]+|\\\\noindent(?![a-zA-Z]))|([\\u3000\\u00a0~]|\\\\(?:mbox|text)\\{\\s*\\}|\\\\q?quad(?![a-zA-Z])|\\\\[ ,;:]|\\$\\s*\\$(?!\\$)|\\\\hspace\\*?\\{[^{}]*\\}|\\{\\s*\\})|(\\\\(?:'+RX_CMD+')\\{)|(\\})|(\\{\\{fig:(\\d+)\\}\\})','y'),BK_K=['par','br','skip','par','ws','wide','open','close','fig'];
 /* 用滑鼠點到的空行 {v,i,y}：i 是它在內容裡的位置。有些空行（多的 \\ 、\medskip）沒有地方放游標，按刪除鍵時照這裡記的刪 */
 let bkOn=null;
 document.addEventListener('pointerdown',()=>{bkOn=null;},true);
@@ -10494,7 +10495,7 @@ function figStops(t){
   for(let m;(m=re.exec(t));){
     const x=m[0];
     if(x==='{')d++;else if(x==='}')d=Math.max(0,d-1);
-    else if(x==='\\\\'||x==='\\item'||/^\\(?:begin|end)\{(?:enumerate|itemize|note)/.test(x)||/^\n/.test(x))add(m.index);
+    else if(x==='\\\\'||x==='\\item'||/^\\(?:begin|end)\{(?:enumerate|itemize|note)/.test(x)||/^\n/.test(x)){add(m.index);if(!d&&/^\\end/.test(x))add(m.index+x.length);}
     else if(x.startsWith('$$')||/^\\begin/.test(x))add(m.index+x.length);
   }
   add(t.length);return out;
@@ -10504,6 +10505,11 @@ function figMark(t){
   t=String(t||'');if(!t.includes('{{fig:'))return t;
   const S=figStops(t);for(let i=S.length-1;i>0;i--)t=t.slice(0,S[i])+'\u0014'+i+'\u0015'+t.slice(S[i]);
   return t;
+}
+/* 停靠點的高度：在一段文字最前面的算那一段的上緣，不是第一行的下緣 */
+function pvsY(e){
+  const p=e.parentElement;if(p&&p.tagName==='P'){let n=e.previousSibling;while(n&&(n.nodeType===1?n.matches('.pvs,.zw,.aft,.lab,textarea'):!String(n.data||'').replace(ZWR,'').trim()))n=n.previousSibling;if(!n)return p.getBoundingClientRect().top;}
+  return e.getBoundingClientRect().bottom;
 }
 const FIG_GAP=/^(?:\s|\\\\(?:\[[^\]\n]*\])?)*$/;
 /* 把圖移到 to（在 t 裡的位置）。離開的地方前後兩行不能黏在一起；到了新的地方，原本的換行記號由圖代替 */
@@ -10682,7 +10688,7 @@ function pgTarget(d,L,T){
   if(q){const top=root.querySelector('.bd')||root;return {v,r:{left:x,top:top.getBoundingClientRect().top+6,width:w,height:hh},t:POS_NAME[v]};}
   /* 目前的位置也算一個停靠點 */
   const y=v==='c'?T:T+hh,own=v==='c'?i.r.top:i.r.bottom,S=[{y:own,s:-1}];
-  root.querySelectorAll('.pvs').forEach(e=>{if(pgKeyOf(e,root)===i.k)S.push({y:e.getBoundingClientRect().bottom,s:+e.dataset.s});});
+  root.querySelectorAll('.pvs').forEach(e=>{if(pgKeyOf(e,root)===i.k)S.push({y:pvsY(e),s:+e.dataset.s});});
   const f0=[...root.querySelectorAll('.pvs')].find(e=>pgKeyOf(e,root)===i.k),top0=f0&&(f0.closest('.bd,.pv-solution,.pv-concept')||f0.parentElement);
   if(top0&&v==='c'){const p=f0.closest('p,.pv-item,.pv-side')||f0;S.push({y:Math.min(p.getBoundingClientRect().top,i.r.top),s:0});}
   const n=S.reduce((a,c)=>Math.abs(c.y-y)<Math.abs(a.y-y)?c:a);
@@ -10912,17 +10918,17 @@ function wrNotes(d,F){
 function wrSpot(d,L,T,free){
   const st=d.pv.scrollTop,h=d.h,w=d.w;let y=T+st;const mid=y+h/2;
   let F=d.F.find(x=>mid>=x.t&&mid<=x.b&&d.can(x))||d.cur||d.F.find(x=>x.e===d.pe);if(!F)return null;d.cur=F;
-  let N=null,best=0;for(const q of wrNotes(d,F)){const o=Math.min(y+h,q.b)-Math.max(y,q.t),s=mid>=q.t&&mid<=q.b||o>.35*h||o>.5*(q.b-q.t);if(s&&o>0&&(!N||N.e.contains(q.e)||!q.e.contains(N.e)&&o>best)){N=q;best=o;}}
+  let fl=0;let N=null,best=0;for(const q of wrNotes(d,F)){const o=Math.min(y+h,q.b)-Math.max(y,q.t),s=mid>=q.t&&mid<=q.b||o>.35*h||o>.5*(q.b-q.t);if(s&&o>0&&(!N||N.e.contains(q.e)||!q.e.contains(N.e)&&o>best)){N=q;best=o;}}
   /* 清單裡的小區塊：上面放不下整張圖時，算小區塊裡的，框才不會變窄 */
   if(!N)N=wrNotes(d,F).find(q=>mid<q.t&&y+h>q.t&&q.t-.2*d.cm-h<F.ct&&q.e.parentElement.closest('.pv-item'))||null;
   const C=N||F;
   if(N)y=Math.max(y,N.min);
   else{
     /* 沒算進小區塊的，就整張停在它的上面或下面 */
-    for(const q of wrNotes(d,F)){if(y+h>q.t-.2*d.cm&&y<q.b+.1*d.cm){if(mid<q.t)y=Math.min(y,q.t-.2*d.cm-h);else y=Math.max(y,q.b+.1*d.cm);}}
+    for(const q of wrNotes(d,F)){if(y+h>q.t-.2*d.cm&&y<q.b+.1*d.cm){if(mid<q.t)y=Math.min(y,q.t-.2*d.cm-h);else y=Math.max(y,q.b+.1*d.cm);}if(mid>q.b)fl=Math.max(fl,q.b+.1*d.cm);}
     y=Math.max(y,F.ct);
   }
-  y=Math.min(y,C.b-.1*d.cm);
+  y=Math.min(y,Math.max(fl,C.b-.1*d.cm));
   /* 左右：靠近文字區的左邊、中間、右邊會停一下；要超出框線，再往外多拉一點 */
   let x=L,g=null;const R=C.r-w,out=.6*d.cm;
   if(!free){for(const [at,ln] of [[C.l,C.l],[(C.l+R)/2,(C.l+C.r)/2],[R,C.r]])if(Math.abs(x-at)<6){x=at;g=ln;break;}
@@ -10973,7 +10979,7 @@ function wrEnd(d,ok){
     const [A,Z]=home(t),P=figStops(t),L=[];
     for(const e of pe.querySelectorAll('.pvs')){
       const s=P[+e.dataset.s];if(s===undefined||s<=A||s>Z||e.closest('.deco'))continue;let n=0;for(const m of t.slice(A,s).matchAll(/\\(begin|end)\{/g))n+=m[1]==='begin'?1:-1;if(n>0)continue;
-      const r=e.getBoundingClientRect(),y=r.bottom+d.pv.scrollTop,min=/(\$\$|\\\]|\\end\{[^}]*\})\s*$/.test(t.slice(0,s))?-.3:-.02;if(y<=S.y-min*cm+1)L.push({s,y,min,n:+e.dataset.s});
+      const y=pvsY(e)+d.pv.scrollTop,min=/(\$\$|\\\]|\\end\{[^}]*\})\s*$/.test(t.slice(0,s))?-.3:-.02;if(y<=S.y-min*cm+1)L.push({s,y,min,n:+e.dataset.s});
     }
     return L.sort((x,y)=>y.s-x.s)[0]||null;
   };
@@ -10999,7 +11005,7 @@ function wrEnd(d,ok){
     /* 左右照放手的地方；上下照停靠點 */
     const x=pgClamp((S.x-c.left)/cm,m.lo,m.hi);
     for(let q=0;q<4;q++){
-      const base=pv?pv.getBoundingClientRect().bottom:C.getBoundingClientRect().top,y=(base+D-at.getBoundingClientRect().top)/cm,v=to?(to.min<-.1?Math.max(to.min,y):Math.max(0,y)):Math.max(m.top,y),o=[f.wx,f.wy];wrSet(f,x,v);
+      const base=pv?pvsY(pv):C.getBoundingClientRect().top,y=(base+D-at.getBoundingClientRect().top)/cm,v=to?(to.min<-.1?Math.max(to.min,y):Math.max(0,y)):Math.max(m.top,y),o=[f.wx,f.wy];wrSet(f,x,v);
       if(q&&o[0]===f.wx&&o[1]===f.wy)break;wrFlow(C);
     }
     wrNote(el,f);return el;
@@ -13962,13 +13968,15 @@ document.addEventListener('DOMContentLoaded',()=>{HIST.reset();AUTO.start();file
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2027-01-02 15:45:46';
-const HANDOUT_REV='162';
+const HANDOUT_BUILD='2027-01-02 16:43:36';
+const HANDOUT_REV='163';
 /* 使用手冊：HELP_ON 改成 true，上方就會出現「使用教學」；false 時完全不出現（手冊還沒放上網站） */
 const HELP_ON=false,HELP_PAGE='https://math-epi.github.io/handout/manual.html';
 const HELP_URL=HELP_ON?HELP_PAGE:'';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '把圖拖到小區塊的正下方，圖會停在那裡，小區塊不會再掉到圖的下面。',
+  '只有全形空白的空行，版面上也看得到，和 PDF 一樣，按一次刪除鍵就不見。',
   '段落上面多出來的空行，游標放在空行上、下一段最前面或上一段最後面，按一次刪除鍵就不見。',
   '拖圖變順：拖的時候只有圖跟著滑鼠，放開才重排文字，長講義也不會卡。圖碰到小區塊就放進那個小區塊，框不會再變窄；要放到框線外面，往外多拉一點就可以。「上一步」「下一步」也變快。',
   '例題「簡答」和「類題簡答」的第一段也能用「從游標對齊」，版面和 PDF 一致。',
