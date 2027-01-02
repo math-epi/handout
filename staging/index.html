@@ -8596,7 +8596,7 @@ if(sk){const l=pvLen(VSKIP[sk[1]]+'pt');if((!LN||!seen)&&put.vs&&(!P||!P.querySe
     const hs=/^\\hspace(\*?)\{([^{}]*)\}$/.exec(raw),hl=hs&&pvLen(hs[2]);
     if(hl&&(hs[1]||LN&&seen||!P||!LN&&!P.querySelector('.ln'))){const e=zw(raw,'lay');e.classList.add('hsp');e.style[/^-|\*-/.test(hl)?'marginLeft':'width']=hl;put.el(e);return;}
     const m=g.lay==='vs'&&vsParts(raw);
-    if(m&&+m[2]>0&&/^(?:cm|mm|pt)$/.test(m[4])&&put.vs){const e=vis('span','laychip vsp'+(LN&&seen||P&&[...P.querySelectorAll('.ln')].some(l=>l.textContent.replace(/[\u200b\u2060\s]/g,'')||l.querySelector('.rtm:not(.zw,.vsp)'))?' vsx':''),raw,'m');e.dataset.lay='vs';e.style.height='calc(var(--cm,34.4px)*'+(+m[2]*{cm:1,mm:.1,pt:.0353}[m[4]]).toFixed(3)+')';e.title='這裡空 '+m[2]+' '+VS_UNIT[m[4]]+'，點一下修改';put.vs(e);return;}
+    if(m&&+m[2]>0&&/^(?:cm|mm|pt)$/.test(m[4])&&put.vs){const e=vis('span','laychip vsp'+(LN&&seen||P&&[...P.querySelectorAll('.ln')].some(l=>l.textContent.replace(/[\u200b\u2060\s]/g,'')||l.querySelector('.rtm:not(.zw,.vsp)'))?' vsx':''),raw,'m');e.dataset.lay='vs';e.style.height='calc(var(--cm,34.4px)*'+(+m[2]*{cm:1,mm:.1,pt:.0353}[m[4]]).toFixed(3)+')';e.title='這裡空 '+m[2]+' '+VS_UNIT[m[4]]+'。按刪除鍵刪掉，點兩下改高度';put.vs(e);return;}
     put.hid(raw,'lay');
   };
   const inl=(list,host)=>{
@@ -8833,6 +8833,86 @@ function pgSync(){
   if(r.startContainer.nodeType===1&&r.startContainer.closest('.tbl'))return;
   rxSyncSel(ta);
 }
+/* ---- 段落之間的空行 ----
+   看起來是一行空白，內容可能是 Enter 留下的 \vspace、只剩對齊格式的空段落、多的 \\、只有空白的一段…。
+   游標在空行上、下一段最前面（倒退鍵）、上一段最後面（Delete）：按一次就刪掉最近的一個空行，兩段的格式都不動 */
+const BK_TOK=new RegExp('(\\n[ \\t]*\\n\\s*)|(\\\\\\\\(?:\\[[^\\]\\n]*\\])?[ \\t]*\\n?)|(\\\\(?:add)?vspace\\*?\\{[^{}]*\\}|\\\\(?:small|med|big)skip(?![a-zA-Z]))|(\\\\par(?![a-zA-Z])[ \\t]*)|([ \\t\\n\\u200b\\u2060]+|\\\\noindent(?![a-zA-Z]))|([\\u3000\\u00a0~]|\\\\(?:mbox|text)\\{\\s*\\}|\\\\q?quad(?![a-zA-Z])|\\\\[ ,;:]|\\$\\s*\\$(?!\\$)|\\\\hspace\\*?\\{[^{}]*\\}|\\{\\s*\\})|(\\\\(?:'+RX_CMD+')\\{)|(\\})|(\\{\\{fig:(\\d+)\\}\\})','y'),BK_K=['par','br','skip','par','ws','wide','open','close','fig'];
+/* 用滑鼠點到的空行 {v,i,y}：i 是它在內容裡的位置。有些空行（多的 \\ 、\medskip）沒有地方放游標，按刪除鍵時照這裡記的刪 */
+let bkOn=null;
+document.addEventListener('pointerdown',()=>{bkOn=null;},true);
+document.addEventListener('keydown',e=>{if(e.key!=='Delete'&&e.key!=='Backspace')bkOn=null;},true);
+function bkToks(x,o){
+  const T=[];BK_TOK.lastIndex=0;
+  while(BK_TOK.lastIndex<x.length){const i=BK_TOK.lastIndex,m=BK_TOK.exec(x);if(!m)return null;let k=BK_K[m.slice(1,10).findIndex(y=>y!==undefined)];
+    if(k==='fig'&&!((findFig(+m[10])||{}).wrap))return null;if(k==='skip'&&/\{\s*(?:-|0(?:\.0*)?\s*[a-z])/.test(m[0]))k='ws';
+    T.push({k,s:o+i,e:o+i+m[0].length,x:m[0]});}
+  return T;
+}
+const BK_SP=/[\s\u3000\u00a0\u200b\u2060~]+/,bkSolid=(x,v)=>/^(?:item|begin|end|so|sc)$/.test(x.k)||!/^(?:fo|fc|ws|ows|par|br|lay|fg)$/.test(x.k)&&!bkToks(v.slice(x.s,x.e),0);
+const bkEdge=x=>!x||/^(?:item|begin|so)$/.test(x.k),bkTail=x=>!x||/^(?:end|sc|item)$/.test(x.k),bkBr=t=>t.k==='par'||t.k==='br';
+/* p 到 n 之間的空行：{s,e 範圍, c 要拿掉的部分, i 游標的位置} */
+function bkUnits(v,p,n,P,N){
+  const T=bkToks(v.slice(p,n),p);if(!T)return null;
+  /* 分成一行一行；每一行記下斷在哪裡 */
+  const S=[{t:[],b:null}];for(const t of T){if(bkBr(t)){S[S.length-1].b=t;S.push({t:[],b:null});}else S[S.length-1].t.push(t);}
+  const U=[],last=S.length-1,cut=(u,t)=>{u.c.push([t.s,t.e]);};
+  S.forEach((g,i)=>{
+    const head=i===0&&!bkEdge(P),tail=i===last&&!bkTail(N),B=g.b,A=i?S[i-1].b:null;
+    const sk=g.t.filter(t=>t.k==='skip'),op=[],pr=[];for(const t of g.t){if(t.k==='open')op.push(t);else if(t.k==='close'&&op.length)pr.push([op.pop(),t]);}
+    const in2=t=>pr.some(([o,c])=>t.s>=o.s&&t.e<=c.e),wide=g.t.filter(t=>t.k==='wide'),line=!head&&!tail&&(pr.length||wide.length);
+    for(const t of sk){const u={c:[],s:t.s,e:t.e,i:t.e};cut(u,t);if(!line&&sk.length===1&&!head&&!tail&&B){cut(u,B);u.e=B.s;}U.push(u);}
+    if(line){const o=g.t.filter(t=>t.k==='open').pop(),u={c:[],s:g.t[0].s,e:g.t[g.t.length-1].e,i:o?o.e:g.t[g.t.length-1].e};for(const t of g.t)if(t.k!=='fig'&&(in2(t)||t.k==='wide'))cut(u,t);
+      if(B&&(!A||B.k!=='par'||A.k==='par'))cut(u,B);else if(A)cut(u,A);U.push(u);return;}
+    if(B&&B.k==='br'){
+      if(!head)U.push({c:[[B.s,B.e]],s:B.s,e:B.s,i:B.s});
+      else if(S[1]&&S[1].b&&S[1].b.k==='par'&&!S[1].t.length)U.push({c:[[B.s,B.e]],s:B.s,e:S[1].b.s,i:B.e});
+      else if(/\[/.test(B.x)&&!/\[\s*-/.test(B.x)){const o=B.x.indexOf('['),z=B.x.indexOf(']')+1;U.push({c:[[B.s+o,B.s+z]],s:B.s+2,e:B.e-1,i:B.s+2});}
+    }
+  });
+  return {T,U};
+}
+/* 畫面上的高度 y 在兩段中間的空行上嗎：找到就記下來，游標放過去 */
+function bkClick(y){
+  const {ta,rv}=PE,v=ta.value;let P=null,pb=-1e9;
+  const box=x=>{if(/^(?:item|begin|end|so|sc)$/.test(x.k))return null;let r;if(x.k==='t'){const d=x.el.data,f=d.search(/[^\s\u3000\u00a0\u200b\u2060~]/);r=document.createRange();r.setStart(x.el,f);r.setEnd(x.el,d.length-(/[\s\u3000\u00a0\u200b\u2060~]*$/.exec(d)[0].length));}else if(fmIs(x.el))return fmBox(x.el);else r=x.el;r=r.getBoundingClientRect();return r.height?r:null;};
+  for(const x of pgLeaves(rv)){
+    if(!bkSolid(x,v))continue;const q=box(x);
+    if(q){
+      if(y>pb&&y<q.top+2&&q.top>pb){
+        let p=P?P.e:0,n=x.s;if(P&&P.k==='t'){const t=v.slice(P.s,P.e);p=P.s+t.length-(/[\s\u3000\u00a0\u200b\u2060~]*$/.exec(t)[0].length);}if(x.k==='t')n+=(/^[\s\u3000\u00a0\u200b\u2060~]*/.exec(v.slice(x.s,x.e))[0].length);
+        const R=bkUnits(v,p,n,P,x),U=R&&R.U;if(!U||!U.length)return false;const b=Math.max(pb,rv.getBoundingClientRect().top);/* 中間還有別的東西（圖、表格）撐開時不算 */if(!U.some(u=>/^\\/.test(v.slice(u.s,u.e)))&&q.top-b>(U.length+1.2)*2.8*(parseFloat(getComputedStyle(rv).fontSize)||15)*(rv.getBoundingClientRect().width/rv.offsetWidth||1))return false;const u=U[Math.min(U.length-1,Math.max(0,Math.floor((y-b)/Math.max(1,q.top-b)*U.length)))];
+        ta._ssr(u.i,u.i);pgSel(u.i,u.i);pgSync();bkOn={v,i:u.i};return true;
+      }
+      pb=q.bottom-2;
+    }
+    P=x;
+  }
+  return false;
+}
+function pgBlank(fwd){
+  const {ta,rv}=PE,v=ta.value,on=bkOn&&bkOn.v===v?bkOn:null,a=on?on.i:ta.selectionStart,L=pgLeaves(rv);let p=0,n=v.length,P=null,N=null;bkOn=null;
+  for(const x of L){
+    if(!bkSolid(x,v))continue;
+    if(x.k==='t'){
+      /* 一串字：游標前後各看到最近的字為止 */
+      const q=Math.max(x.s,Math.min(a,x.e)),f=v.slice(x.s,q).replace(new RegExp(BK_SP.source+'$'),''),g=v.slice(q,x.e),h=g.length-g.replace(new RegExp('^'+BK_SP.source),'').length;
+      if(f){p=x.s+f.length;P=x;}if(h<g.length){n=q+h;N=x;break;}continue;
+    }
+    if(x.e<=a){p=x.e;P=x;}else if(x.s>=a){n=x.s;N=x;break;}else return false;
+  }
+  const R=bkUnits(v,p,n,P,N);if(!R||!R.U.length)return false;const {T,U}=R;
+  /* 游標和兩邊的字之間要有換行，不然就是一般的刪一個字；緊貼著字的空行（例如 字\vspace）也算 */
+  const br=(x,y)=>T.some(t=>t.s>=x&&t.e<=y&&(bkBr(t)||t.k==='skip'));
+  if(!on&&(!fwd&&!bkEdge(P)&&!br(p,a)||fwd&&N&&!br(a,n)))return false;
+  const u=on?U.find(u=>u.i===a):fwd?U.find(u=>u.e>=a):U.filter(u=>u.s<=a).pop();if(!u)return false;
+  const onLine=on||u.s<=a&&a<=u.e&&a!==n&&a!==p,c=u.c.sort((x,y)=>y[0]-x[0]);let w=v,at=a;
+  for(const [s,e] of c){w=w.slice(0,s)+w.slice(e);if(at>=e)at-=e-s;else if(at>s)at=s;}
+  let n2=n-(v.length-w.length);
+  if(!bkEdge(P)&&!bkTail(N)){const R=bkToks(w.slice(p,n2),p)||[];if(!R.some(bkBr)){let q=p;for(const t of R){if(t.k==='close')q=t.e;else if(t.k==='open')break;}w=w.slice(0,q)+'\n\n'+w.slice(q);if(at>q||at===q&&a===n)at+=2;n2+=2;}}
+  /* 在空行上：倒退鍵回到上一行最後面，Delete 到下一行最前面 */
+  if(a===n)at=n2;else if(onLine)at=!fwd&&!bkEdge(P)?p:n2;
+  HIST.commit();pgPut(w,at);pgSel(at,at);return true;
+}
 /* 往前刪一格 */
 function pgBack(){
   const {ta,rv}=PE,v=ta.value,a=ta.selectionStart,L=pgLeaves(rv),cur=()=>L.filter(x=>x.s<p||x.e<=p&&x.e>x.s&&x.s<p).pop();let p=a;
@@ -8940,7 +9020,7 @@ function pgOpen(id,k,p,q,raw){
   const el=document.querySelector('#pvHost [data-pe="'+id+':'+k+'"]');if(!el)return false;
   let part=el;while(part&&!part._part)part=part.parentElement;if(!part)return false;part=part._part;
   const rv=h('div',{class:'pgv mathjax_ignore',contenteditable:'true',role:'textbox','aria-multiline':'true','aria-label':'版面上的'+(fieldLabel(b,k)||'標題'),spellcheck:'false','data-ph':'點這裡打字'});
-  const ta=h('textarea',{class:'mm-target pgta',id:'i-'+id+'-'+k+'-pg','data-rt':'1',tabindex:'-1','aria-hidden':'true'});ta.value=String(b[k]||'');
+  const ta=h('textarea',{class:'mm-target pgta',id:'i-'+id+'-'+k+'-pg','data-rt':'1',tabindex:'-1','aria-hidden':'true'});ta.value=String(b[k]||'').replace(ZWR,'');
   const E={id,k,b,el,rv,ta,part,html:part.html,html0:part.html,dirty:false,was:null,arm:null};
   ta._pg=E;ta._rtv=rv;rv._rteTa=ta;const R=ta._rich={self:false,hold:false,comp:false,redir:false,batch:false};
   const ssr0=HTMLTextAreaElement.prototype.setSelectionRange;ta._ssr=(a,z)=>ssr0.call(ta,a,z);
@@ -8960,7 +9040,7 @@ function pgOpen(id,k,p,q,raw){
   if(mmReady&&[...rv.querySelectorAll('.rtm,.deco')].some(e=>!e.classList.contains('zw')&&/\\\(|\\\[|\\begin\{/.test(e.textContent)))typeset(rv);else{optFit(rv);hydrateFigs(rv);}
   if(spot)spot();
   rv.focus({preventScroll:true});
-  if(q){const s=getSelection(),x=pgAt(p||q),y=pgAt(q);if(x&&y&&Math.hypot(p[0]-q[0],p[1]-q[1])>4)s.setBaseAndExtent(...x,...y);else if(y)s.collapse(...y);pgSync();const tb=(!p||Math.hypot(p[0]-q[0],p[1]-q[1])<=4)&&document.elementFromPoint(...q),tm=tb&&tb.closest('.pgv .ptbl');if(tm){pgTbl(tm);pgBarSync();if(slimOn)slimFloat();pgFollow(b,k);lastFocusB=id;lastFocusF=k;userScrolled=false;return true;}if(pgUnder(q[1],p||q))ta._ssr(ta.value.length,ta.value.length);else if(bk&&bk[0].isConnected){fmSide(...bk);bk=null;}pgSel(ta.selectionStart,ta.selectionEnd);}
+  if(q){const s=getSelection(),x=pgAt(p||q),y=pgAt(q);if(x&&y&&Math.hypot(p[0]-q[0],p[1]-q[1])>4)s.setBaseAndExtent(...x,...y);else if(y)s.collapse(...y);pgSync();const tb=(!p||Math.hypot(p[0]-q[0],p[1]-q[1])<=4)&&document.elementFromPoint(...q),tm=tb&&tb.closest('.pgv .ptbl');if(tm){pgTbl(tm);pgBarSync();if(slimOn)slimFloat();pgFollow(b,k);lastFocusB=id;lastFocusF=k;userScrolled=false;return true;}if(pgUnder(q[1],p||q))ta._ssr(ta.value.length,ta.value.length);else if(bk&&bk[0].isConnected){fmSide(...bk);bk=null;}pgSel(ta.selectionStart,ta.selectionEnd);if(ta.selectionStart===ta.selectionEnd&&Math.hypot((p||q)[0]-q[0],(p||q)[1]-q[1])<=4)bkClick((raw||q)[1]);}
   else{const n=p===undefined?ta.value.length:p;ta._ssr(n,n);pgBuild();}
   lastFocusB=id;lastFocusF=k;userScrolled=false;pgBarSync();if(slimOn)slimFloat();pgFollow(b,k);
   return true;
@@ -9149,7 +9229,7 @@ function pgListen(E){
   rv.addEventListener('focus',()=>{try{window.MathEditor&&MathEditor.setLastField&&MathEditor.setLastField(ta);}catch(e){}lastRich=ta;setTimeout(tbLeave,0);});
   rv.addEventListener('input',e=>{
     if(R.hold||R.comp)return;push();if(tbl(e))return;
-    requestAnimationFrame(()=>{if(!R.comp&&rv.isConnected){zwPad(rv,1);gapFit(rv);hgFit(rv);ttFit(rv);}});
+    requestAnimationFrame(()=>{if(!R.comp&&rv.isConnected){zwPad(rv,1);gapFit(rv);hgFit(rv);npFit(rv);ttFit(rv);}});
     const s=getSelection(),n=s.anchorNode,l=n&&n.nodeType===3&&n.parentNode.closest('.aft,p.mt');
     if(l&&l.textContent.replace(ZWR,'')||pgLead(n)){pgBuild();return;}
     if(e.data==='$'&&n.nodeType===3&&(n.data.match(/(?<!\\)\$/g)||[]).length>1)pgBuild();
@@ -9173,6 +9253,7 @@ function pgListen(E){
       no();pgType(d);return;
     }
     if(y.startsWith('delete')){
+      if(col&&/^deleteContent(?:Backward|Forward)$/.test(y)&&pgBlank(/Forward/.test(y))){no();return;}
       let a=ta.selectionStart,z=ta.selectionEnd;const t=e.getTargetRanges&&e.getTargetRanges()[0];
       if(t&&t.startContainer===t.endContainer&&t.startContainer.nodeType===3&&!t.startContainer.parentNode.closest('.rtm,.deco')){
         const x=t.startContainer.data,cut=x.slice(t.startOffset,t.endOffset).replace(ZWR,'');
@@ -9227,6 +9308,7 @@ const tmp=document.createElement('div');tmp.append(getSelection().getRangeAt(0).
   });
   rv.addEventListener('mousedown',e=>{
     if(e.button)return;const m=e.target.closest('.rtm');if(!m||tbl(e))return;
+    if(m.classList.contains('vsp')){e.preventDefault();fmOff();return;}
     if(m.classList.contains('laychip')||m.classList.contains('ltx')||m.classList.contains('odd')){e.preventDefault();openChip(m);return;}
     if(m.classList.contains('ptbl')){
       e.preventDefault();const at=pgCellAt(m,e.clientX,e.clientY),t=tbSwap(m);
@@ -9237,7 +9319,7 @@ const tmp=document.createElement('div');tmp.append(getSelection().getRangeAt(0).
   });
   /* 點算式旁邊的空白：游標放在算式那一側 */
   rv.addEventListener('mousedown',e=>{
-    if(e.button||e.ctrlKey||e.metaKey||e.defaultPrevented||e.detail>2||tbl(e))return;const x=e.clientX,y=e.clientY,q=fmBlank(x,y,e.target);
+    if(e.button||e.ctrlKey||e.metaKey||e.defaultPrevented||e.detail>2||tbl(e))return;const x=e.clientX,y=e.clientY;if(!R.comp&&!e.shiftKey&&e.detail<2&&!e.target.closest('.rtm,.ih')){rv.focus({preventScroll:true});if(bkClick(y)){e.preventDefault();fmOff();return;}}const q=fmBlank(x,y,e.target);
     if(!R.comp&&e.shiftKey&&!e.target.closest('.rtm')&&sdShift(e))return;
     if(!q){if(!R.comp&&e.detail<2&&!e.target.closest('.rtm'))sdDrag(e,null);return;}
     e.preventDefault();fmOff();if(R.comp){rv.blur();setTimeout(()=>{if(PE!==E||R.comp)return;const k=fmBlank(x,y,document.elementFromPoint(x,y));rv.focus({preventScroll:true});if(k)fmSide(...k);},30);return;}
@@ -9666,7 +9748,7 @@ function ctOpen(r){
   ctGhost(null);ctDrop();const paper=mgPaper();
   const e=h('div',{class:'ctx a'+(r.al==='c'?'c':r.al==='r'?'r':'l')+(r.z==='M'?' m':''),contenteditable:'true',role:'textbox','aria-label':'從這裡開始打字（'+ctName(r)+'）',spellcheck:'false'},ZW+ZW);
   e.style.left=r.x.toFixed(1)+'px';e.style.top=r.y.toFixed(1)+'px';e.style.lineHeight=r.lh.toFixed(1)+'px';e.style.minHeight=r.lh.toFixed(1)+'px';
-  CT.box=e;CT.at=r;let comp=false;paper.append(e);
+  CT.box=e;CT.at=r;CT.lv=r.z==='V'?{id:r.id,k:r.k,n:r.n,all:r.all,at:Date.now()}:null;let comp=false;paper.append(e);
   const go=()=>{const t=e.textContent.replace(ZWR,'');if(t)ctCommit(t);};
   e.addEventListener('compositionstart',()=>{comp=true;});
   e.addEventListener('compositionend',()=>{comp=false;setTimeout(go,0);});
@@ -9675,7 +9757,9 @@ function ctOpen(r){
   e.addEventListener('drop',ev=>ev.preventDefault());
   e.addEventListener('keydown',ev=>{
     if(ev.isComposing||ev.keyCode===229||comp)return;
-    if(ev.key==='Escape'||ev.key==='Backspace'||ev.key==='Delete'){ev.preventDefault();ev.stopPropagation();ctDrop();}
+    if(ev.key==='Escape'||ev.key==='Backspace'||ev.key==='Delete'){ev.preventDefault();ev.stopPropagation();ctDrop();
+      if(ev.key!=='Escape'&&r.z==='V'&&typeof r.v==='string'){const b=blockById(r.id);if(b&&b[r.k]===r.v&&pgOpen(r.id,r.k,r.e)){bkOn={v:PE.ta.value,i:r.e};pgBlank(false);}}
+    }
     else if(ev.key==='Enter'){ev.preventDefault();if(r.z==='E'){r.y=Math.min(r.y+r.lh,Math.max(r.y,r.max));e.style.top=r.y.toFixed(1)+'px';}}
     else if((ev.ctrlKey||ev.metaKey)&&/^[zy]$/i.test(ev.key)){ev.preventDefault();ctDrop();if(/y/i.test(ev.key)||ev.shiftKey)HIST.redo();else HIST.undo();}
   });
@@ -9740,7 +9824,8 @@ function ctFoot(){
   /* 比別的點擊動作先看是不是空白處 */
   let dn=null;host.addEventListener('pointerdown',e=>{dn=[e.clientX,e.clientY];},true);
   host.addEventListener('click',e=>{
-    if(e.button||Date.now()<pgSkip||e.detail>1||CT.box&&CT.box.contains(e.target))return;
+    const o=CT.lv;if(e.detail===2&&!e.button&&o&&Date.now()-o.at<700){CT.lv=null;e.preventDefault();e.stopImmediatePropagation();ctDrop();if(pgOpen(o.id,o.k,0)){const L=[...PE.rv.querySelectorAll('.vsp')];if(L.length===o.all)openChip(L[o.n]);}return;}
+    if(e.button||Date.now()<pgSkip||e.detail>1||CT.box&&CT.box.contains(e.target)||PE&&bkOn)return;
     let r=ctHit(e.clientX,e.clientY,e.target);if(!r)return;
     const s=getSelection();if(s&&!s.isCollapsed&&String(s).trim())return;
     if(r.z==='L'){
@@ -9761,7 +9846,9 @@ function ctFoot(){
     e.stopImmediatePropagation();
     if(typeof PG!=='undefined'&&PG.sel)pgOff();
     /* 正在別處打字：先收起來再重新找位置 */
-    if(PE){pgClose();r=ctHit(e.clientX,e.clientY,document.elementFromPoint(e.clientX,e.clientY)||e.target);if(!r||!ctFind(r))return;}
+    if(PE){
+      const o=r;pgClose();let y=e.clientY;if(o.z==='V'){const f=document.querySelector('#pvHost [data-pe="'+o.id+':'+o.k+'"]'),L=f?[...f.querySelectorAll('.ctv,.vsp')]:[],q=L.length===o.all&&L[o.n].getBoundingClientRect();if(q&&(y<q.top||y>q.bottom))y=(q.top+q.bottom)/2;}
+      r=ctHit(e.clientX,y,document.elementFromPoint(e.clientX,y)||e.target);if(!r||!ctFind(r))return;}
     ctOpen(r);
   },true);
   /* 在區塊裡的空白按兩下：改這段空白的高度 */
@@ -10686,6 +10773,28 @@ function wrFlow(C){
     d.e._wrh=d.s==='t'?'圖的左右都剩不到 3.2 公分，文字只排在圖的上面和下面。':wide.some(q=>q.w>room&&q.t>end-2&&q.t<end+lh*1.2&&pushed(q))?'圖旁邊放不下後面的算式、表格或選項，已經移到圖的下面。把圖縮小或移開就會回到旁邊。':'';
   }
 }
+/* ---- 算式幾乎佔滿一行、後面接標點 ----
+   PDF 會把標點兩邊的空白壓掉，留在同一行；瀏覽器不會，打字時標點跑到下一行最前面，圖旁邊的整行掉到圖的下面。
+   只有放不下時，把標點往算式靠攏（標點的字左邊本來就是空的），再放不下算式縮一點點（最多 7%）；還是不行就照原樣 */
+const npOff=m=>{m.classList.remove('npc');m.style.marginRight='';m.style.fontSize='';};
+function npFit(root){
+  if(!root.querySelectorAll)return;root.querySelectorAll('.npc').forEach(npOff);
+  const L=[];for(const e of root.querySelectorAll('mjx-container:not([display="true"])')){
+    const m=e.closest('.rtm')||e,t=zwSib(m,1);if(!t||t.nodeType!==3||!/^[，。、；：？！]/.test(t.data.replace(ZWR,'')))continue;
+    const C=m.closest('.pv-wrap'),E=m.closest('.pgv');if(!E&&!(C&&C.querySelector('.wrb')))continue;
+    let p=zwSib(m,-1);while(p&&p.nodeType===3&&!p.data.replace(/[\u200b\u2060\s]/g,''))p=zwSib(p,-1);L.push({m,e,t,C,E,p});
+  }
+  const R=n=>{const r=document.createRange();if(n.nodeType===3){let i=n.data.length-1;while(i>0&&/[\u200b\u2060\s]/.test(n.data[i]))i--;r.setStart(n,i);r.setEnd(n,i+1);}else r.selectNode(n);const c=r.getClientRects();return c[c.length-1];};
+  for(const {m,e,t,C,E,p} of L){
+    const i=t.data.search(/[^\u200b\u2060]/),g=document.createRange();g.setStart(t,i);g.setEnd(t,i+1);
+    const at=()=>{const a=fmBox(e),c=g.getBoundingClientRect();return {t:a.top,y:a.top+a.height/2,b:a.bottom,c:c.top+c.height/2,h:c.height};},o=at(),split=E&&o.c>o.b+2;
+    if(p){const q=R(p);if(q&&q.bottom>o.y)continue;}
+    const low=!split&&C&&[...C.querySelectorAll('.wrb')].some(b=>{const r=b.getBoundingClientRect();return r.width>2&&Math.abs(r.bottom-(o.c-o.h/2))<o.h*.9;});
+    if(!split&&!low)continue;
+    const ok=()=>{const n=at();return n.c<n.b+2&&(split?n.t<o.t+3:n.t<o.t-o.h*.6);};
+    m.classList.add('npc');m.style.marginRight='-.34em';let y=ok();for(const s of ['97%','95%','93%'])if(!y){m.style.fontSize=s;y=ok();}if(!y)npOff(m);
+  }
+}
 function wrAll(root){
   if(!root||!root.querySelectorAll)return;
   const L=[...root.querySelectorAll('.pv-wrap')],c=root.closest('.pv-wrap');if(c)L.unshift(c);
@@ -10696,6 +10805,7 @@ function wrAll(root){
   const M=L.filter(C=>C.closest('.pv-note'));if(M.length){M.forEach(C=>{try{lnFit(C);}catch(e){console.error(e);}});M.forEach(C=>{try{wrFlow(C);}catch(e){console.error(e);}});}
   /* 換行對齊要看圖在哪裡，圖的位置又看前面的文字有幾行，所以有用到的再算一次 */
   L.forEach(C=>{if(!C.querySelector('.hg'))return;try{hgFit(C);if(C.querySelector('.hgw')){wrFlow(C);hgFit(C);}}catch(e){console.error(e);}});
+  try{npFit(root);}catch(e){console.error(e);}
   ttFit(root);
 }
 /* 提醒、類題簡答的標題和「簡答：」浮在左邊，只會貼齊那一行的上緣；第一行有分數、根號時字會往下移，所以量出第一行字的基線，
@@ -13852,13 +13962,14 @@ document.addEventListener('DOMContentLoaded',()=>{HIST.reset();AUTO.start();file
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2027-01-02 14:50:55';
-const HANDOUT_REV='161';
+const HANDOUT_BUILD='2027-01-02 15:45:46';
+const HANDOUT_REV='162';
 /* 使用手冊：HELP_ON 改成 true，上方就會出現「使用教學」；false 時完全不出現（手冊還沒放上網站） */
 const HELP_ON=false,HELP_PAGE='https://math-epi.github.io/handout/manual.html';
 const HELP_URL=HELP_ON?HELP_PAGE:'';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '段落上面多出來的空行，游標放在空行上、下一段最前面或上一段最後面，按一次刪除鍵就不見。',
   '拖圖變順：拖的時候只有圖跟著滑鼠，放開才重排文字，長講義也不會卡。圖碰到小區塊就放進那個小區塊，框不會再變窄；要放到框線外面，往外多拉一點就可以。「上一步」「下一步」也變快。',
   '例題「簡答」和「類題簡答」的第一段也能用「從游標對齊」，版面和 PDF 一致。',
   '打字時，數學式後面的逗號、句號不會再跑到下一行的最前面；「從游標對齊」在手寫的置中、分欄等特殊排版裡不會再插入，避免 PDF 編譯失敗。',
