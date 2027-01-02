@@ -392,6 +392,7 @@ html.bodyfont .pv-paper .pv-sf svg text[font-family="serif"]{font-family:'Noto S
 .pv-figrow{display:flex;flex-wrap:wrap;justify-content:center;align-items:center}.pv-figrow .pv-fig{max-width:100%}.pv-figrow .pv-fig.fw{margin:0}
 .brushing .rte,.brushing textarea.mm-target{cursor:copy}.fbtn[aria-pressed=true]{outline:2px solid var(--accent,#1E407C)}
 /* 和 PDF 一樣的空隙：brs＝換行加的距離、\smallskip；vsm＝一行中間的 \vspace（空在這一行下面）；hsp＝\hspace */
+.hgw *{text-indent:0}.hgw .rtd,.pf:not(:has(.pgv)) .hgw mjx-container[display="true"]{margin-left:calc(-1*var(--hgw))!important}.hgs::before{content:' ';white-space:pre}
 .brs{display:block}.hsp{display:inline-block;height:0}.vsm,.pgv .zw.vsm{display:inline-block;width:0;height:0;overflow:hidden;vertical-align:calc(.3375em - .5lh - var(--v))}.pgv .zw.hsp{display:inline-block}
 .pv-paper p.vo{margin-top:0!important}.pgv .skp{display:block}
 .pv-tbl.lf:not(.pv-center *,.pv-al.c *){margin:calc(var(--pt)*1) auto calc(var(--pt)*1) 0}.ct .pv-tbl.lf:not(.pv-center *,.pv-al.c *){margin:calc(var(--pt)*4) auto calc(var(--pt)*5) 0}
@@ -1988,24 +1989,25 @@ document.addEventListener('load',e=>{const q=e.target.closest&&e.target.closest(
 /* 中文和行內算式之間留空隙，和 PDF（xeCJK）一樣：中文緊接算式時補一個空白的寬度；已經打空格的不再加；
    標點和算式之間不加，前面是標點又打了空格的，PDF 不留，版面也收掉。只在畫面上畫，不動原文 */
 const GP_CJ=/[\u203b\u2160-\u2179\u2190-\u2199\u2234\u2235\u2605\u2606\u2460-\u24ff\u25a0-\u25ef\u3005-\u3007\u3040-\u30ff\u3105-\u312f\u3400-\u9fff\uf900-\ufaff\uff10-\uff19\uff21-\uff3a\uff41-\uff5a\ud840-\ud8bf\udc00-\udfff]/,GP_PU=/[，。、；：？！「」『』（）《》〈〉【】〔〕]/;
+/* 算式旁邊的那個字；sp＝中間有空格。碰到換行、圖、另一個算式就停 */
+const gpNear=root=>(m,d)=>{
+  let n=m,sp=false;const nx=d<0?'previousSibling':'nextSibling',en=d<0?'lastChild':'firstChild';
+  for(let g=0;g<60;g++){
+    while(!n[nx]){n=n.parentNode;if(!n||n===root||n.nodeType!==1||!/^(?:SPAN|B|STRONG|I|EM|U|S|A)$/.test(n.nodeName)||n.matches('.ln,.lab,.ttl,.hd,.pv-tab'))return ['',sp];if(n.matches('.pv-key,[data-cmd="\\\\key"]'))return ['',sp];}
+    n=n[nx];
+    for(;;){
+      if(n.nodeType===3){const t=n.data.replace(ZWR,'');if(!t)break;const x=d<0?t.trimEnd():t.trimStart();if(x!==t)sp=true;if(x)return [d<0?x[x.length-1]:x[0],sp];break;}
+      if(n.nodeType!==1||n.matches('textarea,.aft,.pvs,.zw:not(.hsp)'))break;
+      if(n.matches('.rtm,mjx-container,br,img,svg,.hsp,.vsm,.deco,.pv-key,[data-cmd="\\\\key"]')||!/^(?:SPAN|B|STRONG|I|EM|U|S|A)$/.test(n.nodeName))return ['',sp,n.matches('.rtm,mjx-container')];
+      if(!n[en])break;n=n[en];
+    }
+  }
+  return ['',sp];
+};
 function gapFit(root){
   try{
     const L=[];
-    /* 算式旁邊的那個字；sp＝中間有空格。碰到換行、圖、另一個算式就停 */
-    const near=(m,d)=>{
-      let n=m,sp=false;const nx=d<0?'previousSibling':'nextSibling',en=d<0?'lastChild':'firstChild';
-      for(let g=0;g<60;g++){
-        while(!n[nx]){n=n.parentNode;if(!n||n===root||n.nodeType!==1||!/^(?:SPAN|B|STRONG|I|EM|U|S|A)$/.test(n.nodeName)||n.matches('.ln,.lab,.ttl,.hd,.pv-tab'))return ['',sp];if(n.matches('.pv-key,[data-cmd="\\\\key"]'))return ['',sp];}
-        n=n[nx];
-        for(;;){
-          if(n.nodeType===3){const t=n.data.replace(ZWR,'');if(!t)break;const x=d<0?t.trimEnd():t.trimStart();if(x!==t)sp=true;if(x)return [d<0?x[x.length-1]:x[0],sp];break;}
-          if(n.nodeType!==1||n.matches('textarea,.aft,.pvs,.zw:not(.hsp)'))break;
-          if(n.matches('.rtm,mjx-container,br,img,svg,.hsp,.vsm,.deco,.pv-key,[data-cmd="\\\\key"]')||!/^(?:SPAN|B|STRONG|I|EM|U|S|A)$/.test(n.nodeName))return ['',sp];
-          if(!n[en])break;n=n[en];
-        }
-      }
-      return ['',sp];
-    };
+    const near=gpNear(root);
     for(const c of root.querySelectorAll('mjx-container:not([display="true"])')){
       if(c.parentElement.closest('mjx-container,svg,.pv-fig'))continue;
       const e=c.closest('.rtm')||c;if(e!==c)c.classList.remove('gpl','gpr','gpx');const a=near(e,-1),b=near(e,1);
@@ -2079,7 +2081,31 @@ function lgFit(root){
     e.style.marginTop='calc(var(--pt)*'+(+e.style.getPropertyValue('--lg')+([5,2.5][d]||0)-f)+')';q.dataset.lgm=e.dataset.lgm='';
   }
 }
+/* 換行對齊：量記號的位置，折下來的幾行從那裡開始。右邊剩不到 6 個字寬，或左邊有讓位的圖時不對齊（和 PDF 同一條規則） */
+function hgFit(root){
+  for(const e of root.querySelectorAll('.hgw')){e.classList.remove('hgw');e.style.paddingLeft=e.style.textIndent='';e.style.removeProperty('--hgw');}
+  const near=gpNear(root),CJ=q=>!q[1]&&GP_CJ.test(q[0]),LT=q=>!q[1]&&(q[2]||/[A-Za-z0-9]/.test(q[0]));
+  for(const g of root.querySelectorAll('.hg')){
+    const A=near(g,-1),B=near(g,1);g.classList.toggle('hgs',CJ(A)&&LT(B)||LT(A)&&CJ(B));
+    if(g.closest('.deco,.tbl,table,.oc,.pv-opts,.c,.r'))continue;
+    let p=g.closest('.ln,.pv-al,.hgl,p');const ln=g.closest('.ln');if(!p||p.querySelector('.hg')!==g||p.matches('.hgw'))continue;
+    if(!p.matches('.ln,.hgl')){
+      /* 顯示用的段落：前面有換行時，把這一行起的內容包成一塊 */
+      let k=g;while(k.parentNode!==p)k=k.parentNode;let b=null;for(let q=k.previousSibling;q;q=q.previousSibling)if(q.nodeName==='BR'||q.nodeType===1&&q.matches('.brs,.brk')){b=q;break;}
+      if(b){if(root.closest('.pgv')||p.closest('.pgv'))continue;const d=document.createElement('span');d.className='hgl';d.style.display='block';b.after(d);while(d.nextSibling)d.append(d.nextSibling);p=d;}
+    }
+    const cs=getComputedStyle(p),z=rvBox(p).width/p.offsetWidth||1,fs=parseFloat(cs.fontSize),R=rvBox(p),pl=parseFloat(cs.paddingLeft)||0,x0=R.left+pl*z,G=g.getBoundingClientRect(),W=(G.right-x0)/z,first=p.matches('.hgl')||ln&&ln.previousElementSibling&&ln.parentNode.querySelector('.ln')!==ln?0:parseFloat(cs.textIndent)||0;
+    const r=document.createRange();r.selectNodeContents(p);r.setEndBefore(g);const q=[...r.getClientRects()].filter(c=>c.width>.5),top=Math.min(...q.map(c=>c.top)),low=q.length?Math.max(...q.map(c=>(c.top+c.bottom)/2)):0;
+    /* 對齊點已經折到下一行 */
+    if(!q.length||W<=1||q.some(c=>c.top>Math.min(...q.map(c=>c.bottom))+1)||G.left<Math.min(...q.map(c=>c.left)))continue;
+    let wr=0,wl=false;const C=p.closest('.pv-wrap');if(C)for(const f of C.querySelectorAll('.wrb')){const c=f.getBoundingClientRect();if(!c.width||c.bottom<=R.top+2||c.top>=R.bottom-2)continue;if(f.matches('.l'))wl=true;else wr=Math.max(wr,(R.right-c.left)/z);}
+    if(wl||(R.width/z-pl-wr-W)<HG_MIN*fs)continue;
+    const L=ln&&p===ln?[...ln.parentNode.querySelectorAll(':scope>.ln')]:[p];
+    for(const e of L.slice(L.indexOf(p))){const s=e===p?W:W;e.classList.add('hgw');e.style.paddingLeft=(pl+s).toFixed(2)+'px';e.style.textIndent=(e===p?first-W:0).toFixed(2)+'px';e.style.setProperty('--hgw',W.toFixed(2)+'px');}
+  }
+}
 function optFit(root){
+  try{hgFit(root);}catch(e){console.error(e);}
   if(!root.querySelectorAll)return;
   gapFit(root);
   dispFit(root);
@@ -2407,6 +2433,7 @@ const TXT_DEFS=[
   ['indf','\\providecommand{\\indf}[1]{\\par{\\noindent\\hspace*{2em}#1\\par}}'],
   ['inx','\\providecommand{\\inx}[4]{\\par{\\advance\\leftskip#1em\\advance\\rightskip#3em\\noindent\\hspace*{#2em}#4\\par}}'],
   ['bgc','\\providecommand{\\bgc}[2]{#2}'],['sout','\\providecommand{\\sout}[1]{#1}'],['uline','\\providecommand{\\uline}[1]{\\underline{#1}}'],
+  ['hdhang','% 換行對齊：\\hdhang{首行縮排}{前面的字}後面的字\\hdhe，折下來的幾行從「前面的字」後面開始\n\\makeatletter\n\\providecommand{\\hdhang}[2]{\\ifhmode\\else\\noindent\\fi\\begingroup\\setbox0\\hbox{#2}\\dimen0\\wd0 \\advance\\dimen0 by#1em\\dimen2\\linewidth\\advance\\dimen2-\\leftskip\\advance\\dimen2-\\rightskip\\count0\\z@\\@tempswatrue\n  \\@whilenum\\count0<\\parshape\\do{\\advance\\count0\\@ne\\ifdim\\parshapeindent\\count0>\\dimexpr\\@totalleftmargin+1pt\\relax\\@tempswafalse\\fi\\ifdim\\dimexpr\\parshapelength\\count0-\\leftskip-\\rightskip\\relax<\\dimen2 \\dimen2\\dimexpr\\parshapelength\\count0-\\leftskip-\\rightskip\\relax\\fi}%\n  \\advance\\dimen2-\\dimen0\\relax\\ifdim\\dimen2<6em\\relax\\@tempswafalse\\fi\n  \\if@tempswa\\advance\\leftskip\\dimen0\\unpenalty\\setbox2\\lastbox\\kern-\\dimen0\\box2\\box0\\else#2\\fi}\n\\providecommand{\\hdhe}{\\par\\endgroup}\n\\makeatother'],
   ['fignudge','\\providecommand{\\fignudge}[3]{\\sbox0{#3}\\raisebox{#2}[\\ht0][\\dp0]{\\hspace*{#1}\\usebox0\\hspace*{-#1}}}'],
   ['figrow',FIGROW_TEX],['figleft',FIGLEFT_TEX]];
 /* 置中、靠右、縮排的那一行自成一段，前後的換行記號 \\ 要拿掉，否則會多一行空白 */
@@ -2475,6 +2502,56 @@ function mathColTex(t){
   return o;
 }
 /* 底色、刪除線、底線碰到裡面還有別的格式會斷掉，所以拆開放到最裡層；底線太長時改用會換行的 */
+/* ---- 換行對齊：\hspace{0.0pt} 是記號，放在哪裡，這一行折下來的部分就從哪裡開始。
+   0 寬的間距在 LaTeX 和舊版都是合法的寫法，只是不會對齊 © math.epi ---- */
+const HG='\\hspace{0.0pt}',HG_MIN=6;
+/* 記號在哪一行：{i 記號、s 這一行的開頭、e 結尾、f 中間隔著的文字格式、b 首行縮排（em）、br 前面是不是 \\}；不能用的地方傳回 null */
+function hgAt(v,i){
+  let L=rxParse(v,0,v.length),s=0,e=v.length,b=0,br=null,line=false;const f=[];
+  for(;;){
+    let hit=null;
+    for(const g of L){
+      const gs=g.t==='fmt'?g.o:g.s,ge=g.t==='fmt'?g.c+1:g.e;
+      if(g.t==='fmt'&&g.cs<=i&&i<=g.c){hit=g;break;}
+      if(gs>=i+1||g.t==='text'&&ge>i){
+        if(g.t==='text'){const x=Math.max(gs,i),m=/\n[ \t]*\n/.exec(v.slice(x,ge));if(m){e=Math.min(e,x+m.index);}
+          const y=v.slice(gs,Math.min(ge,i)),k=[...y.matchAll(/\n[ \t]*\n\s*/g)].pop();if(k&&gs<i){if(f.length)return null;s=gs+k.index+k[0].length;br=null;}
+          if(e<v.length&&m)break;continue;}
+        const a=g.m;if(g.t==='odd'&&(g.k==='sec'||g.k==='env')||a&&(a[1]||a[2]||a[4]||a[0]==='\\item'||/\\end\{tabular\}/.test(a[0]))){e=Math.min(e,gs);break;}
+        continue;
+      }
+      if(g.t==='text'){const k=[...v.slice(gs,ge).matchAll(/\n[ \t]*\n\s*/g)].pop();if(k){s=gs+k.index+k[0].length;br=null;}continue;}
+      if(g.t==='math'){if(g.w>1){s=ge;br=null;line=true;}continue;}
+      if(g.t==='fmt'){if(LINE_RE.test(g.cmd)){s=ge;br=null;}continue;}
+      const a=g.m;if(g.t==='odd'||!a)continue;
+      if(a[0].startsWith('\\\\')){if(f.length)return null;br=[gs,ge];s=ge;line=false;}
+      else if(a[1]||a[2]||a[4]||a[0]==='\\item'||/\\end\{tabular\}/.test(a[0])){s=ge;br=null;line=false;}
+    }
+    if(!hit)break;const c=hit.cmd;
+    if(LINE_RE.test(c)){if(f.length||/^a/.test(c))return null;const m=/^inx\{(-?[\d.]+)\}\{(-?[\d.]+)\}/.exec(c);b+=m?+m[2]:c==='indf'?2:0;s=hit.cs;e=hit.c;br=null;line=false;}
+    else f.push(c);
+    /* 格式裡面的範圍，結尾還是看外面那一層 */
+    L=hit.kids||[];if(!LINE_RE.test(c)){const o=hgEnd(v,hit.c+1,e);e=Math.min(e,o);if(hasDisp([hit])&&/\$\$/.test(v.slice(hit.cs,i)))return null;}
+  }
+  /* 前面還有沒收尾的大括號（手寫的指令），切開會變樣，不處理 */
+  let n=0;for(const m of v.slice(s,i).matchAll(/\\[\s\S]|[{}]/g))n+=m[0]==='{'?1:m[0]==='}'?-1:0;if(n!==f.length)return null;
+  return line?null:{i,s,e,f,b,br};
+}
+const LINE_RE=/^(?:acen|aright|indf?$|inx)/;
+const hgEnd=(v,a,z)=>{const m=/\n[ \t]*\n|\\item(?![a-zA-Z])|\\(?:begin|end)\{(?:note|enumerate|itemize|center|hd\w+)\}|\{\{fig:/.exec(v.slice(a,z));return m?a+m.index:z;};
+/* 中文和算式、英數之間的空隙，被盒子隔開就不會自動留，這裡補上 */
+const hgEc=(a,b)=>{a=(/(\$|[^\s{}])[\s{}]*$/.exec(a)||[])[1]||'';b=/^\s*(?:\\[a-zA-Z]+\{)*(.)/.exec(b)?.[1]||'';const c=/[\u3400-\u9fff]/,m=/[$A-Za-z0-9]/;return c.test(a)&&m.test(b)||m.test(a)&&c.test(b)?'\\ ':'';};
+/* 輸出時：記號前面的字先排成一個盒子，量到的寬度就是下面幾行的起點 */
+function hgTex(t){
+  if(!t.includes(HG))return t;let n=0;
+  for(let i=t.lastIndexOf(HG);i>=0;i=i?t.lastIndexOf(HG,i-1):-1){
+    const o=hgAt(t,i),at=i+HG.length;if(!o||t.slice(o.s,i).includes(HG)||!t.slice(o.s,i).trim()){t=t.slice(0,i)+t.slice(at);continue;}
+    const pre=t.slice(o.s,i).trimStart()+'}'.repeat(o.f.length),rest=o.f.map(c=>'\\'+c+'{').join('')+t.slice(at,o.e).trimEnd(),z=t.slice(o.e);
+    let a=t.slice(0,o.s),j='';if(o.br){const m=/\[([^\]]*)\]/.exec(t.slice(...o.br));a=t.slice(0,o.br[0]);j='{\\parskip0pt\\par'+(m?'\\vspace{'+m[1]+'}':'')+'\\noindent}';}
+    t=a+j+'\\hdhang{'+o.b+'}{'+pre+hgEc(t.slice(o.s,i),t.slice(at))+'}'+rest+'\\hdhe{}'+(/^\s*\n/.test(z)||!z?'':'\n')+z;if(++n>500)break;
+  }
+  return t;
+}
 const bfTex=t=>t.includes('before={\\vskip-\\lastskip')?t.replace(/(\\end\{(?:enumerate|itemize)\}\s*)?(\\begin\{(?:enumerate|itemize)\}\[[^\n]*?)(?:,\s*)?before=\{\\vskip-\\lastskip[^{}]*\}/g,(m,a,b)=>a?m:b):t;
 const ulTall=x=>/\\(?:[dtc]?frac|dbinom|binom|begin|sum|prod|int|lim|substack|underbrace)(?![a-zA-Z])/.test(x);
 function pushDown(t){
@@ -2752,7 +2829,7 @@ function blocksTex(){
   for(const b of B){
     /* 掛載題庫來的題目：太寬的表格自動縮到版面寬度 */
     const nt=t=>t.replace(/(\\begin\{note\}\[)([^\]\n]*)\]/g,(m,a,x)=>{const g=ngOf(x);return (g.a!==''||g.b!==''?'\u0016'+g.a+','+g.b+'\u0016':'')+(g.on&&!g.t.trim()?a.slice(0,-1):a+escLine(g.t)+']');}),fit=t0=>{const t=nt(t0);return b.bank?t.replace(/\\begin\{tabular\}[\s\S]*?\\end\{tabular\}/g,m=>'\\fitwidth{'+m+'}'):t;};
-    const X=(t,k)=>wrapFmt(b,k,ngTex(hdTex(tallTex(fit(expandFigs(tidyLines(pushDown(layFigs(b,k,layOpts(b,k,bfTex(t))))),b,used,warns))),used)));
+    const X=(t,k)=>wrapFmt(b,k,ngTex(hdTex(tallTex(fit(expandFigs(tidyLines(pushDown(layFigs(b,k,layOpts(b,k,hgTex(bfTex(t)))))),b,used,warns))),used)));
     const below=ansBelow(b);
     const nb=t=>Number(blankH(b))>0&&FILL&&FILL.adj.has(b.id)?'\\setlength{\\blankset}{'+blankH(b)+'cm}\\filladjtrue\n'+nb1(t)+'\n\\filladjfalse\\setlength{\\blankset}{0cm}':Number(blankH(b))>0?'\\setlength{\\blankset}{'+blankH(b)+'cm}\n'+nb1(t)+'\n\\setlength{\\blankset}{0cm}':nb1(t);
     const nb1=t=>noBlank(b)?'\\noblanktrue\n'+t+'\n\\noblankfalse':below?'\\ansbelowtrue\n'+t+'\n\\ansbelowfalse':t;
@@ -4634,7 +4711,7 @@ const pvIO=('IntersectionObserver' in window)?new IntersectionObserver(es=>{es.f
 const pvEl=n=>n.nodeType===1;
 function pvPart(html){
   const t=document.createElement('template');t.innerHTML=html;if(pgPool)pgFill(t.content,pgPool);
-  const nodes=[...t.content.childNodes],p={html,nodes,near:new Set(),bad:0,todo:/\\\(|\\\[|\\begin\{|data-fig=|data-n[ab]=|--lg:|pv-opts/.test(html)};
+  const nodes=[...t.content.childNodes],p={html,nodes,near:new Set(),bad:0,todo:/\\\(|\\\[|\\begin\{|data-fig=|data-n[ab]=|--lg:|hsp hg|pv-opts/.test(html)};
   nodes.filter(pvEl).forEach(n=>{n._part=p;});
   return p;
 }
@@ -4729,7 +4806,7 @@ function gapHtml(s){
   s=s.replace(/\\vspace\*?\{([^{}]*)\}\s*<br>/g,(m,x)=>pvLen(x)?'<br>'+pvGap(pvLen(x)):m);
   s=s.replace(/\\vspace\*?\{([^{}]*)\}|\\(small|med|big)skip(?![a-zA-Z])/g,(m,x,k)=>{const l=pvLen(k?VSKIP[k]+'pt':x);return l?'<span class="vsm" style="--v:'+l+'"></span>':m;});
   s=s.replace(/<br>(\s*)\\hspace\{[^{}]*\}/g,'<br>$1');
-  return s.replace(/\\hspace\*?\{([^{}]*)\}/g,(m,x)=>{const l=pvLen(x);return l?'<span class="hsp" style="'+(/^-|\*-/.test(l)?'margin-left':'width')+':'+l+'"></span>':m;});
+  return s.replace(/\\hspace\*?\{([^{}]*)\}/g,(m,x)=>{const l=pvLen(x);return m===HG?'<span class="hsp hg"></span>':l?'<span class="hsp" style="'+(/^-|\*-/.test(l)?'margin-left':'width')+':'+l+'"></span>':m;});
 }
 function dropLay(s){
   const re=/\\(vspace|hspace|setlength|addtolength|linespread|fontsize|renewcommand)(?![a-zA-Z])\*?/g;
@@ -6352,7 +6429,7 @@ let texOn=false;try{const t=localStorage.getItem('handout-tex');texOn=t===null?l
 /* 工作台還沒有按鈕的指令：用文字說明它做什麼，內容原樣保留 */
 const CMDW={hfill:'把後面推到最右邊',vfill:'把下面推到頁尾',dotfill:'點線填滿',hrulefill:'橫線填滿',hspace:'左右間距',vspace:'上下間距',rule:'一條線',footnote:'註腳',label:'編號記號',ref:'引用編號',pageref:'引用頁碼',url:'網址',href:'網址',colorbox:'底色框',fcolorbox:'底色框',framebox:'外框',parbox:'一欄文字',raisebox:'上下移動',includegraphics:'圖檔',input:'載入檔案',include:'載入檔案',newcommand:'自訂指令',renewcommand:'自訂指令',providecommand:'自訂指令',def:'自訂指令',let:'自訂指令',pagestyle:'頁首頁尾設定',thispagestyle:'頁首頁尾設定',columnbreak:'換欄',newline:'換行',linebreak:'換行',nopagebreak:'不要換頁',tableofcontents:'目錄',scalebox:'縮放',resizebox:'縮放',rotatebox:'旋轉',phantom:'留位置',hphantom:'留位置',vphantom:'留位置',tikzpic:'畫圖指令',verbatimtext:'照原樣印的文字'},
   ENVW={multicols:'分欄',minipage:'並排的框',tikzpicture:'畫圖指令',tasks:'並排選項',tcolorbox:'彩色框',figure:'圖',table:'表格',tabular:'表格',tabularx:'表格',array:'表格',description:'說明清單',quote:'引文',flushleft:'靠左',flushright:'靠右',verbatim:'照原樣印的文字',wrapfigure:'文字繞圖',spacing:'行距',proof:'證明'};
-function cmdWord(raw){const e=/^\\begin\{([^{}]+)\}/.exec(raw),m=/^\\([a-zA-Z]+)/.exec(raw);return e?ENVW[e[1].replace('*','')]||'特殊排版':m&&CMDW[m[1]]||'排版設定';}
+function cmdWord(raw){if(raw===HG)return '從這裡對齊';const e=/^\\begin\{([^{}]+)\}/.exec(raw),m=/^\\([a-zA-Z]+)/.exec(raw);return e?ENVW[e[1].replace('*','')]||'特殊排版':m&&CMDW[m[1]]||'排版設定';}
 const cmdChip=raw=>'<span class="cmdw">⚙ '+cmdWord(raw)+'</span>';
 /* 指令後面的 { }：是文字就留著給老師看，長度、數字、設定不顯示 */
 const argShow=x=>/^\s*$|^-?[\d.,\s]*(?:pt|cm|mm|em|ex|in)?$|^[a-z\d!.,=:|*\\\s-]*\\|^[\w-]*[=!][\w\s.,=!-]*$/i.test(x.replace(/<[^>]*>/g,''))?'':x;
@@ -6532,6 +6609,7 @@ function openChip(atom){
     box.push(h('div',{class:'hint'},'% 後面的字是註解，不會印出來。'));first=src();first.rows=2;box.push(first);
     acts.push(btn('套用',()=>put(first.value.replace(/\n/g,' ').replace(/^(?!%)(?=.)/,'%')),1),btn('要印出百分號',()=>put('\\'+raw)));
   }else if(k==='np'||k==='sm')box.push(h('div',{class:'hint'},k==='np'?'從這裡換到新的一頁。也可以在「這題排版」選「從新的一頁開始」。':raw==='\\par'?'從這裡分成新的一段。':'這一段的第一行靠左，不往右縮。'));
+  else if(raw===HG)box.push(h('div',{class:'hint'},'這一段折下來的部分，從這個位置開始。按「拿掉」就恢復原樣。'));
   else if(!texOn)box.push(h('div',{},'這裡有「'+cmdWord(raw)+'」。'),h('div',{class:'hint'},'工作台還沒有對應的按鈕，所以原樣保留，印出來會照原本的設定。按「拿掉」會連裡面的文字一起拿掉，「上一步」可以復原。會用 LaTeX 的老師可以到「功能」的「LaTeX」打開開關來改。'));
   else{box.push(h('div',{class:'hint'},'這段指令沒有對應的設定，保留原樣。看得懂 LaTeX 再改。'));first=src();box.push(first);acts.push(btn('套用',()=>put(first.value),1));}
   if(texOn&&!/^(?:ot|cm)$/.test(k))box.push(h('details',{},h('summary',{class:'hint'},'看原始碼'),h('code',{style:'white-space:pre-wrap;word-break:break-all;font-size:12px'},raw)));
@@ -6584,7 +6662,7 @@ const rxCount=l=>l.reduce((n,g)=>n+(g.t==='math'||g.t==='atom'?1:g.t==='fmt'?rxC
 const ZW='\u200B',ZWR=/\u200B/g;
 /* ====== 算式旁邊的游標：前後各墊一個看不見的字，沒有文字的地方墊兩個，游標永遠停在文字裡、不緊貼算式 © math.epi ======
    緊貼算式時，Mac 的注音打第一個符號就會斷掉（考卷 v2.8.42 同樣的做法）。存回、複製時 rxScan 會去掉 */
-const zwSib=(n,d)=>{do n=d<0?n.previousSibling:n.nextSibling;while(n&&(n.nodeType===1&&n.classList.contains('zw')||n.nodeType===3&&!n.data));return n;};
+const zwSib=(n,d)=>{do n=d<0?n.previousSibling:n.nextSibling;while(n&&(n.nodeType===1&&n.classList.contains('zw')&&!n.classList.contains('hg')||n.nodeType===3&&!n.data));return n;};
 const zwAtom=n=>!!n&&n.nodeType===1&&n.classList.contains('rtm');
 /* 只補不拆：組字剛結束時，動得越少越好 */
 function zwPad(root){
@@ -6607,6 +6685,8 @@ function zwSnap(rv){
   if(!d.replace(ZWR,''))p=d.length>1?1:o;
   else if(o===0&&d[0]===ZW&&zwAtom(zwSib(n,-1)))p=1;
   else if(o===d.length&&d[o-1]===ZW&&zwAtom(zwSib(n,1)))p=o-1;
+  /* 換行對齊的記號看不見，游標一律停在它後面 */
+  if(n.nodeType===3&&!n.data.slice(p).replace(ZWR,'')){const g=zwSib(n,1);if(g&&g.nodeType===1&&g.classList.contains('hg')){let t=g.nextSibling;if(!t||t.nodeType!==3){t=document.createTextNode(ZW+ZW);g.after(t);}n=t;p=t.data.startsWith(ZW)?1:0;}}
   if(n!==s.anchorNode||p!==s.anchorOffset)s.collapse(n,p);
 }
 /* 方向鍵：看不見的字一次跳過 */
@@ -8425,7 +8505,7 @@ function pgDraw(v,b,k,car){
   const only=n=>{if(n.nodeType!==1||!n.classList.contains('rtf'))return false;const c=[...n.childNodes].filter(x=>!(x.nodeType===1&&x.classList.contains('zw')));return c.length===1&&c[0].nodeType===1&&(c[0].classList.contains('rtd')||only(c[0]));};
   const pads=el=>{
     if(only(el)){el.classList.add('rfd');return;}
-    const L=[...el.childNodes].filter(n=>!(n.nodeType===1&&n.classList.contains('zw')));
+    const L=[...el.childNodes].filter(n=>!(n.nodeType===1&&n.classList.contains('zw')&&!n.classList.contains('hg')));
     if(!L.length){el.append(T(ZW));return;}
     L.forEach((n,i)=>{
       if(n.nodeType!==1)return;const rtd=n.classList.contains('rtd')||n.classList.contains('rfd'),blk=rtd||n.classList.contains('vsp')||n.classList.contains('skp')||n.classList.contains('pv-al');
@@ -8484,6 +8564,7 @@ if(sk){const l=pvLen(VSKIP[sk[1]]+'pt');if((!LN||!seen)&&put.vs&&(!P||!P.querySe
     const raw=v.slice(g.s,g.e);if(skp(raw,put))return;
     if(g.lay==='cm'){put.hid(raw,'lay');eat=true;return;}
     if(g.lay==='big'){const e=vis('span','ltx laychip',raw,'m',plain(raw));e.dataset.lay='big';put.el(e);return;}
+    if(raw===HG){const e=zw(raw,'lay');e.classList.add('hsp','hg');put.el(e);return;}
     const hs=/^\\hspace(\*?)\{([^{}]*)\}$/.exec(raw),hl=hs&&pvLen(hs[2]);
     if(hl&&(hs[1]||LN&&seen||!P||!LN&&!P.querySelector('.ln'))){const e=zw(raw,'lay');e.classList.add('hsp');e.style[/^-|\*-/.test(hl)?'marginLeft':'width']=hl;put.el(e);return;}
     const m=g.lay==='vs'&&vsParts(raw);
@@ -9040,7 +9121,7 @@ function pgListen(E){
   rv.addEventListener('focus',()=>{try{window.MathEditor&&MathEditor.setLastField&&MathEditor.setLastField(ta);}catch(e){}lastRich=ta;setTimeout(tbLeave,0);});
   rv.addEventListener('input',e=>{
     if(R.hold||R.comp)return;push();if(tbl(e))return;
-    requestAnimationFrame(()=>{if(!R.comp&&rv.isConnected){gapFit(rv);ttFit(rv);}});
+    requestAnimationFrame(()=>{if(!R.comp&&rv.isConnected){gapFit(rv);hgFit(rv);ttFit(rv);}});
     const s=getSelection(),n=s.anchorNode,l=n&&n.nodeType===3&&n.parentNode.closest('.aft,p.mt');
     if(l&&l.textContent.replace(ZWR,'')||pgLead(n)){pgBuild();return;}
     if(e.data==='$'&&n.nodeType===3&&(n.data.match(/(?<!\\)\$/g)||[]).length>1)pgBuild();
@@ -9111,6 +9192,8 @@ const tmp=document.createElement('div');tmp.append(getSelection().getRangeAt(0).
     if(mod&&!e.altKey&&(key==='z'||key==='y')){e.preventDefault();if(key==='y'||e.shiftKey)HIST.redo(e);else HIST.undo(e);return;}
     if(mod&&!e.altKey&&/^[bu]$/.test(key)){e.preventDefault();pgSync();rxApply(ta,key==='b'?'textbf':'underline');return;}
     if(e.key==='Tab'&&!mod&&!e.altKey){e.preventDefault();pgSync();if(!pgLevel(e.shiftKey?-1:1))rxLine(ta,e.shiftKey?'out':'in');return;}
+    if(!mod&&!e.altKey&&!e.shiftKey&&(e.key==='Backspace'||e.key==='ArrowLeft')&&hgKey(e.key)){e.preventDefault();return;}
+    if(!mod&&e.key.length===1)zwSnap(rv);
     if(!mod&&!e.altKey&&!e.shiftKey&&/^Arrow/.test(e.key)&&fmArrow(e.key)){e.preventDefault();return;}
     if(!mod&&e.key==='ArrowLeft')zwSkip(-1,e.shiftKey);else if(!mod&&e.key==='ArrowRight')zwSkip(1,e.shiftKey);
   });
@@ -9818,6 +9901,35 @@ function pgRestart(){
   const {ta}=PE;if(!lsAt(ta.value,ta.selectionStart)){rxNote('先把游標放在編號的那一項。');return;}
   pgMark2(v=>{const {l,I,x}=lsSel(v);if(!x)return v.slice(0,l.s)+lsPlain(l)+v.slice(l.h);return v.slice(0,I[x].s).trimEnd()+'\n'+lsEnd(l)+'\n\n'+lsPlain(l)+'\n  '+v.slice(I[x].s);});
 }
+/* 拿掉游標那一段的記號 */
+function hgCut(v,a){
+  const o=hgAt(v.slice(0,a)+HG+v.slice(a),a),at=[];if(!o)return {v,a,n:0,at};const z=o.e-HG.length;
+  for(let i=v.indexOf(HG,o.s);i>=0&&i<z;i=v.indexOf(HG,i+1))at.push(i);
+  for(const i of [...at].reverse()){v=v.slice(0,i)+v.slice(i+HG.length);if(a>=i+HG.length)a-=HG.length;else if(a>i)a=i;}
+  return {v,a,n:at.length,at};
+}
+/* 游標緊接在記號後面：倒退鍵先取消對齊，左鍵直接到前一個字 */
+function hgKey(k){
+  pgSync();const {ta,rv}=PE,v=ta.value,a=ta.selectionStart;if(a!==ta.selectionEnd||!v.slice(0,a).endsWith(HG))return false;
+  if(k==='Backspace'){pgPut(v.slice(0,a-HG.length)+v.slice(a),a-HG.length);return true;}
+  const g=[...rv.querySelectorAll('.hg')].find(e=>rxOff(rv,e.parentNode,[...e.parentNode.childNodes].indexOf(e))===a-HG.length),t=g&&g.previousSibling;
+  if(t&&t.nodeType===3){let n=t.data.length;while(n&&t.data[n-1]===ZW)n--;getSelection().collapse(t,n);}
+  return false;
+}
+/* 從游標這裡對齊：這一段折下來的部分都從游標的位置開始；在同一個位置再按一次就取消 */
+function pgHang(){
+  const {ta,rv}=PE,no=x=>{rxNote(x);};pgSync();let v=ta.value,a=ta.selectionStart;
+  const s=getSelection(),n=s.anchorNode;if(pgOnTbl()||n&&(n.nodeType===3?n.parentNode:n).closest('.tbl,.oc,.pv-sec,.aft')){no('這裡不能用。請把游標放在一段文字或清單的項目裡。');return;}
+  const put=i=>v.slice(0,i)+HG+v.slice(i),o=hgAt(put(a),a);if(!o){no('這裡不能用：置中、靠右的文字，和整行算式後面的字，沒辦法換行對齊。');return;}
+  const c=hgCut(v,a),cut=c.n,same=c.at.some(i=>!v.slice(Math.min(i+HG.length,a),Math.max(i,a)).replace(HG,'').trim()&&Math.abs(a-i)<=HG.length+1);v=c.v;a=c.a;
+  HIST.commit();
+  if(same){pgPut(v,a);no('已取消這一段的換行對齊。');return;}
+  if(!v.slice(o.s,a).trim()){if(cut)pgPut(v,a);no(cut?'已取消這一段的換行對齊。':'請把游標放在要對齊的字前面，例如冒號後面。');return;}
+  const w=ta.value,k=ta.selectionStart;pgPut(put(a),a+HG.length);hgFit(rv);
+  const g=[...rv.querySelectorAll('.hg')].find(e=>rxOff(rv,e.parentNode,[...e.parentNode.childNodes].indexOf(e))===a);
+  if(!g||!g.closest('.hgw')){ta.value=w;ta._ssr(k,k);rxChanged(ta);pgSel(k,k);no('這裡不能對齊：對齊的位置要在這一行折行以前，右邊至少還要有 6 個字寬，左邊也不能有讓位的圖。');return;}
+  no('這一段折下來的部分會從這裡開始。在同一個位置再按一次就取消。');
+}
 /* 和上面（沒有就下面）緊接著的清單接成同一份，編號樣式照上面那一份 */
 function pgJoin(){
   const {ta}=PE;if(!lsAt(ta.value,ta.selectionStart)){rxNote('先把游標放在清單的其中一項。');return;}
@@ -9831,7 +9943,7 @@ function pgJoin(){
 function pgDo(k,x){
   if(k==='li'){pgList(x);return true;}
   if(k==='l'&&(x==='in'||x==='out'))return pgLevel(x==='in'?1:-1);
-  if(k==='pg'){({restart:pgRestart,join:pgJoin,mathend:()=>{const z=PE.ta.selectionEnd;PE.ta._ssr(z,z);openMM(PE.ta);},draw:mfHere,reset:()=>indReset(),math:()=>openMM(PE.ta),note:()=>pgIns('\\begin{note}['+L('note')+']\n','\n\\end{note}'),
+  if(k==='pg'){({restart:pgRestart,join:pgJoin,hang:pgHang,mathend:()=>{const z=PE.ta.selectionEnd;PE.ta._ssr(z,z);openMM(PE.ta);},draw:mfHere,reset:()=>indReset(),math:()=>openMM(PE.ta),note:()=>pgIns('\\begin{note}['+L('note')+']\n','\n\\end{note}'),
     ans:()=>pgIns('\\textbf{Ans：}','\\\\\n\\textbf{提示：}'),opts:()=>pgIns('(A) ','\\quad (B) \\quad (C) \\quad (D) ')}[x]||(()=>{}))();return true;}
   return false;
 }
@@ -10042,7 +10154,9 @@ function indDrag(e,k){
 function indKeyMove(k,d){const o=pgCur();if(!o)return;indFig(o);const S=indSnap(),r=indPut(o,S,k,o[k]+d*o.em/EMCM());pgPut(r.v,r.a,r.z);PE.rv.focus({preventScroll:true});pgSel(r.a,r.z);beamDraw(o,k,r.x,'');beamOff(BEAM._nt?6000:700);indKey='';indDraw();const b=IND.querySelector('.ih.'+k);if(b)b.focus({preventScroll:true});}
 /* 縮排回到預設：k 沒給就全部 */
 function indReset(k){
-  const o=pgCur();if(!o){rxNote('先點一下版面上的文字，再按這裡。');return;}const S=indSnap();
+  const o=pgCur();if(!o){rxNote('先點一下版面上的文字，再按這裡。');return;}
+  if(!k){pgSync();const c=hgCut(PE.ta.value,PE.ta.selectionStart);if(c.n){pgPut(c.v,c.a);return indReset();}}
+  const S=indSnap();
   if(o.li){
     let {v,a,z}=S;const kd=lsKind(o.l),g=listGeo(o.l.o),li=k==='b'&&g?g.li:0,lt=k==='a'&&g?g.lt:kd?LK[kd][1]:g?g.lt:2.6;
     for(const l of lsSame(v,o.l).reverse()){const w=lsMove(v,l,li,lt),d=w.length-v.length;if(l.s<a)a+=d;if(l.s<z)z+=d;v=w;}pgPut(v,a,z);
@@ -10141,7 +10255,7 @@ function palBody(){
       grp('文字顏色',sw(RX_COL,'col','黑色')),grp('底色',sw(RX_BGC,'bg','不要底色')),
       row(b('b:','格式刷','記下游標所在的格式，再選要套用的文字。按兩下可以連續刷，按 Esc 結束'),b('f:clear','清除格式','清掉選取文字的格式'))),
     sec('p','段落與清單',row(b('l:left','靠左'),b('l:acen','置中'),b('l:aright','靠右'),b('l:out','⇤','減少縮排；在清單裡是退回上一層'),b('l:in','⇥','增加縮排；在清單裡是縮到下一層'),b('l:first','首行縮排','這一段的第一行往右縮兩個字，再按一次取消')),
-      grp('編號和項目清單',row(...[['dot','•','項目符號'],['num','1.'],['paren','(1)'],['parenA','(A)'],['circ','①'],['zh','一、'],['step','步驟 1：']].map(([k,n,t])=>b('li:'+k,n,t||'從游標這一行開始編號')),b('li:none','取消清單')),row(b('pg:restart','從 1 重新編號','從游標這一項開始重新編號'),b('pg:join','接成同一份','把游標這份清單和緊接著的上一份接成同一份，編號接著排'),b('pg:reset','縮排恢復預設'))),
+      grp('編號和項目清單',row(...[['dot','•','項目符號'],['num','1.'],['paren','(1)'],['parenA','(A)'],['circ','①'],['zh','一、'],['step','步驟 1：']].map(([k,n,t])=>b('li:'+k,n,t||'從游標這一行開始編號')),b('li:none','取消清單')),row(b('pg:restart','從 1 重新編號','從游標這一項開始重新編號'),b('pg:join','接成同一份','把游標這份清單和緊接著的上一份接成同一份，編號接著排'),b('pg:hang','從游標對齊','第二行起，從游標現在的位置開始（例如冒號後面）。同一個位置再按一次就取消'),b('pg:reset','縮排恢復預設'))),
       h('p',{},'游標放在要編號的那一行再按。清單裡按 Tab 縮到下一層，Shift＋Tab 退回；平板用 ⇥、⇤。左右拖文字旁邊的光點，可以調縮排。')),
     sec('i','插入',row(b('pg:math','∑ 算式','開啟數學式編輯器（'+KEY_ALT+'+M）'),...(MATHFIG_URL?[b('pg:draw','畫數學圖形','選圖形、填條件就畫好，放在游標所在的地方')]:[]),b('pg:note','重點小區塊','框起來的提示，有選字時會把選到的字放進去'),b('pg:opts','選項 (A)～(D)'),b('pg:ans','Ans／提示'))),
     sec('x','會用 LaTeX 的老師',(()=>{const c=h('input',{type:'checkbox',id:'texSw'});c.checked=texOn;c.addEventListener('change',()=>texSet(c.checked));return h('label',{class:'ck'},c,'顯示 LaTeX，讓我手動微調');})(),row(h('button',{type:'button',class:'texonly','data-src':'1'},'改這一欄的原始碼')),h('p',{},'平常不用打開，版面上不會出現指令。打開後可以看 main.tex、改每一欄的原始碼；改壞了按「上一步」就能復原。')));
@@ -13633,13 +13747,14 @@ document.addEventListener('DOMContentLoaded',()=>{HIST.reset();AUTO.start();file
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2027-01-02 08:39:26';
-const HANDOUT_REV='157';
+const HANDOUT_BUILD='2027-01-02 08:55:45';
+const HANDOUT_REV='158';
 /* 使用手冊：HELP_ON 改成 true，上方就會出現「使用教學」；false 時完全不出現（手冊還沒放上網站） */
 const HELP_ON=false,HELP_PAGE='https://math-epi.github.io/handout/manual.html';
 const HELP_URL=HELP_ON?HELP_PAGE:'';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '「段落與清單」加上「從游標對齊」：游標放在冒號後面按一下，這一段第二行起就從那裡開始，前面的字改了也會跟著。',
   '版面上選取文字時，選到的數學式也有底色；拖曳經過數學式、從數學式開始拖、往回拖、按住 Shift 點，都會把整個式子選進來。',
   '數學式編輯器可以改字的顏色，PDF 也照印。',
   '兩份上下相連的清單，中間的距離也可以拉，只改那一處；游標停在虛線上時，旁邊的間距把手也會出現。',
