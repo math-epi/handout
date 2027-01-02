@@ -2101,9 +2101,9 @@ function hgFit(root){
     if(!q.length||W<=1||q.some(c=>c.top>Math.min(...q.map(c=>c.bottom))+1)||G.left<Math.min(...q.map(c=>c.left)))continue;
     let wr=0,wl=false;const C=p.closest('.pv-wrap');if(C)for(const f of C.querySelectorAll('.wrb')){const c=f.getBoundingClientRect();if(!c.width||c.bottom<=R.top+2||c.top>=R.bottom-2)continue;if(f.matches('.l'))wl=true;else wr=Math.max(wr,(R.right-c.left)/z);}
     if(wl||(R.width/z-pl-wr-W)<HG_MIN*fs)continue;
-    /* 浮在左邊的標題（★ 提醒：、簡答：）：小區塊把標題的寬度算進去，其他的不對齊 */
+    /* 浮在左邊的標題（★ 提醒：、簡答：）：標題的寬度也算進去；旁邊又有讓位的圖時不對齊 */
     const tc=p.closest('.pv-note,.pv-psol,[data-fk="ans"]'),tt=tc&&[...tc.querySelectorAll(TT)].find(e=>{const c=e.getBoundingClientRect();return getComputedStyle(e).float==='left'&&c.width&&c.bottom>R.top+2&&c.top<top+2&&c.right<=Math.min(...q.map(x=>x.left))+2;});
-    if(tt&&(!tc.matches('.pv-note')||wr))continue;
+    if(tt&&wr)continue;
     const first=tt?(Math.min(...q.map(x=>x.left))-x0)/z:fs0;
     const L=ln&&p===ln?[...ln.parentNode.querySelectorAll(':scope>.ln')]:[p];
     for(const e of L.slice(L.indexOf(p))){const s=e===p?W:W;e.classList.add('hgw');e.style.paddingLeft=(pl+s).toFixed(2)+'px';{const k=e===p&&e.querySelector(':scope>.hgv');if(k){e._hgt=1;e.style.paddingTop=k._h+'px';}}e.style.textIndent=(e===p?first-W:0).toFixed(2)+'px';e.style.setProperty('--hgw',W.toFixed(2)+'px');}
@@ -2559,16 +2559,16 @@ const LINE_RE=/^(?:acen|aright|indf?$|inx)/;
 const hgEnd=(v,a,z)=>{const m=/\n[ \t]*\n|\\item(?![a-zA-Z])|\\(?:begin|end)\{(?:note|enumerate|itemize|center|hd\w+)\}|\{\{fig:/.exec(v.slice(a,z));return m?a+m.index:z;};
 /* 中文和算式、英數之間的空隙，被盒子隔開就不會自動留，這裡補上 */
 const hgEc=(a,b)=>{a=(/(\$|[^\s{}])[\s{}]*$/.exec(a)||[])[1]||'';b=/^\s*(?:\\[a-zA-Z]+\{)*(.)/.exec(b)?.[1]||'';const c=/[\u3400-\u9fff]/,m=/[$A-Za-z0-9]/;return c.test(a)&&m.test(b)||m.test(a)&&c.test(b)?'\\ ':'';};
-/* 小區塊的第一段前面有標題（★ 提醒：），標題的寬度也要算進去 */
-const hgTtl=a=>{const m=/\\begin\{note\}(?:\[((?:[^\[\]{}]|\{[^{}]*\})*)\])?\s*(?:\\ngap(?:\{[^{}]*\}){2})?\s*$/.exec(a);return m?'\\sffamily\\bfseries ★ '+(m[1]===undefined?'\\labNote':m[1].replace(/\\ngap(?:\{[^{}]*\}){2}/g,''))+'：':'';};
+/* 小區塊、簡答的第一段前面有標題（★ 提醒：、簡答：），標題的寬度也要算進去 */
+const hgTtl=(a,k)=>{if(/^(?:ans|psol)$/.test(k)&&!a.replace(/\\vspace\*?\{[^{}]*\}|\\noindent(?![a-zA-Z])/g,'').trim())return k==='ans'?'\\textbf{簡答：}':'\\sffamily\\bfseries▸ \\labPsol{}：';const m=/\\begin\{note\}(?:\[((?:[^\[\]{}]|\{[^{}]*\})*)\])?\s*(?:\\ngap(?:\{[^{}]*\}){2})?\s*$/.exec(a);return m?'\\sffamily\\bfseries ★ '+(m[1]===undefined?'\\labNote':m[1].replace(/\\ngap(?:\{[^{}]*\}){2}/g,''))+'：':'';};
 /* 輸出時：記號前面的字先排成一個盒子，量到的寬度就是下面幾行的起點 */
-function hgTex(t){
+function hgTex(t,k){
   if(!t.includes(HG))return t;let n=0;
   for(let i=t.lastIndexOf(HG);i>=0;i=i?t.lastIndexOf(HG,i-1):-1){
     const o=hgAt(t,i),at=i+HG.length;if(!o||t.slice(o.s,i).includes(HG)||!t.slice(o.s,i).trim()){t=t.slice(0,i)+t.slice(at);continue;}
     const pre=t.slice(o.s,i).trimStart()+'}'.repeat(o.f.length),rest=o.f.map(c=>'\\'+c+'{').join('')+t.slice(at,o.e).trimEnd(),z=t.slice(o.e);
     let a=t.slice(0,o.s),j='';if(o.br){const m=/\[([^\]]*)\]/.exec(t.slice(...o.br));a=t.slice(0,o.br[0]);j='{\\parskip0pt\\par'+(m?'\\vspace{'+m[1]+'}':'')+'\\noindent}';}
-    t=a+j+'\\hdhang{'+(o.br?'\\hdhbr':hgTtl(a))+'}{'+o.b+'}{'+pre+hgEc(t.slice(o.s,i),t.slice(at))+'}'+rest+(/(?:^|[^\\])%[^\n]*$/.test(rest)?'\n':'')+'\\hdhe{}'+(/^\s*\n/.test(z)||!z?'':'\n')+z;if(++n>500)break;
+    t=a+j+'\\hdhang{'+(o.br?'\\hdhbr':hgTtl(a,k))+'}{'+o.b+'}{'+pre+hgEc(t.slice(o.s,i),t.slice(at))+'}'+rest+(/(?:^|[^\\])%[^\n]*$/.test(rest)?'\n':'')+'\\hdhe{}'+(/^\s*\n/.test(z)||!z?'':'\n')+z;if(++n>500)break;
   }
   return t;
 }
@@ -2849,7 +2849,7 @@ function blocksTex(){
   for(const b of B){
     /* 掛載題庫來的題目：太寬的表格自動縮到版面寬度 */
     const nt=t=>t.replace(/(\\begin\{note\}\[)([^\]\n]*)\]/g,(m,a,x)=>{const g=ngOf(x);return (g.a!==''||g.b!==''?'\u0016'+g.a+','+g.b+'\u0016':'')+(g.on&&!g.t.trim()?a.slice(0,-1):a+escLine(g.t)+']');}),fit=t0=>{const t=nt(t0);return b.bank?t.replace(/\\begin\{tabular\}[\s\S]*?\\end\{tabular\}/g,m=>'\\fitwidth{'+m+'}'):t;};
-    const X=(t,k)=>wrapFmt(b,k,ngTex(hdTex(tallTex(fit(expandFigs(tidyLines(pushDown(layFigs(b,k,layOpts(b,k,hgTex(bfTex(t)))))),b,used,warns))),used)));
+    const X=(t,k)=>wrapFmt(b,k,ngTex(hdTex(tallTex(fit(expandFigs(tidyLines(pushDown(layFigs(b,k,layOpts(b,k,hgTex(bfTex(t),k))))),b,used,warns))),used)));
     const below=ansBelow(b);
     const nb=t=>Number(blankH(b))>0&&FILL&&FILL.adj.has(b.id)?'\\setlength{\\blankset}{'+blankH(b)+'cm}\\filladjtrue\n'+nb1(t)+'\n\\filladjfalse\\setlength{\\blankset}{0cm}':Number(blankH(b))>0?'\\setlength{\\blankset}{'+blankH(b)+'cm}\n'+nb1(t)+'\n\\setlength{\\blankset}{0cm}':nb1(t);
     const nb1=t=>noBlank(b)?'\\noblanktrue\n'+t+'\n\\noblankfalse':below?'\\ansbelowtrue\n'+t+'\n\\ansbelowfalse':t;
@@ -13772,13 +13772,14 @@ document.addEventListener('DOMContentLoaded',()=>{HIST.reset();AUTO.start();file
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2027-01-02 09:27:24';
-const HANDOUT_REV='159';
+const HANDOUT_BUILD='2027-01-02 09:50:57';
+const HANDOUT_REV='160';
 /* 使用手冊：HELP_ON 改成 true，上方就會出現「使用教學」；false 時完全不出現（手冊還沒放上網站） */
 const HELP_ON=false,HELP_PAGE='https://math-epi.github.io/handout/manual.html';
 const HELP_URL=HELP_ON?HELP_PAGE:'';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '例題「簡答」和「類題簡答」的第一段也能用「從游標對齊」，版面和 PDF 一致。',
   '打字時，數學式後面的逗號、句號不會再跑到下一行的最前面；「從游標對齊」在手寫的置中、分欄等特殊排版裡不會再插入，避免 PDF 編譯失敗。',
   '「段落與清單」加上「從游標對齊」：游標放在冒號後面按一下，這一段第二行起就從那裡開始，前面的字改了也會跟著。',
   '版面上選取文字時，選到的數學式也有底色；拖曳經過數學式、從數學式開始拖、往回拖、按住 Shift 點，都會把整個式子選進來。',
