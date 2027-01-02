@@ -392,7 +392,7 @@ html.bodyfont .pv-paper .pv-sf svg text[font-family="serif"]{font-family:'Noto S
 .pv-figrow{display:flex;flex-wrap:wrap;justify-content:center;align-items:center}.pv-figrow .pv-fig{max-width:100%}.pv-figrow .pv-fig.fw{margin:0}
 .brushing .rte,.brushing textarea.mm-target{cursor:copy}.fbtn[aria-pressed=true]{outline:2px solid var(--accent,#1E407C)}
 /* 和 PDF 一樣的空隙：brs＝換行加的距離、\smallskip；vsm＝一行中間的 \vspace（空在這一行下面）；hsp＝\hspace */
-.hgw *{text-indent:0}.hgw .rtd,.pf:not(:has(.pgv)) .hgw mjx-container[display="true"]{margin-left:calc(-1*var(--hgw))!important}.hgs::before{content:' ';white-space:pre}
+.hgw *{text-indent:0}.hgw .rtd,.pf:not(:has(.pgv)) .hgw mjx-container[display="true"]{margin-left:calc(-1*var(--hgw))!important}.hgs::before{content:' ';white-space:pre}.hgw:has(>.hgv){position:relative}.hgw>.hgv{position:absolute;top:0;left:0;right:0}
 .brs{display:block}.hsp{display:inline-block;height:0}.vsm,.pgv .zw.vsm{display:inline-block;width:0;height:0;overflow:hidden;vertical-align:calc(.3375em - .5lh - var(--v))}.pgv .zw.hsp{display:inline-block}
 .pv-paper p.vo{margin-top:0!important}.pgv .skp{display:block}
 .pv-tbl.lf:not(.pv-center *,.pv-al.c *){margin:calc(var(--pt)*1) auto calc(var(--pt)*1) 0}.ct .pv-tbl.lf:not(.pv-center *,.pv-al.c *){margin:calc(var(--pt)*4) auto calc(var(--pt)*5) 0}
@@ -1858,7 +1858,7 @@ function decoFit(root){
     f.style.paddingTop=Math.max(0,A+3*pt-t.fontBoundingBoxAscent).toFixed(2)+'px';f.style.paddingBottom=Math.max(0,D+3*pt-t.fontBoundingBoxDescent).toFixed(2)+'px';
   }
   for(const u of of(isUl)){
-    const fs=parseFloat(getComputedStyle(u).fontSize),M=[...u.querySelectorAll(I)].map(e=>({e,m:box(e)})).filter(x=>x.m),wide=[...u.textContent.replace(/\\[a-zA-Z]+|[{}$\u200b]/g,'')].reduce((n,c)=>n+(c>'\u2E80'?1:.55),0)+M.reduce((n,x)=>n+x.m.v[2]/1000,0)>14;
+    const fs=parseFloat(getComputedStyle(u).fontSize),M=[...u.querySelectorAll(I)].map(e=>({e,m:box(e)})).filter(x=>x.m),wide=[...u.textContent.replace(/\\[a-zA-Z]+|[{}$\u200b\u2060]/g,'')].reduce((n,c)=>n+(c>'\u2E80'?1:.55),0)+M.reduce((n,x)=>n+x.m.v[2]/1000,0)>14;
     const D=wide?.2*fs:Math.max(.078*fs,...(/[()[\]{},;gjpqy]/.test(u.textContent)?[.175*fs]:[]),...M.map(x=>x.m.d*x.m.fs)),off=D+(wide?1.2:UG)*pt;
     u.dataset.hdp='1';u.style.textUnderlineOffset=off.toFixed(2)+'px';u.style.textDecorationThickness=((wide?.4:UT)*pt).toFixed(2)+'px';u.style.textDecorationSkipInk='none';
     for(const {e,m} of M){const q=wide&&m.d>.4;line(m,e,(q?m.d*m.fs+UG*pt:off)/m.fs,wide&&!q?.4:UT);}
@@ -1866,7 +1866,7 @@ function decoFit(root){
 }
 function dispFit(root){
   /* 格式裡只有一個整行算式：格式自成一塊，間距才和沒有格式的整行算式一樣 */
-  for(const e of root.querySelectorAll('mjx-container[display="true"]'))for(let n=e.closest('.rtd')||e,p;(p=n.parentElement)&&/^(?:SPAN|B|U|I|S)$/.test(p.nodeName)&&!p.matches('.pv-al,.rfd,[data-w]')&&p.closest('.pf,.pgv')&&![...p.childNodes].some(x=>x!==n&&(x.nodeType===1?!x.matches('.zw'):x.data.replace(/[\u200b\s]/g,'')));n=p)p.classList.add('rfd');
+  for(const e of root.querySelectorAll('mjx-container[display="true"]'))for(let n=e.closest('.rtd')||e,p;(p=n.parentElement)&&/^(?:SPAN|B|U|I|S)$/.test(p.nodeName)&&!p.matches('.pv-al,.rfd,[data-w]')&&p.closest('.pf,.pgv')&&![...p.childNodes].some(x=>x!==n&&(x.nodeType===1?!x.matches('.zw'):x.data.replace(/[\u200b\u2060\s]/g,'')));n=p)p.classList.add('rfd');
   const L=[...root.querySelectorAll('mjx-container[display="true"]')].filter(e=>e.offsetWidth&&e.closest('.pv-paper')).map(e=>{
     const m=(e.querySelector('mjx-math')||e.firstElementChild||e).getBoundingClientRect(),p=e.closest('p,.ct,.pf,.bd');if(!p)return [e];
     const w=e.closest('[data-raw]'),al=/^D?\s*\\begin\{(?:align|gather)\*?\}/.test(w?w.dataset.raw:e.dataset.tx||'');
@@ -1886,7 +1886,7 @@ function dispFit(root){
 /* 整行算式在一段的最後或最前面時，和旁邊的清單、小區塊、框邊的距離：LaTeX 會把算式後面的空白和清單的間距併在一起，框的最後也不留。
    傳回 [上面要加多少, 下面的邊距]（12 級字的點數，照編譯引擎量到的值），null 是照平常的 */
 function dispGap(e,al,sh,fs){
-  const skip=n=>n.nodeType===3?!n.data.replace(/[\u200b\s]/g,''):n.nodeType!==1||n.matches('.zw:not(.hsp),.aft,.pvs,textarea,.wra,.wrb,.wrfs');
+  const skip=n=>n.nodeType===3?!n.data.replace(/[\u200b\u2060\s]/g,''):n.nodeType!==1||n.matches('.zw:not(.hsp),.aft,.pvs,textarea,.wra,.wrb,.wrfs');
   const go=(n,d)=>{for(;n;n=n.parentElement){let q=d>0?n.nextSibling:n.previousSibling;while(q&&skip(q))q=d>0?q.nextSibling:q.previousSibling;if(q)return {q,n};const p=n.parentElement;if(!p||p.matches('.ct,.pf,.pgv,.pv-note,.bd,.pv-wrap'))return {p};}return {};};
   const zws=(q,n)=>{let x='';for(let k=q.nextSibling;k&&k!==n;k=k.nextSibling)if(k.nodeType===1&&k.dataset.raw)x+=k.dataset.raw;return /\n[ \t]*\n/.test(x);};
   let t=null,b=null;const B=sh?.1:7,ed=!!e.closest('.pgv');
@@ -1903,7 +1903,7 @@ function dispGap(e,al,sh,fs){
 /* 行內的分數、根號比一行高時，照 LaTeX 的規則排：上一行的深加這一行的高，離行距不到 2 點（分數行距設寬是 4 點）時，兩行之間改成留 4 點（7 點）；沒超過就維持原來的行距 */
 function lnFit(root){
   const paper=root.closest('.pv-paper');if(!paper)return;
-  const Q='mjx-container:not([display="true"])',nz=n=>n&&(n.nodeType===3?!n.data.replace(/[\u200b\s]/g,''):n.nodeType!==1||n.matches('.lab,.zw:not(.hsp),.wra,.wrb,.wrfs,mjx-assistive-mml,textarea'));
+  const Q='mjx-container:not([display="true"])',nz=n=>n&&(n.nodeType===3?!n.data.replace(/[\u200b\u2060\s]/g,''):n.nodeType!==1||n.matches('.lab,.zw:not(.hsp),.wra,.wrb,.wrfs,mjx-assistive-mml,textarea'));
   const H=new Map(),stix=MJF.now!=='cm';let tall=false;
   for(const e of root.querySelectorAll(Q)){
     const g=e.firstElementChild,h=e.closest('.ln')||e.closest('p');if(!g||g.nodeName!=='svg'||!h||e.closest('table,.deco,.pv-opts')||!e.offsetWidth&&!g.getClientRects().length)continue;
@@ -2083,25 +2083,30 @@ function lgFit(root){
 }
 /* 換行對齊：量記號的位置，折下來的幾行從那裡開始。右邊剩不到 6 個字寬，或左邊有讓位的圖時不對齊（和 PDF 同一條規則） */
 function hgFit(root){
-  for(const e of root.querySelectorAll('.hgw')){e.classList.remove('hgw');e.style.paddingLeft=e.style.textIndent='';e.style.removeProperty('--hgw');}
+  for(const e of root.querySelectorAll('.hgv'))e.classList.remove('hgv');
+  for(const e of root.querySelectorAll('.hgw')){e.classList.remove('hgw');if(e._hgt){e._hgt=0;e.style.paddingTop='';}e.style.paddingLeft=e.style.textIndent='';e.style.removeProperty('--hgw');}
   const near=gpNear(root),CJ=q=>!q[1]&&GP_CJ.test(q[0]),LT=q=>!q[1]&&(q[2]||/[A-Za-z0-9]/.test(q[0]));
   for(const g of root.querySelectorAll('.hg')){
     const A=near(g,-1),B=near(g,1);g.classList.toggle('hgs',CJ(A)&&LT(B)||LT(A)&&CJ(B));
-    if(g.closest('.deco,.tbl,table,.oc,.pv-opts,.c,.r'))continue;
+    if(g.closest('.deco,.tbl,table,.oc,.pv-opts,.c,.r,.pv-center'))continue;
     let p=g.closest('.ln,.pv-al,.hgl,p');const ln=g.closest('.ln');if(!p||p.querySelector('.hg')!==g||p.matches('.hgw'))continue;
     if(!p.matches('.ln,.hgl')){
       /* 顯示用的段落：前面有換行時，把這一行起的內容包成一塊 */
-      let k=g;while(k.parentNode!==p)k=k.parentNode;let b=null;for(let q=k.previousSibling;q;q=q.previousSibling)if(q.nodeName==='BR'||q.nodeType===1&&q.matches('.brs,.brk')){b=q;break;}
+      let k=g;while(k.parentNode!==p)k=k.parentNode;let b=null;for(let q=k.previousSibling;q;q=q.previousSibling)if(q.nodeName==='BR'||q.nodeType===1&&q.matches('.brs,.brk,.ctv')){b=q;break;}
       if(b){if(root.closest('.pgv')||p.closest('.pgv'))continue;const d=document.createElement('span');d.className='hgl';d.style.display='block';b.after(d);while(d.nextSibling)d.append(d.nextSibling);p=d;}
     }
-    const cs=getComputedStyle(p),z=rvBox(p).width/p.offsetWidth||1,fs=parseFloat(cs.fontSize),R=rvBox(p),pl=parseFloat(cs.paddingLeft)||0,x0=R.left+pl*z,G=g.getBoundingClientRect(),W=(G.right-x0)/z,first=p.matches('.hgl')||ln&&ln.previousElementSibling&&ln.parentNode.querySelector('.ln')!==ln?0:parseFloat(cs.textIndent)||0;
-    const r=document.createRange();r.selectNodeContents(p);r.setEndBefore(g);const q=[...r.getClientRects()].filter(c=>c.width>.5),top=Math.min(...q.map(c=>c.top)),low=q.length?Math.max(...q.map(c=>(c.top+c.bottom)/2)):0;
+    const cs=getComputedStyle(p);if(/center|right|end/.test(cs.textAlign))continue;const z=rvBox(p).width/p.offsetWidth||1,fs=parseFloat(cs.fontSize),R=rvBox(p),pl=parseFloat(cs.paddingLeft)||0,x0=R.left+pl*z,G=g.getBoundingClientRect(),W=(G.right-x0)/z,fs0=p.matches('.hgl')||ln&&ln.previousElementSibling&&ln.parentNode.querySelector('.ln')!==ln?0:parseFloat(cs.textIndent)||0;
+    const r=document.createRange();r.selectNodeContents(p);r.setEndBefore(g);for(const k of p.querySelectorAll('.vsp'))if(k.compareDocumentPosition(g)&4){r.setStartAfter(k);k._h=k.offsetHeight;k.classList.add('hgv');}const q=[...r.getClientRects()].filter(c=>c.width>.5),top=Math.min(...q.map(c=>c.top)),low=q.length?Math.max(...q.map(c=>(c.top+c.bottom)/2)):0;
     /* 對齊點已經折到下一行 */
     if(!q.length||W<=1||q.some(c=>c.top>Math.min(...q.map(c=>c.bottom))+1)||G.left<Math.min(...q.map(c=>c.left)))continue;
     let wr=0,wl=false;const C=p.closest('.pv-wrap');if(C)for(const f of C.querySelectorAll('.wrb')){const c=f.getBoundingClientRect();if(!c.width||c.bottom<=R.top+2||c.top>=R.bottom-2)continue;if(f.matches('.l'))wl=true;else wr=Math.max(wr,(R.right-c.left)/z);}
     if(wl||(R.width/z-pl-wr-W)<HG_MIN*fs)continue;
+    /* 浮在左邊的標題（★ 提醒：、簡答：）：小區塊把標題的寬度算進去，其他的不對齊 */
+    const tc=p.closest('.pv-note,.pv-psol,[data-fk="ans"]'),tt=tc&&[...tc.querySelectorAll(TT)].find(e=>{const c=e.getBoundingClientRect();return getComputedStyle(e).float==='left'&&c.width&&c.bottom>R.top+2&&c.top<top+2&&c.right<=Math.min(...q.map(x=>x.left))+2;});
+    if(tt&&(!tc.matches('.pv-note')||wr))continue;
+    const first=tt?(Math.min(...q.map(x=>x.left))-x0)/z:fs0;
     const L=ln&&p===ln?[...ln.parentNode.querySelectorAll(':scope>.ln')]:[p];
-    for(const e of L.slice(L.indexOf(p))){const s=e===p?W:W;e.classList.add('hgw');e.style.paddingLeft=(pl+s).toFixed(2)+'px';e.style.textIndent=(e===p?first-W:0).toFixed(2)+'px';e.style.setProperty('--hgw',W.toFixed(2)+'px');}
+    for(const e of L.slice(L.indexOf(p))){const s=e===p?W:W;e.classList.add('hgw');e.style.paddingLeft=(pl+s).toFixed(2)+'px';{const k=e===p&&e.querySelector(':scope>.hgv');if(k){e._hgt=1;e.style.paddingTop=k._h+'px';}}e.style.textIndent=(e===p?first-W:0).toFixed(2)+'px';e.style.setProperty('--hgw',W.toFixed(2)+'px');}
   }
 }
 function optFit(root){
@@ -2433,7 +2438,7 @@ const TXT_DEFS=[
   ['indf','\\providecommand{\\indf}[1]{\\par{\\noindent\\hspace*{2em}#1\\par}}'],
   ['inx','\\providecommand{\\inx}[4]{\\par{\\advance\\leftskip#1em\\advance\\rightskip#3em\\noindent\\hspace*{#2em}#4\\par}}'],
   ['bgc','\\providecommand{\\bgc}[2]{#2}'],['sout','\\providecommand{\\sout}[1]{#1}'],['uline','\\providecommand{\\uline}[1]{\\underline{#1}}'],
-  ['hdhang','% 換行對齊：\\hdhang{首行縮排}{前面的字}後面的字\\hdhe，折下來的幾行從「前面的字」後面開始\n\\makeatletter\n\\providecommand{\\hdhang}[2]{\\ifhmode\\else\\noindent\\fi\\begingroup\\setbox0\\hbox{#2}\\dimen0\\wd0 \\advance\\dimen0 by#1em\\dimen2\\linewidth\\advance\\dimen2-\\leftskip\\advance\\dimen2-\\rightskip\\count0\\z@\\@tempswatrue\n  \\@whilenum\\count0<\\parshape\\do{\\advance\\count0\\@ne\\ifdim\\parshapeindent\\count0>\\dimexpr\\@totalleftmargin+1pt\\relax\\@tempswafalse\\fi\\ifdim\\dimexpr\\parshapelength\\count0-\\leftskip-\\rightskip\\relax<\\dimen2 \\dimen2\\dimexpr\\parshapelength\\count0-\\leftskip-\\rightskip\\relax\\fi}%\n  \\advance\\dimen2-\\dimen0\\relax\\ifdim\\dimen2<6em\\relax\\@tempswafalse\\fi\n  \\if@tempswa\\advance\\leftskip\\dimen0\\unpenalty\\setbox2\\lastbox\\kern-\\dimen0\\box2\\box0\\else#2\\fi}\n\\providecommand{\\hdhe}{\\par\\endgroup}\n\\makeatother'],
+  ['hdhang','% 換行對齊：\\hdhang{小區塊標題}{首行縮排}{前面的字}後面的字\\hdhe，折下來的幾行從「前面的字」後面開始\n\\makeatletter\n\\providecommand{\\hdhang}[3]{\\ifhmode\\def\\hdh@m{1}\\else\\def\\hdh@m{0}\\noindent\\fi\\begingroup\\def\\hdh@a{#1}\\def\\hdh@b{\\hdhbr}\\setbox0\\hbox{#3}\\dimen0\\wd0 \\advance\\dimen0 by#2em\\dimen2\\linewidth\\advance\\dimen2-\\leftskip\\advance\\dimen2-\\rightskip\\count0\\z@\\@tempswatrue\n  \\@whilenum\\count0<\\parshape\\do{\\advance\\count0\\@ne\\ifdim\\parshapeindent\\count0>\\dimexpr\\@totalleftmargin+1pt\\relax\\@tempswafalse\\fi\\ifdim\\dimexpr\\parshapelength\\count0-\\leftskip-\\rightskip\\relax<\\dimen2 \\dimen2\\dimexpr\\parshapelength\\count0-\\leftskip-\\rightskip\\relax\\fi}%\n  \\ifx\\hdh@a\\hdh@b\\def\\hdh@m{0}\\fi\n  \\if1\\hdh@m\\ifx\\hdh@a\\@empty\\@tempswafalse\\else\\ifnum\\parshape>\\z@\\@tempswafalse\\fi\\setbox2\\hbox{#1}\\advance\\dimen0\\wd2 \\fi\\fi\n  \\advance\\dimen2-\\dimen0\\relax\\ifdim\\dimen2<6em\\relax\\@tempswafalse\\fi\n  \\if@tempswa\\if1\\hdh@m\\hangindent\\dimen0\\hangafter\\@ne\\everydisplay\\expandafter{\\the\\everydisplay\\displayindent\\z@\\displaywidth\\linewidth}#3\\else\\advance\\leftskip\\dimen0\\relax\\unpenalty\\setbox2\\lastbox\\kern-\\dimen0\\box2\\box0\\fi\\else#3\\fi}\n\\providecommand{\\hdhbr}{}\n\\providecommand{\\hdhe}{\\par\\endgroup}\n\\makeatother'],
   ['fignudge','\\providecommand{\\fignudge}[3]{\\sbox0{#3}\\raisebox{#2}[\\ht0][\\dp0]{\\hspace*{#1}\\usebox0\\hspace*{-#1}}}'],
   ['figrow',FIGROW_TEX],['figleft',FIGLEFT_TEX]];
 /* 置中、靠右、縮排的那一行自成一段，前後的換行記號 \\ 要拿掉，否則會多一行空白 */
@@ -2533,14 +2538,29 @@ function hgAt(v,i){
     /* 格式裡面的範圍，結尾還是看外面那一層 */
     L=hit.kids||[];if(!LINE_RE.test(c)){const o=hgEnd(v,hit.c+1,e);e=Math.min(e,o);if(hasDisp([hit])&&/\$\$/.test(v.slice(hit.cs,i)))return null;}
   }
+  if(line)return null;
+  /* 手寫的環境和指令：只在一般段落、清單、小區塊裡處理；置中、靠右、分欄等一律不處理 */
+  const q=hgMask(v),open=[],ln=q.slice(q.lastIndexOf('\n',i-1)+1,i);if(/(?:^|[^\\])%/.test(ln))return null;
+  for(const m of q.slice(0,i).matchAll(/\\(begin|end)\{([^{}]*)\}/g))if(m[1]==='begin')open.push(m[2]);else open.pop();
+  if(open.some(x=>!/^(?:enumerate|itemize|note)$/.test(x)))return null;
+  const cut=re=>{const m=[...q.slice(s,i).matchAll(re)].pop();if(!m)return true;if(f.length)return false;s+=m.index+m[0].length;br=null;return true;};
+  if(!cut(/\\end\{(?:center|flushleft|flushright|quote|quotation|enumerate|itemize|note|multicols)\}|\{\{fig:[^{}]*\}\}|\\(?:newpage|clearpage|pagebreak|par|(?:small|med|big)skip)(?![a-zA-Z])/g))return null;
+  for(let m;!f.length&&(m=/^\s*\\(?:vspace\*?\{[^{}]*\}|noindent(?![a-zA-Z])|ngap(?:\{[^{}]*\}){2})/.exec(q.slice(s,i)));){s+=m[0].length;br=null;}
+  if(/\\(?:begin|end|parbox|footnote|centering|centerline|leftline|rightline|ragged(?:left|right)|vskip|vspace|item|section|subsection|ngap)(?![a-zA-Z])/.test(q.slice(s,i)))return null;
   /* 前面還有沒收尾的大括號（手寫的指令），切開會變樣，不處理 */
-  let n=0;for(const m of v.slice(s,i).matchAll(/\\[\s\S]|[{}]/g))n+=m[0]==='{'?1:m[0]==='}'?-1:0;if(n!==f.length)return null;
-  return line?null:{i,s,e,f,b,br};
+  let n=0;for(const m of v.slice(s,i).matchAll(/\\[\s\S]|[{}]/g)){n+=m[0]==='{'?1:m[0]==='}'?-1:0;if(n<0)return null;}if(n!==f.length)return null;
+  /* 後面接著裡面有空行的環境時，到它前面為止 */
+  for(const m of q.slice(i,e).matchAll(/\\begin\{([^{}]*)\}/g)){const z=q.indexOf('\\end{'+m[1]+'}',i+m.index);if(!/^(?:tabular|array)/.test(m[1])||z<0||z>e||/\n[ \t]*\n/.test(q.slice(i+m.index,z))){e=i+m.index;break;}}
+  return {i,s,e,f,b,br};
 }
+/* 算式換成一樣長的空白，只留外面的指令 */
+const hgMask=v=>v.replace(/\\[$\\]|\$\$[\s\S]*?\$\$|\$[^$]*\$|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\)/g,m=>m[0]==='\\'&&m.length===2?m:m.replace(/[^\n]/g,'x'));
 const LINE_RE=/^(?:acen|aright|indf?$|inx)/;
 const hgEnd=(v,a,z)=>{const m=/\n[ \t]*\n|\\item(?![a-zA-Z])|\\(?:begin|end)\{(?:note|enumerate|itemize|center|hd\w+)\}|\{\{fig:/.exec(v.slice(a,z));return m?a+m.index:z;};
 /* 中文和算式、英數之間的空隙，被盒子隔開就不會自動留，這裡補上 */
 const hgEc=(a,b)=>{a=(/(\$|[^\s{}])[\s{}]*$/.exec(a)||[])[1]||'';b=/^\s*(?:\\[a-zA-Z]+\{)*(.)/.exec(b)?.[1]||'';const c=/[\u3400-\u9fff]/,m=/[$A-Za-z0-9]/;return c.test(a)&&m.test(b)||m.test(a)&&c.test(b)?'\\ ':'';};
+/* 小區塊的第一段前面有標題（★ 提醒：），標題的寬度也要算進去 */
+const hgTtl=a=>{const m=/\\begin\{note\}(?:\[((?:[^\[\]{}]|\{[^{}]*\})*)\])?\s*(?:\\ngap(?:\{[^{}]*\}){2})?\s*$/.exec(a);return m?'\\sffamily\\bfseries ★ '+(m[1]===undefined?'\\labNote':m[1].replace(/\\ngap(?:\{[^{}]*\}){2}/g,''))+'：':'';};
 /* 輸出時：記號前面的字先排成一個盒子，量到的寬度就是下面幾行的起點 */
 function hgTex(t){
   if(!t.includes(HG))return t;let n=0;
@@ -2548,7 +2568,7 @@ function hgTex(t){
     const o=hgAt(t,i),at=i+HG.length;if(!o||t.slice(o.s,i).includes(HG)||!t.slice(o.s,i).trim()){t=t.slice(0,i)+t.slice(at);continue;}
     const pre=t.slice(o.s,i).trimStart()+'}'.repeat(o.f.length),rest=o.f.map(c=>'\\'+c+'{').join('')+t.slice(at,o.e).trimEnd(),z=t.slice(o.e);
     let a=t.slice(0,o.s),j='';if(o.br){const m=/\[([^\]]*)\]/.exec(t.slice(...o.br));a=t.slice(0,o.br[0]);j='{\\parskip0pt\\par'+(m?'\\vspace{'+m[1]+'}':'')+'\\noindent}';}
-    t=a+j+'\\hdhang{'+o.b+'}{'+pre+hgEc(t.slice(o.s,i),t.slice(at))+'}'+rest+'\\hdhe{}'+(/^\s*\n/.test(z)||!z?'':'\n')+z;if(++n>500)break;
+    t=a+j+'\\hdhang{'+(o.br?'\\hdhbr':hgTtl(a))+'}{'+o.b+'}{'+pre+hgEc(t.slice(o.s,i),t.slice(at))+'}'+rest+(/(?:^|[^\\])%[^\n]*$/.test(rest)?'\n':'')+'\\hdhe{}'+(/^\s*\n/.test(z)||!z?'':'\n')+z;if(++n>500)break;
   }
   return t;
 }
@@ -6659,19 +6679,22 @@ function rxParse(v,from,to){
 }
 const rxGroups=v=>{const out=[];const walk=l=>l.forEach(g=>{if(g.t==='fmt'){out.push(g);walk(g.kids);}});walk(rxParse(v,0,v.length));return out;};
 const rxCount=l=>l.reduce((n,g)=>n+(g.t==='math'||g.t==='atom'?1:g.t==='fmt'?rxCount(g.kids):0),0);
-const ZW='\u200B',ZWR=/\u200B/g;
+/* 看不見的字：ZW 可以從這裡折行，ZJ 不行（數學式後面是逗號、前面是括號時用，標點才不會跑到行首、行尾） */
+const ZW='\u200B',ZJ='\u2060',ZWR=/[\u200B\u2060]/g,zwIs=c=>c===ZW||c===ZJ;
+const zwCl=/^[，。、；：？！…）」』】〕》〉,.;:?!)\]％%]/,zwOp=/[（「『【〔《〈(\[]$/;
 /* ====== 算式旁邊的游標：前後各墊一個看不見的字，沒有文字的地方墊兩個，游標永遠停在文字裡、不緊貼算式 © math.epi ======
    緊貼算式時，Mac 的注音打第一個符號就會斷掉（考卷 v2.8.42 同樣的做法）。存回、複製時 rxScan 會去掉 */
 const zwSib=(n,d)=>{do n=d<0?n.previousSibling:n.nextSibling;while(n&&(n.nodeType===1&&n.classList.contains('zw')&&!n.classList.contains('hg')||n.nodeType===3&&!n.data));return n;};
 const zwAtom=n=>!!n&&n.nodeType===1&&n.classList.contains('rtm');
 /* 只補不拆：組字剛結束時，動得越少越好 */
-function zwPad(root){
+function zwPad(root,sw){
   const w=document.createTreeWalker(root,5,{acceptNode:n=>n.nodeType===3?1:n.matches('.rtm,.deco')?2:3}),L=[];while(w.nextNode())L.push(w.currentNode);
   for(const t of L){
     if(!t.data)continue;
     if(!t.data.replace(ZWR,'')){if(t.data===ZW)t.appendData(ZW);continue;}
-    if(zwAtom(zwSib(t,1))&&!t.data.endsWith(ZW))t.appendData(ZW);
-    if(zwAtom(zwSib(t,-1))&&!t.data.startsWith(ZW))t.insertData(0,ZW);
+    const x=t.data.replace(ZWR,''),put=(at,c)=>{if(!zwIs(t.data[at<0?t.data.length-1:0]))t.insertData(at<0?t.data.length:0,c);else if(sw){const k=at<0?t.data.length-1:0;if(t.data[k]!==c)t.replaceData(k,1,c);}};
+    if(zwAtom(zwSib(t,1)))put(-1,zwOp.test(x)?ZJ:ZW);
+    if(zwAtom(zwSib(t,-1)))put(0,zwCl.test(x)?ZJ:ZW);
   }
 }
 /* 游標在算式邊界：移到文字裡的同一個位置 */
@@ -6679,20 +6702,20 @@ function zwSnap(rv){
   const s=getSelection();if(!s.isCollapsed||!s.anchorNode||!rv.contains(s.anchorNode))return;let n=s.anchorNode,o=s.anchorOffset;
   if(n.nodeType===1){
     {const k=n.closest('.rtm,.deco,.tbl');if(k&&rv.contains(k))return;}const T=x=>x&&x.nodeType===3&&x.data?x:null,K=n.childNodes,z=T(K[o]),a=o>0?T(K[o-1]):null;
-    if(z&&!z.data.startsWith(ZW)&&!a)return;if(a&&(!z||!zwAtom(K[o-1]))){n=a;o=a.data.length;}else if(z){n=z;o=0;}else return;
+    if(z&&!zwIs(z.data[0])&&!a)return;if(a&&(!z||!zwAtom(K[o-1]))){n=a;o=a.data.length;}else if(z){n=z;o=0;}else return;
   }else{const k=n.parentNode.closest('.rtm,.deco');if(k&&rv.contains(k))return;}
   const d=n.data;let p=o;
   if(!d.replace(ZWR,''))p=d.length>1?1:o;
-  else if(o===0&&d[0]===ZW&&zwAtom(zwSib(n,-1)))p=1;
-  else if(o===d.length&&d[o-1]===ZW&&zwAtom(zwSib(n,1)))p=o-1;
+  else if(o===0&&zwIs(d[0])&&zwAtom(zwSib(n,-1)))p=1;
+  else if(o===d.length&&zwIs(d[o-1])&&zwAtom(zwSib(n,1)))p=o-1;
   /* 換行對齊的記號看不見，游標一律停在它後面 */
-  if(n.nodeType===3&&!n.data.slice(p).replace(ZWR,'')){const g=zwSib(n,1);if(g&&g.nodeType===1&&g.classList.contains('hg')){let t=g.nextSibling;if(!t||t.nodeType!==3){t=document.createTextNode(ZW+ZW);g.after(t);}n=t;p=t.data.startsWith(ZW)?1:0;}}
+  if(n.nodeType===3&&!n.data.slice(p).replace(ZWR,'')){const g=zwSib(n,1);if(g&&g.nodeType===1&&g.classList.contains('hg')){let t=g.nextSibling;if(!t||t.nodeType!==3){t=document.createTextNode(ZW+ZW);g.after(t);}n=t;p=zwIs(t.data[0])?1:0;}}
   if(n!==s.anchorNode||p!==s.anchorOffset)s.collapse(n,p);
 }
 /* 方向鍵：看不見的字一次跳過 */
 function zwSkip(d,shift){
   const s=getSelection(),n=s.focusNode;let o=s.focusOffset;if(!n||n.nodeType!==3||!s.isCollapsed&&!shift)return;
-  while(d<0?o>0&&n.data[o-1]===ZW:n.data[o]===ZW)o+=d;
+  while(d<0?o>0&&zwIs(n.data[o-1]):zwIs(n.data[o]))o+=d;
   if(o!==s.focusOffset){if(shift)s.extend(n,o);else s.collapse(n,o);}
 }
 /* 滑鼠還按著的時候不動，放開再移 */
@@ -6739,7 +6762,7 @@ function rxPos(rv,o){
       const here=()=>[...n.childNodes].indexOf(c);
       if(c.nodeType===3){
         const L=c.data.replace(ZWR,'').length;
-        if(o<=acc+L){let k=o-acc,i=0;while(i<c.data.length&&k>0){if(c.data[i]!==ZW)k--;i++;}if(o===acc+L&&k===0)i=c.data.length;res=[c,i];return;}
+        if(o<=acc+L){let k=o-acc,i=0;while(i<c.data.length&&k>0){if(!zwIs(c.data[i]))k--;i++;}if(o===acc+L&&k===0)i=c.data.length;res=[c,i];return;}
         acc+=L;
       }else if(c.nodeName==='BR'){
         if(c===rv.lastChild&&c.previousSibling&&c.previousSibling.nodeName==='BR')continue;
@@ -7122,7 +7145,7 @@ function tbMount(el){
           if(e.key==='Enter'&&(e.shiftKey||mod||e.altKey)){e.preventDefault();e.stopPropagation();return;}
           tbNav(e,el._ins,i,j,(a,b)=>tbOp(el,tbAddRow,[a,b]));
         },true);
-        td.addEventListener('paste',e=>{tbPaste(e,el,i,j);if(e.defaultPrevented)return;e.preventDefault();e.stopPropagation();const x=((e.clipboardData&&e.clipboardData.getData('text/plain'))||'').replace(/\u200B/g,'').replace(/\s*\n\s*/g,' ');if(x)tbPut(ta,tbIn(x));},true);
+        td.addEventListener('paste',e=>{tbPaste(e,el,i,j);if(e.defaultPrevented)return;e.preventDefault();e.stopPropagation();const x=((e.clipboardData&&e.clipboardData.getData('text/plain'))||'').replace(ZWR,'').replace(/\s*\n\s*/g,' ');if(x)tbPut(ta,tbIn(x));},true);
         rv.addEventListener('focus',()=>{if(!el._quiet)setSel({type:'cell',i,j});});
         el._ins[i][j]=ta;el._tds[i][j]=td;tr.append(td);return;
       }
@@ -7226,7 +7249,7 @@ function rxBuild(ta){
   };
   const out=build(texOn?rxParse(v,0,v.length):pgParse(v,0,v.length));
   if(v.endsWith('\n'))out.push(document.createElement('br'));
-  R.hold=true;try{rv.replaceChildren(...out);zwPad(rv);}finally{R.hold=false;}
+  R.hold=true;try{rv.replaceChildren(...out);zwPad(rv,1);}finally{R.hold=false;}
   rv.classList.toggle('empty',!v);
   if(ta._cell&&ta._cell.pool)pgFill(rv,ta._cell.pool);
   if(mmReady&&(!ta._cell||rxOwn(rv,'.rtm:not(.atom):not(.odc)').some(c=>!c.querySelector('mjx-container')))){rv._typ=1;if(rtIO)rtIO.observe(rv);else typeset(rv);}
@@ -7437,7 +7460,7 @@ function rxApply(ta,cmd){
   const all=rxGroups(sel).filter(g=>rxBase(g.cmd)===cmd);
   if(all.length&&!all.some(g=>weak(g,sel.slice(g.cs,g.c)))){
     let x='',at=0;for(const g of all)if(g.o>=at){x+=sel.slice(at,g.o);at=g.c+1;}x+=sel.slice(at);
-    if(!x.replace(/\\item(?![a-zA-Z])|\\(?:begin|end)\{\w+\*?\}(?:\[[^\n]*\])?|\\\\(?:\[[^\]\n]*\])?|\\(?:acen|aright|indf?|inx(?:\{-?[\d.]+\}){3})\{|[}\s\u200b]/g,'')){const y=strip(sel,same);done(y,s,e,s,s+y.length);return;}
+    if(!x.replace(/\\item(?![a-zA-Z])|\\(?:begin|end)\{\w+\*?\}(?:\[[^\n]*\])?|\\\\(?:\[[^\]\n]*\])?|\\(?:acen|aright|indf?|inx(?:\{-?[\d.]+\}){3})\{|[}\s\u200b\u2060]/g,'')){const y=strip(sel,same);done(y,s,e,s,s+y.length);return;}
   }
   /* 分行套用：格式指令不能跨段落，也不能包住清單標記。數學式裡面的換行不算；框線、底線、底色碰到整行算式時分開包 */
   let body=strip(sel,same),skip=0;
@@ -7541,7 +7564,7 @@ const WD=(()=>{
   const join=L=>L.reduce((a,b)=>a+(/\\[a-zA-Z]+$/.test(a)&&/^[a-zA-Z]/.test(b)?' ':'')+b,'');
   let W=null;
   function chars(t,up,am){
-    const out=[];let i=0;t=t.replace(/[ \t\r\n]+/g,' ').replace(/[\u2061-\u2064\u200B-\u200D\uFEFF]/g,'');
+    const out=[];let i=0;t=t.replace(/[ \t\r\n]+/g,' ').replace(/[\u2060-\u2064\u200B-\u200D\uFEFF]/g,'');
     while(i<t.length){
       const r=t.slice(i);let m;
       if((m=/^[a-zA-Z]+/.exec(r))){
@@ -8090,7 +8113,7 @@ function findShow(m){
 }
 function findOpen(){
   let D=document.getElementById('findDlg');if(D){D._q.focus();D._q.select();return;}
-  const sel=String(getSelection()||'').replace(/\u200B/g,'').trim();if(sel&&sel.length<40&&!/\n/.test(sel)&&document.activeElement&&document.activeElement._rteTa)FD.q=sel;
+  const sel=String(getSelection()||'').replace(ZWR,'').trim();if(sel&&sel.length<40&&!/\n/.test(sel)&&document.activeElement&&document.activeElement._rteTa)FD.q=sel;
   const msg=h('div',{class:'fm',role:'status'}),q=h('input',{type:'text',value:FD.q,'aria-label':'要找的字'}),r=h('input',{type:'text',value:FD.r,'aria-label':'取代成'});
   const chk=(k,t,ti)=>{const c=h('input',{type:'checkbox'});c.checked=FD[k];c.onchange=()=>{FD[k]=c.checked;FD.at=null;count();};return h('label',{class:'check',title:ti||''},c,t);};
   const key=m=>state.blocks.indexOf(m.b)*1e9+['title','body','ans','sol','psol'].indexOf(m.k)*1e7+m.s;
@@ -8493,11 +8516,11 @@ function pgDraw(v,b,k,car){
   };
   const endP=()=>{
     endLn();
-    if(P){const l=P.querySelectorAll('.vsx'),z=l[l.length-1];l.forEach(x=>{const af=document.createRange();af.setStartAfter(x);af.setEnd(P,P.childNodes.length);if(x!==z||af.toString().replace(/[\u200b\s]/g,'')||[...P.querySelectorAll('.rtm,.ln')].some(y=>(x.compareDocumentPosition(y)&4)&&!x.contains(y)&&!y.classList.contains('zw'))){x.className='rtm zw';
+    if(P){const l=P.querySelectorAll('.vsx'),z=l[l.length-1];l.forEach(x=>{const af=document.createRange();af.setStartAfter(x);af.setEnd(P,P.childNodes.length);if(x!==z||af.toString().replace(/[\u200b\u2060\s]/g,'')||[...P.querySelectorAll('.rtm,.ln')].some(y=>(x.compareDocumentPosition(y)&4)&&!x.contains(y)&&!y.classList.contains('zw'))){x.className='rtm zw';
       /* 後面就換行：空在兩行中間；不然空在這一行下面 */
-      const v=x.style.height,ln=x.closest('.ln');let n=x.nextSibling;while(n&&(n.nodeType===3?!n.data.replace(/[\u200b\s]/g,''):n.classList.contains('zw')))n=n.nextSibling;x.style.height='';
+      const v=x.style.height,ln=x.closest('.ln');let n=x.nextSibling;while(n&&(n.nodeType===3?!n.data.replace(/[\u200b\u2060\s]/g,''):n.classList.contains('zw')))n=n.nextSibling;x.style.height='';
       if(v&&ln&&!n&&x.parentNode===ln&&ln.nextSibling){if(!ln.style.paddingBottom)ln.style.paddingBottom=v;}else if(v){x.classList.add('vsm');x.style.setProperty('--v',v);}}});
-      if(P.querySelector('.vsp,.skp')&&!P.textContent.replace(/[\u200b\s]/g,'')&&![...P.querySelectorAll('.rtm')].some(y=>!y.classList.contains('zw')&&!y.matches('.vsp,.skp')))P.classList.add('vo');}
+      if(P.querySelector('.vsp,.skp')&&!P.textContent.replace(/[\u200b\u2060\s]/g,'')&&![...P.querySelectorAll('.rtm')].some(y=>!y.classList.contains('zw')&&!y.matches('.vsp,.skp')))P.classList.add('vo');}
     P=null;
   };
   const isT=n=>n&&n.nodeType===3&&n.data!=='';
@@ -8568,7 +8591,7 @@ if(sk){const l=pvLen(VSKIP[sk[1]]+'pt');if((!LN||!seen)&&put.vs&&(!P||!P.querySe
     const hs=/^\\hspace(\*?)\{([^{}]*)\}$/.exec(raw),hl=hs&&pvLen(hs[2]);
     if(hl&&(hs[1]||LN&&seen||!P||!LN&&!P.querySelector('.ln'))){const e=zw(raw,'lay');e.classList.add('hsp');e.style[/^-|\*-/.test(hl)?'marginLeft':'width']=hl;put.el(e);return;}
     const m=g.lay==='vs'&&vsParts(raw);
-    if(m&&+m[2]>0&&/^(?:cm|mm|pt)$/.test(m[4])&&put.vs){const e=vis('span','laychip vsp'+(LN&&seen||P&&[...P.querySelectorAll('.ln')].some(l=>l.textContent.replace(/[\u200b\s]/g,'')||l.querySelector('.rtm:not(.zw,.vsp)'))?' vsx':''),raw,'m');e.dataset.lay='vs';e.style.height='calc(var(--cm,34.4px)*'+(+m[2]*{cm:1,mm:.1,pt:.0353}[m[4]]).toFixed(3)+')';e.title='這裡空 '+m[2]+' '+VS_UNIT[m[4]]+'，點一下修改';put.vs(e);return;}
+    if(m&&+m[2]>0&&/^(?:cm|mm|pt)$/.test(m[4])&&put.vs){const e=vis('span','laychip vsp'+(LN&&seen||P&&[...P.querySelectorAll('.ln')].some(l=>l.textContent.replace(/[\u200b\u2060\s]/g,'')||l.querySelector('.rtm:not(.zw,.vsp)'))?' vsx':''),raw,'m');e.dataset.lay='vs';e.style.height='calc(var(--cm,34.4px)*'+(+m[2]*{cm:1,mm:.1,pt:.0353}[m[4]]).toFixed(3)+')';e.title='這裡空 '+m[2]+' '+VS_UNIT[m[4]]+'，點一下修改';put.vs(e);return;}
     put.hid(raw,'lay');
   };
   const inl=(list,host)=>{
@@ -8611,7 +8634,7 @@ if(sk){const l=pvLen(VSKIP[sk[1]]+'pt');if((!LN||!seen)&&put.vs&&(!P||!P.querySe
   /* 空的項目只放圖：游標那一行不佔高度，游標進去出來圖都不動（顯示和 PDF 也沒有這一行） */
   const holdLn=()=>{
     const f=flow(),L=[];if(!f.matches||!f.matches('.ct'))return;
-    for(let q=f.lastChild;q;q=q.previousSibling){if(q.nodeType!==1)return;if(q.matches('.zw,.aft'))continue;if(q.nodeName!=='P'||q.textContent.replace(/[\u200b\s]/g,'')||q.querySelector('.rtm:not(.zw,.gl)'))return;L.push(q);}
+    for(let q=f.lastChild;q;q=q.previousSibling){if(q.nodeType!==1)return;if(q.matches('.zw,.aft'))continue;if(q.nodeName!=='P'||q.textContent.replace(/[\u200b\u2060\s]/g,'')||q.querySelector('.rtm:not(.zw,.gl)'))return;L.push(q);}
     L.forEach(q=>q.classList.add('hold'));
   };
   const main={hid,here:()=>here(),bare:()=>!LN||!seen&&!LN._d&&!LN.textContent,sp:r=>{if(!LN||!seen||LN._d){hid(r,'ws');return;}LN.append(vis('span','gl',r,'gl',' '));},
@@ -8624,7 +8647,7 @@ if(sk){const l=pvLen(VSKIP[sk[1]]+'pt');if((!LN||!seen)&&put.vs&&(!P||!P.querySe
       if(q.nodeType!==1)return false;
       if(q.classList.contains('zw')){if(q.dataset.g==='par')return true;continue;}if(q.matches('.aft'))continue;
       if(q.matches('.fgw'))return !!q.querySelector(':scope>.fp');if(q.matches('.pv-figrow'))return q.classList.contains('fp');
-      if(q.nodeName!=='P')return false;if([...q.querySelectorAll('.zw')].pop()?.dataset.g==='par'&&!q.lastChild.lastChild?.data?.trim())return true;if(q.textContent.replace(/[\u200b\s]/g,'')||q.querySelector('.rtm:not(.zw)'))return false;
+      if(q.nodeName!=='P')return false;if([...q.querySelectorAll('.zw')].pop()?.dataset.g==='par'&&!q.lastChild.lastChild?.data?.trim())return true;if(q.textContent.replace(/[\u200b\u2060\s]/g,'')||q.querySelector('.rtm:not(.zw)'))return false;
     }
     return true;
   };
@@ -8724,7 +8747,7 @@ if(sk){const l=pvLen(VSKIP[sk[1]]+'pt');if((!LN||!seen)&&put.vs&&(!P||!P.querySe
     if(!n||n.nodeType!==1||!n.matches('.zw')||!/\\end\{(?:enumerate|itemize)\}/.test(n.dataset.raw))continue;
     let q=n.nextSibling;while(q&&q.nodeType===1&&q.matches('.zw'))q=q.nextSibling;if(q&&q.nodeType===1&&q.matches('.aft'))e.remove();else n.after(e);
   }
-  zwPad(root);try{pgNil(root,v,car);}catch(e){console.error(e);}return root;
+  zwPad(root,1);try{pgNil(root,v,car);}catch(e){console.error(e);}return root;
 }
 /* 版面打字時，只剩格式的行和顯示的高度相同；游標在裡面時才留一行可以打字 */
 function pgNil(root,v,car){
@@ -9067,7 +9090,7 @@ function pgCellAt(m,x,y){
   o.y=td.getBoundingClientRect().top;
   const hit=q=>x>=q.left-1&&x<=q.right+1&&y>=q.top-2&&y<=q.bottom+2,put=(q,c)=>{if(o.n<0&&q.width&&hit(q))o.n=o.s.length+(x>(q.left+q.right)/2?1:0);o.s+=c;},g=document.createRange();
   (function go(e){for(const n of e.childNodes){
-    if(n.nodeType===3){for(let c=0;c<n.data.length;c++)if(!/[\s\u200b]/.test(n.data[c])){g.setStart(n,c);g.setEnd(n,c+1);put(g.getBoundingClientRect(),n.data[c]);}}
+    if(n.nodeType===3){for(let c=0;c<n.data.length;c++)if(!/[\s\u200b\u2060]/.test(n.data[c])){g.setStart(n,c);g.setEnd(n,c+1);put(g.getBoundingClientRect(),n.data[c]);}}
     else if(n.nodeType===1){if(n.matches('mjx-container'))put(n.getBoundingClientRect(),'\0');else if(!n.matches('svg,style,script'))go(n);}
   }})(td);
   return o;
@@ -9121,7 +9144,7 @@ function pgListen(E){
   rv.addEventListener('focus',()=>{try{window.MathEditor&&MathEditor.setLastField&&MathEditor.setLastField(ta);}catch(e){}lastRich=ta;setTimeout(tbLeave,0);});
   rv.addEventListener('input',e=>{
     if(R.hold||R.comp)return;push();if(tbl(e))return;
-    requestAnimationFrame(()=>{if(!R.comp&&rv.isConnected){gapFit(rv);hgFit(rv);ttFit(rv);}});
+    requestAnimationFrame(()=>{if(!R.comp&&rv.isConnected){zwPad(rv,1);gapFit(rv);hgFit(rv);ttFit(rv);}});
     const s=getSelection(),n=s.anchorNode,l=n&&n.nodeType===3&&n.parentNode.closest('.aft,p.mt');
     if(l&&l.textContent.replace(ZWR,'')||pgLead(n)){pgBuild();return;}
     if(e.data==='$'&&n.nodeType===3&&(n.data.match(/(?<!\\)\$/g)||[]).length>1)pgBuild();
@@ -9158,7 +9181,7 @@ function pgListen(E){
     }
     if(y!=='insertFromPaste'&&y!=='insertFromDrop')no();
   });
-  const ins=t=>{t=t.replace(/\r\n?/g,'\n').replace(/\u200B/g,'');const src=/\$[^$]+\$|\\[a-zA-Z]+|\{\{(?:fig|ref):/.test(t);pgSync();if(!src)t=t.replace(/[%&#_{}~^]/g,c=>PG_ESC[c]).replace(/\s*\n\s*/g,'\n\n');pgType(t,true);};
+  const ins=t=>{t=t.replace(/\r\n?/g,'\n').replace(ZWR,'');const src=/\$[^$]+\$|\\[a-zA-Z]+|\{\{(?:fig|ref):/.test(t);pgSync();if(!src)t=t.replace(/[%&#_{}~^]/g,c=>PG_ESC[c]).replace(/\s*\n\s*/g,'\n\n');pgType(t,true);};
   rv.addEventListener('paste',e=>{
     if(tbl(e))return;const cd=e.clipboardData;e.preventDefault();const t=cd.getData('text/plain')||'';
     if([...cd.files].some(f=>/^image\/|pdf$/.test(f.type))||t.includes('"handout-figure"')){pgSync();const ev=new Event('paste',{cancelable:true});Object.defineProperty(ev,'clipboardData',{value:cd});ta.dispatchEvent(ev);return;}
@@ -9433,7 +9456,7 @@ function fmList(f){
     const M=[...p.querySelectorAll('mjx-container')];if(!M.length)continue;const lh=parseFloat(getComputedStyle(p).lineHeight)||24;
     const z=p.getBoundingClientRect().height/(p.offsetHeight||1)||1;if(!M.some(e=>fmBox(e).height>lh*z*1.6))continue;
     let t='';const w=document.createTreeWalker(p,5,{acceptNode:n=>n.nodeType===1?n.matches('mjx-container,.zw')?2:3:1});while(w.nextNode())t+=w.currentNode.data;
-    if(/^[\s\u200b()（）\d①-⑳A-Ea-e.．、,，;；:：]*$/.test(t))I.push(p);
+    if(/^[\s\u200b\u2060()（）\d①-⑳A-Ea-e.．、,，;；:：]*$/.test(t))I.push(p);
   }
   return {D,I};
 }
@@ -9860,7 +9883,7 @@ function pgRow(a,lo,hi){
   for(const x of pgLeaves(rv)){
     if(x.e<=lo||x.s>=hi)continue;
     if(x.k==='m'||x.k==='gl'){U.push([x.s,x.e,x.el.getBoundingClientRect()]);continue;}if(x.k!=='t')continue;
-    for(let i=0,p=x.s;i<x.el.data.length;i++){if(x.el.data[i]===ZW)continue;const n=x.el.data.codePointAt(i)>0xffff?2:1;if(p>=lo-1&&p<hi&&p<a+3&&p>a-400){const r=document.createRange();r.setStart(x.el,i);r.setEnd(x.el,i+n);U.push([p,p+n,r.getBoundingClientRect()]);}p+=n;i+=n-1;}
+    for(let i=0,p=x.s;i<x.el.data.length;i++){if(zwIs(x.el.data[i]))continue;const n=x.el.data.codePointAt(i)>0xffff?2:1;if(p>=lo-1&&p<hi&&p<a+3&&p>a-400){const r=document.createRange();r.setStart(x.el,i);r.setEnd(x.el,i+n);U.push([p,p+n,r.getBoundingClientRect()]);}p+=n;i+=n-1;}
   }
   let i=U.findIndex(u=>u[0]>=a);if(i<0)i=U.length-1;
   for(let n=0;i>0&&n<=2;i--,n++){const q=U[i][2],p=U[i-1][2];if(!q.width&&!q.height)continue;if(q.left<p.left-1&&q.top>p.top+q.height*.4)return Math.max(lo,U[i][0]);}
@@ -9913,14 +9936,14 @@ function hgKey(k){
   pgSync();const {ta,rv}=PE,v=ta.value,a=ta.selectionStart;if(a!==ta.selectionEnd||!v.slice(0,a).endsWith(HG))return false;
   if(k==='Backspace'){pgPut(v.slice(0,a-HG.length)+v.slice(a),a-HG.length);return true;}
   const g=[...rv.querySelectorAll('.hg')].find(e=>rxOff(rv,e.parentNode,[...e.parentNode.childNodes].indexOf(e))===a-HG.length),t=g&&g.previousSibling;
-  if(t&&t.nodeType===3){let n=t.data.length;while(n&&t.data[n-1]===ZW)n--;getSelection().collapse(t,n);}
+  if(t&&t.nodeType===3){let n=t.data.length;while(n&&zwIs(t.data[n-1]))n--;getSelection().collapse(t,n);}
   return false;
 }
 /* 從游標這裡對齊：這一段折下來的部分都從游標的位置開始；在同一個位置再按一次就取消 */
 function pgHang(){
   const {ta,rv}=PE,no=x=>{rxNote(x);};pgSync();let v=ta.value,a=ta.selectionStart;
   const s=getSelection(),n=s.anchorNode;if(pgOnTbl()||n&&(n.nodeType===3?n.parentNode:n).closest('.tbl,.oc,.pv-sec,.aft')){no('這裡不能用。請把游標放在一段文字或清單的項目裡。');return;}
-  const put=i=>v.slice(0,i)+HG+v.slice(i),o=hgAt(put(a),a);if(!o){no('這裡不能用：置中、靠右的文字，和整行算式後面的字，沒辦法換行對齊。');return;}
+  const put=i=>v.slice(0,i)+HG+v.slice(i),o=hgAt(put(a),a);if(!o){no('這裡不能用：置中、靠右、特殊排版裡的文字，和整行算式後面的字，沒辦法換行對齊。');return;}
   const c=hgCut(v,a),cut=c.n,same=c.at.some(i=>!v.slice(Math.min(i+HG.length,a),Math.max(i,a)).replace(HG,'').trim()&&Math.abs(a-i)<=HG.length+1);v=c.v;a=c.a;
   HIST.commit();
   if(same){pgPut(v,a);no('已取消這一段的換行對齊。');return;}
@@ -10664,6 +10687,8 @@ function wrAll(root){
   L.forEach(C=>{try{wrFlow(C);}catch(e){console.error(e);}});
   /* 讓開以後折行變了，分數、根號的行距要重算，再排一次 */
   const M=L.filter(C=>C.closest('.pv-note'));if(M.length){M.forEach(C=>{try{lnFit(C);}catch(e){console.error(e);}});M.forEach(C=>{try{wrFlow(C);}catch(e){console.error(e);}});}
+  /* 換行對齊要看圖在哪裡，圖的位置又看前面的文字有幾行，所以有用到的再算一次 */
+  L.forEach(C=>{if(!C.querySelector('.hg'))return;try{hgFit(C);if(C.querySelector('.hgw')){wrFlow(C);hgFit(C);}}catch(e){console.error(e);}});
   ttFit(root);
 }
 /* 提醒、類題簡答的標題和「簡答：」浮在左邊，只會貼齊那一行的上緣；第一行有分數、根號時字會往下移，所以量出第一行字的基線，
@@ -10689,7 +10714,7 @@ function ttFit(root){
     for(const x of A){const v=x.d&&Math.abs(x.d)>.01?x.d.toFixed(3)+'em':'';if(x.t.style.top!==v){x.t.style.top=v;x.t.style.position=v?'relative':'';}}
   }catch(e){console.error(e);}
 }
-document.addEventListener('load',e=>{const c=e.target.closest&&e.target.closest('.pv-wrap');if(c)wrFlow(c);},true);
+document.addEventListener('load',e=>{const c=e.target.closest&&e.target.closest('.pv-wrap');if(c){wrFlow(c);if(c.querySelector('.hg'))hgFit(c);}},true);
 /* ---- 拖曳：圖跟著滑鼠走，文字即時避開。拖的時候記號先放在欄位最前面，放開後接到最近的一段，以後那一段前面多打字，圖會跟著走 ---- */
 const wrEl=d=>d.pv.querySelector('.pv-fig[data-fm="'+d.b.id+':'+d.k+':'+d.f.id+'"]');
 const wrPe=d=>d.pv.querySelector('[data-pe="'+d.b.id+':'+d.k+'"]');
@@ -13747,13 +13772,14 @@ document.addEventListener('DOMContentLoaded',()=>{HIST.reset();AUTO.start();file
 
 /* ====== 版號、更新紀錄、有新版本時通知 © math.epi ====== */
 const HANDOUT_VER='1.3';
-const HANDOUT_BUILD='2027-01-02 08:55:45';
-const HANDOUT_REV='158';
+const HANDOUT_BUILD='2027-01-02 09:27:24';
+const HANDOUT_REV='159';
 /* 使用手冊：HELP_ON 改成 true，上方就會出現「使用教學」；false 時完全不出現（手冊還沒放上網站） */
 const HELP_ON=false,HELP_PAGE='https://math-epi.github.io/handout/manual.html';
 const HELP_URL=HELP_ON?HELP_PAGE:'';
 (function(){
 const LOG=[{v:'1.3',items:[
+  '打字時，數學式後面的逗號、句號不會再跑到下一行的最前面；「從游標對齊」在手寫的置中、分欄等特殊排版裡不會再插入，避免 PDF 編譯失敗。',
   '「段落與清單」加上「從游標對齊」：游標放在冒號後面按一下，這一段第二行起就從那裡開始，前面的字改了也會跟著。',
   '版面上選取文字時，選到的數學式也有底色；拖曳經過數學式、從數學式開始拖、往回拖、按住 Shift 點，都會把整個式子選進來。',
   '數學式編輯器可以改字的顏色，PDF 也照印。',
